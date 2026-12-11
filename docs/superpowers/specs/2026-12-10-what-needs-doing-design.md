@@ -70,13 +70,13 @@ linked into the broader meaning."
 
 Two scores, answering two different questions, kept visually distinct:
 
-- **Severity** (on a problem): "how bad is this, here?" 1–10, with a
+- **Severity** (on a problem): "how bad is this, here?" 1–5, with a
   written justification and sources. Has a global value and can have
   place overrides — homelessness is more severe in San Francisco than in
   many places. Shown as a colored badge on the problem; it does **not**
   rank anything.
 - **Priority** (on a link): "how much would solving this sub-problem help
-  solve this particular parent?" 1–10, with justification and sources. This
+  solve this particular parent?" 1–5, with justification and sources. This
   is the number that ranks sub-problems. A problem with several parents has
   one priority per parent — "Better human cooperation" can be 7 for Reduce
   Existential Risk and 5 for Prevent Human Suffering. Can also have place
@@ -88,9 +88,14 @@ Two scores, answering two different questions, kept visually distinct:
   at once; they support the scores but rank nothing.
 - **Top-level goals** have no priority (no parent) and are shown **without
   any implied ranking** — people will disagree about which matters most.
-- Scale: roughly logarithmic, one decimal place allowed. A short public
-  page explains what each band means with examples (e.g. "9: threatens
-  billions of lives"). [builder's call; Rob writes/approves that text]
+- Scale: **whole numbers 1–5** (ten points felt falsely precise).
+- What a number means depends on the parent problem, so there is no single
+  global key. A problem can **optionally** carry a key saying what each
+  priority level means for its sub-problems (e.g. for Reduce Existential
+  Risk, "5 = could remove a major extinction pathway"). Without one, the
+  levels read as generic labels: 1 minor, 2 modest, 3 significant, 4 major,
+  5 critical. [builder's call on the generic labels and on using the same
+  labels for severity]
 - Approving a new **score** for the same problem/link and place **replaces**
   the old official one, which is kept as viewable history. Proposed
   alternatives show side by side. (Evidence items don't replace each other.)
@@ -144,22 +149,23 @@ Two scores, answering two different questions, kept visually distinct:
 
 - Roles: `member` (default) and `editor`. Rob is the only editor at launch;
   adding editors = granting the role.
-- Anything that adds to the map's structure or numbers is **proposed** first
-  when a member creates it: problems, links, severity and priority scores, evidence,
-  organizations, places.
-- Proposed items are **visible to everyone immediately** but visually
-  secondary: dashed border, muted color, "proposed" label, ranked after
-  official items.
+- **Members can only comment, suggest problems, and suggest links.**
+  They cannot edit anything. (They can also tag themselves as working on or
+  interested in a problem, and add an organization as working on one, as
+  described above.)
+- When suggesting a link, a member can include a suggested priority and
+  reason; it shows as proposed alongside the link. Otherwise severity,
+  priority, evidence and descriptions are set by editors; members argue for
+  changes in comments. [builder's call]
+- Suggested problems, links, and new organizations are **visible to everyone
+  immediately** but visually secondary: dashed border, muted color,
+  "suggested" label, ranked after official items.
 - Editors approve or reject from a **review queue**. Rejected items are hidden
   from normal views but kept (with reason) for history.
-- Editors' own additions are official immediately.
-- Changes by members to official items (e.g. editing a description) are
-  submitted as **edit proposals** showing a diff; editors apply or reject.
-  [builder's call]
-- **Merging and deleting are editor-only in v1.** Members can flag a
-  problem as a duplicate. A merge moves involvements, comments, scores and
-  evidence onto the surviving problem and redirects the old URL.
-  [builder's call]
+- Editors' own additions and edits are official immediately.
+- **Merging and deleting are editor-only.** Members point out duplicates in
+  comments. A merge moves involvements, comments, scores and evidence onto
+  the surviving problem and redirects the old URL. [builder's call]
 - Comments, involvements, and source attachments on comments don't need
   approval; editors can hide abusive content. [builder's call]
 
