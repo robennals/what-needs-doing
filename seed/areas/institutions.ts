@@ -201,7 +201,7 @@ export const area: SeedGraph = {
     org("moodys", "Moody's", "https://www.moodys.com/", "Company that sells credit ratings, risk data and the Orbis database of companies and their owners."),
     org("election-systems-and-software", "Election Systems & Software", "https://www.essvote.com/", "Company that makes voting machines, ballot scanners and election software, the largest supplier to US election offices."),
     org("liberty-vote", "Liberty Vote", "https://libertyvote.com/", "Company, formerly Dominion Voting Systems, that makes voting machines and election-management software."),
-    org("microsoft", "Microsoft", "https://www.microsoft.com/", "Company that makes software and cloud services, and runs security programmes for elections and democratic institutions."),
+    org("microsoft", "Microsoft", "https://www.microsoft.com/", "Company that makes software and cloud services; it runs security programmes for elections and is the largest buyer of carbon removal."),
     org("google", "Google", "https://about.google/", "Company that runs search, advertising and cloud services, and offers free attack protection to news websites."),
     org("tyler-technologies", "Tyler Technologies", "https://www.tylertech.com/", "Company that makes software for US state and local governments, including court case management."),
     org("idemia", "IDEMIA", "https://www.idemia.com/", "Company that builds biometric identity systems for governments, from national ID enrolment to border control."),
