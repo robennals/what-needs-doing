@@ -79,40 +79,39 @@ export default async function ProblemPage({ params }: Props) {
           <div className="vt-arrive">
             <p className="mt-3 text-lg text-stone-700">{problem.summary}</p>
             <p className="mt-4 max-w-3xl text-stone-600">{problem.description}</p>
+            {problem.effort && (
+              // A fact about the problem, so it's a line in the problem's own box rather than a card of its own.
+              <details data-testid="current-effort" data-cited={isCited(problem.effort)} className="group mt-5 max-w-3xl text-sm text-stone-600">
+                <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-1">
+                  <span>
+                    Going into this: <span className={`font-semibold ${theme.text}`}>{effortSummary(problem.effort)}</span>
+                  </span>
+                  <CitedMark effort={problem.effort} />
+                  <span className="text-stone-400 underline underline-offset-2 group-open:hidden">How we know</span>
+                </summary>
+                <p className="mt-2">
+                  {problem.effort.justification} <span className="text-stone-400">Figures for {problem.effort.year}.</span>
+                </p>
+                {isCited(problem.effort) ? (
+                  <ul className="mt-1 space-y-0.5">
+                    {problem.effort.sources.map((source) => (
+                      <li key={source.url}>
+                        <a href={source.url} target="_blank" rel="noreferrer" className="text-stone-500 underline underline-offset-2">
+                          {source.title}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-1 text-stone-500">No source yet: this is our rough guess.</p>
+                )}
+              </details>
+            )}
           </div>
         </div>
       </header>
 
       <div className="space-y-10">
-        {problem.effort && (
-          <section data-testid="effort" className="vt-arrive">
-            {/* A property of the problem itself, so it sits apart from the organizations working on it. */}
-            <h2 className="text-xl font-semibold">Money and people going into this</h2>
-            <div data-testid="current-effort" data-cited={isCited(problem.effort)} className="mt-3 rounded-2xl bg-white p-4 ring-1 ring-stone-200">
-              <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span className={`text-lg font-semibold ${theme.text}`}>{effortSummary(problem.effort)}</span>
-                <CitedMark effort={problem.effort} />
-              </p>
-              <p className="mt-1 text-sm text-stone-600">
-                {problem.effort.justification} <span className="text-stone-400">Figures for {problem.effort.year}.</span>
-              </p>
-              {isCited(problem.effort) ? (
-                <ul className="mt-2 space-y-0.5 text-sm">
-                  {problem.effort.sources.map((source) => (
-                    <li key={source.url}>
-                      <a href={source.url} target="_blank" rel="noreferrer" className="text-stone-500 underline underline-offset-2">
-                        {source.title}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="mt-2 text-sm text-stone-500">No source yet: this is our rough guess.</p>
-              )}
-            </div>
-          </section>
-        )}
-
         <section>
           <div className="vt-arrive">
             <h2 className="text-xl font-semibold">What would help</h2>
