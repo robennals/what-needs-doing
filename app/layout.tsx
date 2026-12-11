@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SearchBox } from "@/src/search/SearchBox";
 import { MorphProvider } from "@/src/ui/morph";
 import "./globals.css";
 
@@ -12,11 +13,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body className="min-h-screen bg-stone-50 text-stone-900 antialiased">
-        <header className="mx-auto flex max-w-5xl items-center justify-between px-5 py-5">
-          <Link href="/" className="text-lg font-bold tracking-tight">
+        <header className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-3 px-5 py-5">
+          <Link href="/" className="shrink-0 text-lg font-bold tracking-tight">
             What Needs Doing
           </Link>
-          <nav>
+          {/* On phones the search box gets its own full-width row under the title. */}
+          <div className="order-last w-full sm:order-none sm:flex sm:w-auto sm:flex-1 sm:justify-end">
+            <SearchBox />
+          </div>
+          <nav className="ml-auto shrink-0 sm:ml-0">
             <Link href="/under-served" className="text-sm font-medium text-stone-600 hover:text-stone-900">
               Under-served
             </Link>
