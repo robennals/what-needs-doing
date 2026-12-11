@@ -66,6 +66,9 @@ test("a problem shows the money and people going into it, marked as cited, witho
   await expect(effort).toContainText(/^\$[\d.]+[KMBT]? a year · [\d,]+ people\s*cited/);
   await expect(effort).not.toContainText("≈");
   await expect(effort.getByRole("link").first()).toHaveAttribute("href", /^https:\/\//);
+  // The figures describe the problem, not who works on it, so they have their own section.
+  await expect(page.getByTestId("effort").getByRole("heading", { level: 2 })).toHaveText("Money and people going into this");
+  await expect(page.getByTestId("who").getByTestId("current-effort")).toHaveCount(0);
 });
 
 test("an estimate without a source is shown as our rough guess", async ({ page }) => {
