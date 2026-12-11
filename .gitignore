@@ -1,1 +1,9 @@
 .superpowers/
+node_modules/
+.next/
+.pglite/
+next-env.d.ts
+*.tsbuildinfo
+test-results/
+playwright-report/
+.env*
