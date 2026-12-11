@@ -119,7 +119,8 @@ test("under-served sub-problems are marked, explained and listed together", asyn
   );
 
   await page.goto("/");
-  await expect(page.getByTestId("under-served-teaser")).toContainText(/\d+ under-served problems/);
+  // The home page has no under-served banner: what's under-served in a topic you don't care about isn't news.
+  await expect(page.getByTestId("under-served-teaser")).toHaveCount(0);
   await page.getByRole("link", { name: "Under-served", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Under-served problems");
   const entries = page.getByTestId("under-served-entry");
