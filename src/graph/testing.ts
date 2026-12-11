@@ -1,5 +1,5 @@
 import type { Db } from "@/src/db/client";
-import { links, priorityScores, problems } from "@/src/db/schema";
+import { effortEstimates, links, organizations, priorityScores, problemOrganizations, problems } from "@/src/db/schema";
 import type { ItemStatus } from "@/src/db/schema";
 
 /** Test helpers for building small graphs. */
@@ -45,4 +45,26 @@ export async function addPriority(db: Db, linkId: string, score: number, created
     status: "official",
     ...(createdAt ? { createdAt } : {}),
   });
+}
+
+/** Adds an official effort estimate for 2025, explained as "effort". */
+export async function addEffort(db: Db, problemId: string, figures: { usdPerYear?: number; people?: number }, createdAt?: Date) {
+  await db.insert(effortEstimates).values({
+    problemId,
+    ...figures,
+    year: 2025,
+    justification: "effort",
+    status: "official",
+    ...(createdAt ? { createdAt } : {}),
+  });
+}
+
+/** Adds an organization (named after its slug) working on a problem, with the note "<slug> works here". */
+export async function addOrganization(db: Db, slug: string, problemId: string, status: ItemStatus = "official") {
+  const [org] = await db
+    .insert(organizations)
+    .values({ slug, name: slug, url: `https://${slug}.example.org`, summary: `${slug} summary`, status })
+    .returning();
+  await db.insert(problemOrganizations).values({ problemId, organizationId: org.id, note: `${slug} works here`, status: "official" });
+  return org;
 }

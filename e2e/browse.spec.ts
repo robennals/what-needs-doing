@@ -36,7 +36,6 @@ test("a sub-problem page explains why it matters to each parent, with sources", 
   await expect(why.getByRole("img", { name: "5 of 5" })).toBeVisible();
   await expect(why).toContainText("The largest estimated source of existential risk this century.");
   await expect(why.getByRole("link", { name: /The Precipice/ })).toBeVisible();
-  await expect(page.getByText("No sub-problems mapped yet")).toBeVisible();
   await page.getByTestId("parent-pill").first().click();
   await expect(page).toHaveURL(/\/p\/reduce-existential-risk$/);
 });
@@ -47,6 +46,70 @@ test("clicking anywhere on a why-it-matters card goes to that parent, but source
   await expect(card.getByRole("link", { name: /The Precipice/ })).toHaveAttribute("href", "https://theprecipice.com/");
   await card.click();
   await expect(page).toHaveURL(/\/p\/reduce-existential-risk$/);
+});
+
+test("a second-level problem breaks down into a third level, which links back up in its goal's colour", async ({ page }) => {
+  await page.goto("/p/ai-safety");
+  await page.getByTestId("sub-problem").filter({ hasText: "Make AI systems interpretable" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Make AI systems interpretable");
+  await expect(page.getByText("No sub-problems mapped yet")).toBeVisible();
+  const pill = page.getByTestId("parent-pill");
+  await expect(pill).toHaveText(/Make advanced AI safe/);
+  // Reduce Existential Risk's rose, inherited through Make advanced AI safe.
+  await expect(pill.locator("[aria-hidden]")).toHaveClass(/bg-rose-600/);
+});
+
+test("a problem shows the money and people going into it and the organizations working on it", async ({ page }) => {
+  await page.goto("/p/ai-safety");
+  const who = page.getByTestId("who");
+  await expect(who.getByTestId("current-effort")).toContainText("≈ $500M a year · ≈ 2,000 people");
+  await expect(who.getByTestId("current-effort")).toContainText("Rough estimate, 2024.");
+  const orgs = who.getByTestId("organization");
+  expect(await orgs.count()).toBeGreaterThanOrEqual(2);
+  // Organization cards stay on the site: they open the organization's own page here.
+  await expect(orgs.first()).toHaveAttribute("href", /^\/o\//);
+});
+
+test("an organization page says what it works on and clearly marks its website as leaving the site", async ({ page }) => {
+  await page.goto("/p/ai-safety");
+  await page.waitForLoadState("networkidle");
+  const seen = await recordTransitions(page);
+  await page.getByTestId("organization").filter({ hasText: "Center for AI Safety" }).click();
+  await expect(page).toHaveURL(/\/o\/center-for-ai-safety$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Center for AI Safety");
+  await expect.poll(seen).toContain("::view-transition-group(org-center-for-ai-safety-box)");
+
+  const website = page.getByTestId("website");
+  await expect(website).toHaveText(/Visit safe\.ai/);
+  await expect(website).toHaveAttribute("target", "_blank");
+  await expect(page.getByText("Opens their own website in a new tab.")).toBeVisible();
+
+  await page.getByTestId("works-on-problem").filter({ hasText: "Make advanced AI safe" }).click();
+  await expect(page).toHaveURL(/\/p\/ai-safety$/);
+});
+
+test("a problem no organization mainly focuses on says so", async ({ page }) => {
+  await page.goto("/p/meaningful-work");
+  await expect(page.getByTestId("who")).toContainText("We haven't found an organization that focuses mainly on this yet.");
+});
+
+test("under-served sub-problems are marked, explained and listed together", async ({ page }) => {
+  await page.goto("/p/reduce-existential-risk");
+  const ai = page.getByTestId("sub-problem").filter({ hasText: "Make advanced AI safe" });
+  await expect(ai.getByTestId("under-served")).toHaveAttribute("title", /of the money going to Limit climate change/);
+  await expect(page.getByTestId("sub-problem").filter({ hasText: "Limit climate change" }).getByTestId("under-served")).toHaveCount(0);
+
+  await page.goto("/p/ai-safety");
+  await expect(page.getByTestId("why-card").filter({ hasText: "For Reduce Existential Risk" })).toContainText(
+    "Under-served: Gets about 1/4,000 of the money going to Limit climate change, which matters less for Reduce Existential Risk.",
+  );
+
+  await page.getByRole("link", { name: "Under-served" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Under-served problems");
+  const entries = page.getByTestId("under-served-entry");
+  await expect(entries.first()).toContainText("Make advanced AI safe");
+  await entries.first().click();
+  await expect(page).toHaveURL(/\/p\/ai-safety$/);
 });
 
 test("an unknown problem returns a 404 page", async ({ page }) => {
@@ -78,7 +141,7 @@ test("clicking a card morphs both its box and its title into the next page's hea
   await page.getByTestId("goal-card").filter({ hasText: "Reduce Existential Risk" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Reduce Existential Risk");
   await expect.poll(seen).toContain("::view-transition-group(problem-reduce-existential-risk)");
-  expect(await seen()).toContain("::view-transition-group(problem-box-reduce-existential-risk)");
+  expect(await seen()).toContain("::view-transition-group(problem-reduce-existential-risk-box)");
 });
 
 test("a why-it-matters card morphs into the header even though a pill shows the same parent", async ({ page }) => {
@@ -87,6 +150,6 @@ test("a why-it-matters card morphs into the header even though a pill shows the 
   const seen = await recordTransitions(page);
   await page.getByTestId("why-card").filter({ hasText: "For Reduce Existential Risk" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Reduce Existential Risk");
-  await expect.poll(seen).toContain("::view-transition-group(problem-box-reduce-existential-risk)");
+  await expect.poll(seen).toContain("::view-transition-group(problem-reduce-existential-risk-box)");
   expect(await seen()).toContain("::view-transition-group(problem-reduce-existential-risk)");
 });

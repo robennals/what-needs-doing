@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { createTestDb } from "@/src/db/client";
-import { problems, links, priorityScores } from "@/src/db/schema";
+import { effortEstimates, links, priorityScores, problems } from "@/src/db/schema";
 
 async function addProblem(db: Awaited<ReturnType<typeof createTestDb>>, slug: string) {
   const [row] = await db
@@ -38,5 +38,15 @@ describe("schema", () => {
     await expect(
       db.insert(links).values({ parentId: a.id, childId: b.id, status: "official" }),
     ).rejects.toThrow();
+  });
+
+  it("rejects an effort estimate with neither money nor people", async () => {
+    const db = await createTestDb();
+    const p = await addProblem(db, "p");
+    const effort = { problemId: p.id, year: 2025, justification: "", status: "official" as const };
+    await expect(db.insert(effortEstimates).values(effort)).rejects.toThrow();
+    await db.insert(effortEstimates).values({ ...effort, usdPerYear: 2_000_000_000_000 });
+    const [row] = await db.select().from(effortEstimates);
+    expect(row.usdPerYear).toBe(2_000_000_000_000);
   });
 });

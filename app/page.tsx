@@ -1,7 +1,8 @@
 import { getDb } from "@/src/db/client";
 import { getGoals } from "@/src/graph/queries";
-import { goalTheme } from "@/src/ui/colors";
-import { MorphLink, MorphSource, ProblemBackdrop, ProblemTitle } from "@/src/ui/morph";
+import { themeFor } from "@/src/ui/colors";
+import { MorphBox, MorphLink, MorphSource, MorphTitle } from "@/src/ui/morph";
+import { problemKey } from "@/src/ui/morphKeys";
 
 export const revalidate = 60;
 
@@ -19,18 +20,18 @@ export default async function Home() {
       {/* Goals are deliberately unranked: people disagree about which matters most. */}
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {goals.map((goal) => {
-          const theme = goalTheme(goal.slug);
+          const theme = themeFor(goal.colorKey);
           return (
             <li key={goal.slug}>
-              <MorphSource id={`goal-${goal.slug}`} slug={goal.slug} isDefault>
+              <MorphSource id={`goal-${goal.slug}`} morphKey={problemKey(goal.slug)} isDefault>
                 <MorphLink
                   href={`/p/${goal.slug}`}
                   data-testid="goal-card"
                   className={`relative flex h-full flex-col p-6 transition hover:-translate-y-1 motion-reduce:hover:translate-y-0 ${theme.onFill}`}
                 >
-                  <ProblemBackdrop slug={goal.slug} className={`rounded-3xl shadow-sm ${theme.fill}`} />
+                  <MorphBox morphKey={problemKey(goal.slug)} className={`rounded-3xl shadow-sm ${theme.fill}`} />
                   <h2 className="relative text-xl font-semibold">
-                    <ProblemTitle slug={goal.slug}>{goal.title}</ProblemTitle>
+                    <MorphTitle morphKey={problemKey(goal.slug)}>{goal.title}</MorphTitle>
                   </h2>
                   <p className="vt-arrive relative mt-2 text-sm opacity-90">{goal.summary}</p>
                 </MorphLink>

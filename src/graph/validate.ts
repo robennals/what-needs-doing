@@ -14,7 +14,28 @@ export type SeedProblem = {
 
 export type SeedLink = { parent: string; child: string; priority: SeedScore };
 
-export type SeedGraph = { problems: SeedProblem[]; links: SeedLink[] };
+export type SeedOrganization = { slug: string; name: string; url: string; summary: string };
+
+/** An organization doing substantial work on a problem, and what it does there. */
+export type SeedWork = { problem: string; organization: string; note: string };
+
+/** Roughly how much money (US$ a year) and how many full-time people currently go into a problem. */
+export type SeedEffort = {
+  problem: string;
+  usdPerYear?: number;
+  people?: number;
+  year: number;
+  justification: string;
+  sources: Source[];
+};
+
+export type SeedGraph = {
+  problems: SeedProblem[];
+  links: SeedLink[];
+  organizations: SeedOrganization[];
+  work: SeedWork[];
+  efforts: SeedEffort[];
+};
 
 const isValidScore = (n: number) => Number.isInteger(n) && n >= 1 && n <= 5;
 
@@ -52,6 +73,29 @@ export function validateGraph(graph: SeedGraph): string[] {
     const name = `link ${l.parent} → ${l.child}`;
     for (const end of [l.parent, l.child]) if (!slugs.has(end)) errors.push(`${name}: unknown problem "${end}"`);
     if (!isValidScore(l.priority.score)) errors.push(`${name}: priority ${l.priority.score} is not a whole number 1–5`);
+  }
+  const orgs = new Set<string>();
+  for (const o of graph.organizations) {
+    if (orgs.has(o.slug)) errors.push(`duplicate organization "${o.slug}"`);
+    orgs.add(o.slug);
+  }
+  const workPairs = new Set<string>();
+  for (const w of graph.work) {
+    const name = `work ${w.organization} → ${w.problem}`;
+    if (!slugs.has(w.problem)) errors.push(`${name}: unknown problem "${w.problem}"`);
+    if (!orgs.has(w.organization)) errors.push(`${name}: unknown organization "${w.organization}"`);
+    if (workPairs.has(name)) errors.push(`duplicate ${name}`);
+    workPairs.add(name);
+  }
+  const estimated = new Set<string>();
+  for (const e of graph.efforts) {
+    const name = `effort for ${e.problem}`;
+    if (!slugs.has(e.problem)) errors.push(`${name}: unknown problem "${e.problem}"`);
+    const figures = [e.usdPerYear, e.people].filter((n) => n !== undefined);
+    if (figures.length === 0) errors.push(`${name}: needs money or people`);
+    if (figures.some((n) => n <= 0)) errors.push(`${name}: figures must be positive`);
+    if (estimated.has(e.problem)) errors.push(`${name}: more than one estimate`);
+    estimated.add(e.problem);
   }
   const cycle = findCycle(graph);
   if (cycle) errors.push(`cycle: ${cycle.join(" → ")}`);
