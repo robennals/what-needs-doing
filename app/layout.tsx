@@ -12,10 +12,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body className="min-h-screen bg-stone-50 text-stone-900 antialiased">
-        <header className="mx-auto flex max-w-5xl items-center px-5 py-5">
+        <header className="mx-auto flex max-w-5xl items-center justify-between px-5 py-5">
           <Link href="/" className="text-lg font-bold tracking-tight">
             What Needs Doing
           </Link>
+          <nav>
+            <Link href="/under-served" className="text-sm font-medium text-stone-600 hover:text-stone-900">
+              Under-served
+            </Link>
+          </nav>
         </header>
         <main className="mx-auto max-w-5xl px-5 pb-20">
           <MorphProvider>{children}</MorphProvider>

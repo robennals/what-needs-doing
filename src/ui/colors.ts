@@ -1,4 +1,6 @@
-/** Colour themes. Each goal owns one; sub-problems take their highest-priority parent goal's. */
+import type { ColorKey } from "@/src/graph/queries";
+
+/** Colour themes. Each goal owns one, meta problems share one; the queries decide which a problem uses. */
 export type Theme = {
   /** Strong background colour, e.g. a goal card. */
   fill: string;
@@ -34,14 +36,8 @@ const GOAL_THEMES: Record<string, Theme> = {
 export const META_THEME = t("bg-fuchsia-600", "text-white", "bg-fuchsia-50", "ring-fuchsia-200", "text-fuchsia-700");
 const FALLBACK_THEME = t("bg-stone-600", "text-white", "bg-stone-100", "ring-stone-200", "text-stone-700");
 
-export function goalTheme(slug: string): Theme {
-  return GOAL_THEMES[slug] ?? FALLBACK_THEME;
-}
-
-/** A problem's theme: its own if it's a goal, purple if meta, else its first (highest-priority) goal parent's. */
-export function problemTheme(problem: { slug: string; isGoal: boolean; isMeta: boolean }, parents: { slug: string; isGoal: boolean }[]): Theme {
-  if (problem.isGoal) return goalTheme(problem.slug);
-  if (problem.isMeta) return META_THEME;
-  const goalParent = parents.find((p) => p.isGoal);
-  return goalParent ? goalTheme(goalParent.slug) : FALLBACK_THEME;
+/** The theme for a problem's colour key: a goal's own colour, purple for meta, neutral otherwise. */
+export function themeFor(colorKey: ColorKey): Theme {
+  if (colorKey === "meta") return META_THEME;
+  return (colorKey && GOAL_THEMES[colorKey]) || FALLBACK_THEME;
 }

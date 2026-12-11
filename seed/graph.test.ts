@@ -1,9 +1,10 @@
 import { describe, it, expect } from "vitest";
 import { createTestDb } from "@/src/db/client";
-import { links, priorityScores, problems } from "@/src/db/schema";
+import { effortEstimates, links, organizations, priorityScores, problemOrganizations, problems } from "@/src/db/schema";
 import { getGoals, getProblemPage } from "@/src/graph/queries";
 import { validateGraph, type SeedGraph } from "@/src/graph/validate";
 import { seedGraph } from "@/seed/graph";
+import { seedUrls } from "@/seed/helpers";
 import { seedDb } from "@/seed/seedDb";
 
 const score = (n: number) => ({ score: n, justification: "j", sources: [] });
@@ -13,6 +14,9 @@ const tiny = (): SeedGraph => ({
     { slug: "c", title: "C", summary: "", description: "" },
   ],
   links: [{ parent: "g", child: "c", priority: score(4) }],
+  organizations: [{ slug: "o", name: "O", url: "https://o.example.org", summary: "" }],
+  work: [{ problem: "c", organization: "o", note: "n" }],
+  efforts: [{ problem: "c", usdPerYear: 1_000_000, year: 2025, justification: "j", sources: [] }],
 });
 
 describe("validateGraph", () => {
@@ -38,6 +42,34 @@ describe("validateGraph", () => {
     expect(validateGraph(g)).toContain("link g → c: priority 6 is not a whole number 1–5");
     g.links[0].priority = score(2.5);
     expect(validateGraph(g)).toContain("link g → c: priority 2.5 is not a whole number 1–5");
+  });
+
+  it("reports organization work on an unknown problem or organization", () => {
+    const g = tiny();
+    g.work.push({ problem: "missing", organization: "nobody", note: "" });
+    expect(validateGraph(g)).toEqual(
+      expect.arrayContaining(['work nobody → missing: unknown problem "missing"', 'work nobody → missing: unknown organization "nobody"']),
+    );
+  });
+
+  it("reports duplicate organizations and duplicate work", () => {
+    const g = tiny();
+    g.organizations.push({ ...g.organizations[0] });
+    g.work.push({ ...g.work[0] });
+    expect(validateGraph(g)).toEqual(expect.arrayContaining(['duplicate organization "o"', "duplicate work o → c"]));
+  });
+
+  it("reports an effort estimate with no figure, a non-positive figure, or a second estimate for one problem", () => {
+    const g = tiny();
+    g.efforts.push({ problem: "g", year: 2025, justification: "", sources: [] });
+    g.efforts.push({ problem: "c", people: 0, year: 2025, justification: "", sources: [] });
+    expect(validateGraph(g)).toEqual(
+      expect.arrayContaining([
+        "effort for g: needs money or people",
+        "effort for c: figures must be positive",
+        "effort for c: more than one estimate",
+      ]),
+    );
   });
 
   it("reports a cycle", () => {
@@ -86,8 +118,48 @@ describe("the seed content", () => {
     }
   });
 
+  it("breaks every second-level problem into 2–5 sub-problems", () => {
+    const isGoal = new Set(seedGraph.problems.filter((p) => p.isGoal).map((p) => p.slug));
+    const secondLevel = new Set(seedGraph.links.filter((l) => isGoal.has(l.parent)).map((l) => l.child));
+    for (const slug of secondLevel) {
+      const n = seedGraph.links.filter((l) => l.parent === slug).length;
+      expect(n, slug).toBeGreaterThanOrEqual(2);
+      expect(n, slug).toBeLessThanOrEqual(5);
+    }
+  });
+
+  it("lists organizations only on the most specific problems, those with no sub-problems", () => {
+    // A broad problem shows the organizations working on its sub-problems instead.
+    const hasChildren = new Set(seedGraph.links.map((l) => l.parent));
+    for (const w of seedGraph.work) expect(hasChildren.has(w.problem), `${w.organization} on ${w.problem}`).toBe(false);
+  });
+
+  it("uses every organization it defines", () => {
+    // A problem may have none: an organization is only listed where the problem is one of its main focuses.
+    const used = new Set(seedGraph.work.map((w) => w.organization));
+    for (const o of seedGraph.organizations) expect(used.has(o.slug), o.slug).toBe(true);
+  });
+
+  it("explains every effort estimate", () => {
+    // Sources are optional: an estimate without one is shown as our rough guess.
+    for (const e of seedGraph.efforts) expect(e.justification, e.problem).not.toBe("");
+  });
+
+  it("uses https for every organization website", () => {
+    for (const o of seedGraph.organizations) expect(o.url, o.slug).toMatch(/^https:\/\//);
+  });
+
   it("does not score problems themselves", () => {
     for (const p of seedGraph.problems) expect(Object.keys(p), p.slug).not.toContain("severity");
+  });
+});
+
+describe("seedUrls", () => {
+  it("lists each source and organization URL once", () => {
+    const g = tiny();
+    g.links[0].priority.sources = [{ title: "a", url: "https://a.example.org" }];
+    g.efforts[0].sources = [{ title: "a again", url: "https://a.example.org" }];
+    expect(seedUrls(g)).toEqual(["https://a.example.org", "https://o.example.org"]);
   });
 });
 
@@ -98,6 +170,28 @@ describe("seedDb", () => {
     expect((await getGoals(db)).map((g) => g.slug)).toEqual(["g"]);
     const page = await getProblemPage(db, "g");
     expect(page?.children.map((c) => [c.slug, c.priority?.score])).toEqual([["c", 4]]);
+  });
+
+  it("loads organizations, their work and effort estimates", async () => {
+    const db = await createTestDb();
+    await seedDb(db, tiny());
+    const page = await getProblemPage(db, "c");
+    expect(page?.organizations).toEqual([
+      { slug: "o", name: "O", url: "https://o.example.org", summary: "", note: "n", status: "official" },
+    ]);
+    expect(page?.problem.effort).toEqual({ usdPerYear: 1_000_000, people: null, year: 2025, justification: "j", sources: [] });
+  });
+
+  it("records a new effort estimate only when it changed", async () => {
+    const db = await createTestDb();
+    await seedDb(db, tiny());
+    await seedDb(db, tiny());
+    expect(await db.select().from(effortEstimates)).toHaveLength(1);
+    const changed = tiny();
+    changed.efforts[0].people = 30;
+    await seedDb(db, changed);
+    expect(await db.select().from(effortEstimates)).toHaveLength(2);
+    expect((await getProblemPage(db, "c"))?.problem.effort?.people).toBe(30);
   });
 
   it("records a new score when only its sources changed", async () => {
@@ -113,7 +207,7 @@ describe("seedDb", () => {
     const db = await createTestDb();
     await seedDb(db, seedGraph);
     const count = async () =>
-      Promise.all([problems, links, priorityScores].map(async (t) => (await db.select().from(t)).length));
+      Promise.all([problems, links, priorityScores, organizations, problemOrganizations, effortEstimates].map(async (t) => (await db.select().from(t)).length));
     const first = await count();
     await seedDb(db, seedGraph);
     expect(await count()).toEqual(first);

@@ -2,8 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getDb } from "@/src/db/client";
 import { getAllSlugs, getProblemPage } from "@/src/graph/queries";
-import { META_THEME, problemTheme } from "@/src/ui/colors";
-import { MorphLink, MorphSource, ProblemBackdrop, ProblemTitle } from "@/src/ui/morph";
+import { META_THEME, themeFor } from "@/src/ui/colors";
+import { CitedMark, effortSummary, isCited, underServedSentence } from "@/src/ui/EffortText";
+import { MorphBox, MorphLink, MorphSource, MorphTitle } from "@/src/ui/morph";
+import { problemKey } from "@/src/ui/morphKeys";
+import { OrganizationCard } from "@/src/ui/OrganizationCard";
 import { Stars } from "@/src/ui/Stars";
 import { SubProblemCard } from "@/src/ui/SubProblemCard";
 
@@ -24,8 +27,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ProblemPage({ params }: Props) {
   const page = await getProblemPage(await getDb(), (await params).slug);
   if (!page) notFound();
-  const { problem, parents, children } = page;
-  const theme = problemTheme(problem, parents);
+  const { problem, parents, children, organizations, subProblemOrganizations } = page;
+  // An organization can be listed more than once; only its first card morphs by default.
+  const firstCard = new Set<string>();
+  const isFirstCard = (slug: string) => {
+    if (firstCard.has(slug)) return false;
+    firstCard.add(slug);
+    return true;
+  };
+  const theme = themeFor(problem.colorKey);
 
   return (
     <article className="space-y-10">
@@ -33,15 +43,15 @@ export default async function ProblemPage({ params }: Props) {
         <nav aria-label="Helps solve" className="flex flex-wrap items-center gap-2 pt-4">
           <span className="vt-arrive text-sm text-stone-500">Helps solve</span>
           {parents.map((parent) => (
-            <MorphSource key={parent.slug} id={`pill-${parent.slug}`} slug={parent.slug} isDefault>
+            <MorphSource key={parent.slug} id={`pill-${parent.slug}`} morphKey={problemKey(parent.slug)} isDefault>
               <MorphLink
                 href={`/p/${parent.slug}`}
                 data-testid="parent-pill"
-                className={`relative px-3 py-1 text-sm font-medium ${problemTheme(parent, []).onFill}`}
+                className={`relative px-3 py-1 text-sm font-medium ${themeFor(parent.colorKey).onFill}`}
               >
-                <ProblemBackdrop slug={parent.slug} className={`rounded-full shadow-sm ${problemTheme(parent, []).fill}`} />
+                <MorphBox morphKey={problemKey(parent.slug)} className={`rounded-full shadow-sm ${themeFor(parent.colorKey).fill}`} />
                 <span className="relative">
-                  <ProblemTitle slug={parent.slug}>{parent.title}</ProblemTitle>
+                  <MorphTitle morphKey={problemKey(parent.slug)}>{parent.title}</MorphTitle>
                 </span>
                 {parent.priority && (
                   <span className="vt-arrive relative ml-2 opacity-90">
@@ -55,7 +65,7 @@ export default async function ProblemPage({ params }: Props) {
       )}
 
       <header className="relative p-8">
-        <ProblemBackdrop slug={problem.slug} className={`rounded-3xl ring-1 ${theme.soft} ${theme.ring}`} />
+        <MorphBox morphKey={problemKey(problem.slug)} className={`rounded-3xl ring-1 ${theme.soft} ${theme.ring}`} />
         <div className="relative">
           <div className="vt-arrive flex flex-wrap items-center gap-2">
             {problem.isGoal && <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${theme.solid}`}>Goal</span>}
@@ -64,7 +74,7 @@ export default async function ProblemPage({ params }: Props) {
             )}
           </div>
           <h1 className={`mt-3 text-3xl font-bold tracking-tight sm:text-4xl ${theme.text}`}>
-            <ProblemTitle slug={problem.slug}>{problem.title}</ProblemTitle>
+            <MorphTitle morphKey={problemKey(problem.slug)}>{problem.title}</MorphTitle>
           </h1>
           <div className="vt-arrive">
             <p className="mt-3 text-lg text-stone-700">{problem.summary}</p>
@@ -86,36 +96,100 @@ export default async function ProblemPage({ params }: Props) {
           ) : (
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {children.map((card) => (
-                <SubProblemCard key={card.slug} card={card} theme={theme} priorityKey={problem.priorityKey} />
+                <SubProblemCard key={card.slug} card={card} theme={theme} parentTitle={problem.title} priorityKey={problem.priorityKey} />
               ))}
             </div>
           )}
         </section>
+
+        {!problem.isGoal && (
+          <section data-testid="who">
+            <h2 className="vt-arrive text-xl font-semibold">Who&apos;s working on this</h2>
+            {problem.effort && (
+              <div data-testid="current-effort" data-cited={isCited(problem.effort)} className="vt-arrive mt-3 rounded-2xl bg-white p-4 ring-1 ring-stone-200">
+                <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span className={`text-lg font-semibold ${theme.text}`}>{effortSummary(problem.effort)}</span>
+                  <CitedMark effort={problem.effort} />
+                </p>
+                <p className="mt-1 text-sm text-stone-600">
+                  {problem.effort.justification} <span className="text-stone-400">Figures for {problem.effort.year}.</span>
+                </p>
+                {isCited(problem.effort) ? (
+                  <ul className="mt-2 space-y-0.5 text-sm">
+                    {problem.effort.sources.map((source) => (
+                      <li key={source.url}>
+                        <a href={source.url} target="_blank" rel="noreferrer" className="text-stone-500 underline underline-offset-2">
+                          {source.title}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-2 text-sm text-stone-500">No source yet: this is our rough guess.</p>
+                )}
+              </div>
+            )}
+            {organizations.length > 0 && (
+              <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+                {organizations.map((org) => (
+                  <OrganizationCard key={org.slug} org={org} sourceId={`org-${org.slug}`} isDefault={isFirstCard(org.slug)} />
+                ))}
+              </ul>
+            )}
+            {subProblemOrganizations.map(({ problem: sub, organizations: subOrgs }) => (
+              <div key={sub.slug} data-testid="sub-problem-organizations" className="mt-5">
+                <h3 className="vt-arrive text-sm font-medium text-stone-500">
+                  On <span className="text-stone-800">{sub.title}</span>
+                </h3>
+                <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+                  {subOrgs.map((org) => (
+                    <OrganizationCard
+                      key={org.slug}
+                      org={org}
+                      sourceId={`org-${sub.slug}-${org.slug}`}
+                      isDefault={isFirstCard(org.slug)}
+                    />
+                  ))}
+                </ul>
+              </div>
+            ))}
+            {organizations.length === 0 && subProblemOrganizations.length === 0 && (
+              <p className="vt-arrive mt-3 rounded-2xl border-2 border-dashed border-stone-200 p-4 text-stone-500">
+                We haven&apos;t found an organization that focuses mainly on this yet.
+              </p>
+            )}
+          </section>
+        )}
 
         {parents.length > 0 && (
           <section data-testid="why-it-matters">
             <h2 className="vt-arrive text-xl font-semibold">Why it matters</h2>
             <ul className="mt-3 space-y-4">
               {parents.map((parent) => (
-                <MorphSource key={parent.slug} id={`why-${parent.slug}`} slug={parent.slug} isDefault={false}>
+                <MorphSource key={parent.slug} id={`why-${parent.slug}`} morphKey={problemKey(parent.slug)} isDefault={false}>
                   <li
                     data-testid="why-card"
                     className="relative isolate p-4 transition hover:-translate-y-0.5 motion-reduce:hover:translate-y-0"
                   >
                     {/* Behind the content, so the link's ::after can cover the whole card. */}
-                    <ProblemBackdrop slug={parent.slug} className="-z-10 rounded-2xl bg-white ring-1 ring-stone-200" />
+                    <MorphBox morphKey={problemKey(parent.slug)} className="-z-10 rounded-2xl bg-white ring-1 ring-stone-200" />
                     <div className="vt-arrive flex flex-wrap items-baseline gap-x-3 gap-y-1">
                       {/* The ::after layer stretches this link over the whole card; source links sit above it. */}
                       <MorphLink
                         href={`/p/${parent.slug}`}
-                        className={`font-semibold after:absolute after:inset-0 after:rounded-2xl ${problemTheme(parent, []).text}`}
+                        className={`font-semibold after:absolute after:inset-0 after:rounded-2xl ${themeFor(parent.colorKey).text}`}
                       >
-                        For <ProblemTitle slug={parent.slug}>{parent.title}</ProblemTitle>
+                        For <MorphTitle morphKey={problemKey(parent.slug)}>{parent.title}</MorphTitle>
                       </MorphLink>
-                      <span className={problemTheme(parent, []).text}>
+                      <span className={themeFor(parent.colorKey).text}>
                         <Stars score={parent.priority?.score ?? null} />
                       </span>
                     </div>
+                    {parent.underServed && (
+                      <p className="vt-arrive mt-1 text-sm font-medium text-amber-800">
+                        Under-served: {underServedSentence(parent.underServed, parent.title)}
+                      </p>
+                    )}
                     {parent.priority && (
                       <>
                         <p className="vt-arrive mt-1 text-stone-700">{parent.priority.justification}</p>
