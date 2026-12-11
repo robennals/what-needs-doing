@@ -1,15 +1,23 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "What Needs Doing",
+  title: { default: "What Needs Doing", template: "%s · What Needs Doing" },
   description: "The world's important problems, how they connect, and who is working on them.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-stone-50 text-stone-900 antialiased">{children}</body>
+      <body className="min-h-screen bg-stone-50 text-stone-900 antialiased">
+        <header className="mx-auto flex max-w-5xl items-center px-5 py-5">
+          <Link href="/" className="text-lg font-bold tracking-tight">
+            What Needs Doing
+          </Link>
+        </header>
+        <main className="mx-auto max-w-5xl px-5 pb-20">{children}</main>
+      </body>
     </html>
   );
 }
