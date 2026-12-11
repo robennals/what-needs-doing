@@ -63,12 +63,15 @@ test("a problem shows the money and people going into it, marked as cited, witho
   await page.goto("/p/ai-safety");
   const effort = page.getByTestId("current-effort");
   await expect(effort).toHaveAttribute("data-cited", "true");
-  await expect(effort).toContainText(/^\$[\d.]+[KMBT]? a year · [\d,]+ people\s*cited/);
+  await expect(effort).toContainText(/^Going into this: \$[\d.]+[KMBT]? a year · [\d,]+ people\s*cited/);
   await expect(effort).not.toContainText("≈");
+  // The figures describe the problem itself, so they're a line in its header, not a card of their own.
+  await expect(page.locator("header").getByTestId("current-effort")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Money and people going into this" })).toHaveCount(0);
+  // The explanation and sources open from the line.
+  await effort.getByText("How we know").click();
+  await expect(effort.getByRole("link").first()).toBeVisible();
   await expect(effort.getByRole("link").first()).toHaveAttribute("href", /^https:\/\//);
-  // The figures describe the problem, not who works on it, so they have their own section.
-  await expect(page.getByTestId("effort").getByRole("heading", { level: 2 })).toHaveText("Money and people going into this");
-  await expect(page.getByTestId("who").getByTestId("current-effort")).toHaveCount(0);
 });
 
 test("an estimate without a source is shown as our rough guess", async ({ page }) => {
