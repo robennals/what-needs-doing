@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 test("home shows the eight goals", async ({ page }) => {
   await page.goto("/");
@@ -41,16 +41,22 @@ test("a sub-problem page explains why it matters to each parent, with sources", 
   await expect(page).toHaveURL(/\/p\/reduce-existential-risk$/);
 });
 
+test("clicking anywhere on a why-it-matters card goes to that parent, but sources still open", async ({ page }) => {
+  await page.goto("/p/better-human-cooperation");
+  const card = page.getByTestId("why-card").filter({ hasText: "For Reduce Existential Risk" });
+  await expect(card.getByRole("link", { name: /The Precipice/ })).toHaveAttribute("href", "https://theprecipice.com/");
+  await card.click();
+  await expect(page).toHaveURL(/\/p\/reduce-existential-risk$/);
+});
+
 test("an unknown problem returns a 404 page", async ({ page }) => {
   const response = await page.goto("/p/does-not-exist");
   expect(response?.status()).toBe(404);
   await expect(page.getByText("We haven't mapped that problem")).toBeVisible();
 });
 
-test("clicking a card morphs both its box and its title into the next page's header", async ({ page }) => {
-  await page.goto("/");
-  await page.waitForLoadState("networkidle"); // let next/link prefetch the goal pages
-  // Record the pseudo-elements of every animation that runs during the next second.
+/** Records the pseudo-elements of every animation that runs in the next second. */
+async function recordTransitions(page: Page): Promise<() => Promise<string[]>> {
   await page.evaluate(() => {
     const seen = new Set<string>();
     const until = performance.now() + 1000;
@@ -62,9 +68,25 @@ test("clicking a card morphs both its box and its title into the next page's hea
     };
     sample();
   });
+  return async () => (await page.locator("body").getAttribute("data-seen-transitions"))?.split(" ") ?? [];
+}
+
+test("clicking a card morphs both its box and its title into the next page's header", async ({ page }) => {
+  await page.goto("/");
+  await page.waitForLoadState("networkidle"); // let next/link prefetch the goal pages
+  const seen = await recordTransitions(page);
   await page.getByTestId("goal-card").filter({ hasText: "Reduce Existential Risk" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Reduce Existential Risk");
-  const seen = async () => (await page.locator("body").getAttribute("data-seen-transitions"))?.split(" ") ?? [];
   await expect.poll(seen).toContain("::view-transition-group(problem-reduce-existential-risk)");
   expect(await seen()).toContain("::view-transition-group(problem-box-reduce-existential-risk)");
+});
+
+test("a why-it-matters card morphs into the header even though a pill shows the same parent", async ({ page }) => {
+  await page.goto("/p/better-human-cooperation");
+  await page.waitForLoadState("networkidle");
+  const seen = await recordTransitions(page);
+  await page.getByTestId("why-card").filter({ hasText: "For Reduce Existential Risk" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Reduce Existential Risk");
+  await expect.poll(seen).toContain("::view-transition-group(problem-box-reduce-existential-risk)");
+  expect(await seen()).toContain("::view-transition-group(problem-reduce-existential-risk)");
 });

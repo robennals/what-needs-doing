@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getDb } from "@/src/db/client";
 import { getAllSlugs, getProblemPage } from "@/src/graph/queries";
 import { META_THEME, problemTheme } from "@/src/ui/colors";
-import { ProblemBackdrop } from "@/src/ui/ProblemBackdrop";
-import { ProblemTitle } from "@/src/ui/ProblemTitle";
+import { MorphLink, MorphSource, ProblemBackdrop, ProblemTitle } from "@/src/ui/morph";
 import { Stars } from "@/src/ui/Stars";
 import { SubProblemCard } from "@/src/ui/SubProblemCard";
 
@@ -35,22 +33,23 @@ export default async function ProblemPage({ params }: Props) {
         <nav aria-label="Helps solve" className="flex flex-wrap items-center gap-2 pt-4">
           <span className="vt-arrive text-sm text-stone-500">Helps solve</span>
           {parents.map((parent) => (
-            <Link
-              key={parent.slug}
-              href={`/p/${parent.slug}`}
-              data-testid="parent-pill"
-              className={`relative px-3 py-1 text-sm font-medium ${problemTheme(parent, []).onFill}`}
-            >
-              <ProblemBackdrop slug={parent.slug} className={`rounded-full shadow-sm ${problemTheme(parent, []).fill}`} />
-              <span className="relative">
-                <ProblemTitle slug={parent.slug}>{parent.title}</ProblemTitle>
-              </span>
-              {parent.priority && (
-                <span className="vt-arrive relative ml-2 opacity-90">
-                  <Stars score={parent.priority.score} />
+            <MorphSource key={parent.slug} id={`pill-${parent.slug}`} slug={parent.slug} isDefault>
+              <MorphLink
+                href={`/p/${parent.slug}`}
+                data-testid="parent-pill"
+                className={`relative px-3 py-1 text-sm font-medium ${problemTheme(parent, []).onFill}`}
+              >
+                <ProblemBackdrop slug={parent.slug} className={`rounded-full shadow-sm ${problemTheme(parent, []).fill}`} />
+                <span className="relative">
+                  <ProblemTitle slug={parent.slug}>{parent.title}</ProblemTitle>
                 </span>
-              )}
-            </Link>
+                {parent.priority && (
+                  <span className="vt-arrive relative ml-2 opacity-90">
+                    <Stars score={parent.priority.score} />
+                  </span>
+                )}
+              </MorphLink>
+            </MorphSource>
           ))}
         </nav>
       )}
@@ -94,32 +93,45 @@ export default async function ProblemPage({ params }: Props) {
         </section>
 
         {parents.length > 0 && (
-          <section data-testid="why-it-matters" className="vt-arrive">
-            <h2 className="text-xl font-semibold">Why it matters</h2>
+          <section data-testid="why-it-matters">
+            <h2 className="vt-arrive text-xl font-semibold">Why it matters</h2>
             <ul className="mt-3 space-y-4">
               {parents.map((parent) => (
-                <li key={parent.slug} className="rounded-2xl bg-white p-4 ring-1 ring-stone-200">
-                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                    <span className={`font-semibold ${problemTheme(parent, []).text}`}>For {parent.title}</span>
-                    <span className={problemTheme(parent, []).text}>
-                      <Stars score={parent.priority?.score ?? null} />
-                    </span>
-                  </div>
-                  {parent.priority && (
-                    <>
-                      <p className="mt-1 text-stone-700">{parent.priority.justification}</p>
-                      <ul className="mt-2 space-y-0.5 text-sm">
-                        {parent.priority.sources.map((source) => (
-                          <li key={source.url}>
-                            <a href={source.url} target="_blank" rel="noreferrer" className="text-stone-500 underline underline-offset-2">
-                              {source.title}
-                            </a>
-                          </li>
-                        ))}
-                      </ul>
-                    </>
-                  )}
-                </li>
+                <MorphSource key={parent.slug} id={`why-${parent.slug}`} slug={parent.slug} isDefault={false}>
+                  <li
+                    data-testid="why-card"
+                    className="relative isolate p-4 transition hover:-translate-y-0.5 motion-reduce:hover:translate-y-0"
+                  >
+                    {/* Behind the content, so the link's ::after can cover the whole card. */}
+                    <ProblemBackdrop slug={parent.slug} className="-z-10 rounded-2xl bg-white ring-1 ring-stone-200" />
+                    <div className="vt-arrive flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                      {/* The ::after layer stretches this link over the whole card; source links sit above it. */}
+                      <MorphLink
+                        href={`/p/${parent.slug}`}
+                        className={`font-semibold after:absolute after:inset-0 after:rounded-2xl ${problemTheme(parent, []).text}`}
+                      >
+                        For <ProblemTitle slug={parent.slug}>{parent.title}</ProblemTitle>
+                      </MorphLink>
+                      <span className={problemTheme(parent, []).text}>
+                        <Stars score={parent.priority?.score ?? null} />
+                      </span>
+                    </div>
+                    {parent.priority && (
+                      <>
+                        <p className="vt-arrive mt-1 text-stone-700">{parent.priority.justification}</p>
+                        <ul className="vt-arrive relative mt-2 space-y-0.5 text-sm">
+                          {parent.priority.sources.map((source) => (
+                            <li key={source.url}>
+                              <a href={source.url} target="_blank" rel="noreferrer" className="text-stone-500 underline underline-offset-2">
+                                {source.title}
+                              </a>
+                            </li>
+                          ))}
+                        </ul>
+                      </>
+                    )}
+                  </li>
+                </MorphSource>
               ))}
             </ul>
           </section>
