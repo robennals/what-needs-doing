@@ -247,9 +247,9 @@ export const area: SeedGraph = {
       "McAleese's AI Safety Field Growth Analysis 2025: about 100 full-time staff in evaluations (UK AI Security Institute about 50, METR 31, Apollo Research 19). Testing teams inside AI companies are not counted separately.",
       L.aiSafetyFte),
 
-    effort("pandemic-preparedness", { usdPerYear: 1.3e11, year: 2024 },
-      "A 2024 EA Forum analysis estimates global biosecurity spending (preventing and mitigating disease outbreaks) at about $130 billion a year, about 1.3% of world health spending, mostly by governments; foundations add about $1 billion. Little of this targets the most catastrophic pandemics.",
-      L.biosecurityFunding),
+    effort("pandemic-preparedness", { usdPerYear: 2.7e10, year: 2026 },
+      "The US federal government requested $27.0 billion for biodefense in fiscal 2026, per the Council on Strategic Risks. That is far broader than catastrophic pandemics: it includes CDC and NIH work on all biological threats, stockpiles and agricultural security, and only a few billion of it goes to the detection and vaccine work listed below. Other countries are not counted; no reliable worldwide figure exists.",
+      L.usBiodefenseBudget),
     effort("early-pathogen-detection", { usdPerYear: 8.5e8, year: 2024 },
       "Council on Strategic Risks: the US federal biodefense budget's early-warning category was $0.85 billion in fiscal 2024. This is the US alone, so worldwide spending is higher.",
       L.usBiodefenseBudget),
