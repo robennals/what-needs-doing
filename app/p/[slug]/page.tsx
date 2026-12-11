@@ -84,6 +84,35 @@ export default async function ProblemPage({ params }: Props) {
       </header>
 
       <div className="space-y-10">
+        {problem.effort && (
+          <section data-testid="effort" className="vt-arrive">
+            {/* A property of the problem itself, so it sits apart from the organizations working on it. */}
+            <h2 className="text-xl font-semibold">Money and people going into this</h2>
+            <div data-testid="current-effort" data-cited={isCited(problem.effort)} className="mt-3 rounded-2xl bg-white p-4 ring-1 ring-stone-200">
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className={`text-lg font-semibold ${theme.text}`}>{effortSummary(problem.effort)}</span>
+                <CitedMark effort={problem.effort} />
+              </p>
+              <p className="mt-1 text-sm text-stone-600">
+                {problem.effort.justification} <span className="text-stone-400">Figures for {problem.effort.year}.</span>
+              </p>
+              {isCited(problem.effort) ? (
+                <ul className="mt-2 space-y-0.5 text-sm">
+                  {problem.effort.sources.map((source) => (
+                    <li key={source.url}>
+                      <a href={source.url} target="_blank" rel="noreferrer" className="text-stone-500 underline underline-offset-2">
+                        {source.title}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-2 text-sm text-stone-500">No source yet: this is our rough guess.</p>
+              )}
+            </div>
+          </section>
+        )}
+
         <section>
           <div className="vt-arrive">
             <h2 className="text-xl font-semibold">What would help</h2>
@@ -105,30 +134,6 @@ export default async function ProblemPage({ params }: Props) {
         {!problem.isGoal && (
           <section data-testid="who">
             <h2 className="vt-arrive text-xl font-semibold">Who&apos;s working on this</h2>
-            {problem.effort && (
-              <div data-testid="current-effort" data-cited={isCited(problem.effort)} className="vt-arrive mt-3 rounded-2xl bg-white p-4 ring-1 ring-stone-200">
-                <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <span className={`text-lg font-semibold ${theme.text}`}>{effortSummary(problem.effort)}</span>
-                  <CitedMark effort={problem.effort} />
-                </p>
-                <p className="mt-1 text-sm text-stone-600">
-                  {problem.effort.justification} <span className="text-stone-400">Figures for {problem.effort.year}.</span>
-                </p>
-                {isCited(problem.effort) ? (
-                  <ul className="mt-2 space-y-0.5 text-sm">
-                    {problem.effort.sources.map((source) => (
-                      <li key={source.url}>
-                        <a href={source.url} target="_blank" rel="noreferrer" className="text-stone-500 underline underline-offset-2">
-                          {source.title}
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="mt-2 text-sm text-stone-500">No source yet: this is our rough guess.</p>
-                )}
-              </div>
-            )}
             {organizations.length > 0 && (
               <ul className="mt-3 grid gap-2 sm:grid-cols-2">
                 {organizations.map((org) => (
