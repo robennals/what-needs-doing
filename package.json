@@ -11,7 +11,7 @@
     "e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "seed": "tsx seed/run.ts"
+    "seed": "node --import tsx seed/run.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",
