@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, ne } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, ne } from "drizzle-orm";
 import type { Db } from "@/src/db/client";
 import {
   effortEstimates,
@@ -59,7 +59,10 @@ export type ProblemPage = {
   problem: ProblemCard & { description: string; priorityKey: PriorityKey | null; effort: Effort | null };
   parents: LinkedCard[];
   children: LinkedCard[];
+  /** Organizations working on this problem itself. */
   organizations: OrganizationWork[];
+  /** Organizations working on each sub-problem, in the sub-problems' order; sub-problems with none are left out. */
+  subProblemOrganizations: { problem: LinkedCard; organizations: OrganizationWork[] }[];
 };
 
 /** An organization and the problems it works on, each with what it does there. */
@@ -194,30 +197,36 @@ export async function getGoals(db: Db): Promise<ProblemCard[]> {
   return rows.map((row) => toCard(row, row.slug));
 }
 
-/** Organizations working on a problem: official first, then by name; rejected ones left out. */
-async function organizationsFor(db: Db, problemId: string): Promise<OrganizationWork[]> {
+/** Organizations working on each of some problems, by problem id: official first, then by name; rejected ones left out. */
+async function organizationsFor(db: Db, problemIds: string[]): Promise<Map<string, OrganizationWork[]>> {
+  const byProblem = new Map<string, OrganizationWork[]>();
+  if (problemIds.length === 0) return byProblem;
   const rows = await db
     .select({ organization: organizations, work: problemOrganizations })
     .from(problemOrganizations)
     .innerJoin(organizations, eq(organizations.id, problemOrganizations.organizationId))
     .where(
       and(
-        eq(problemOrganizations.problemId, problemId),
+        inArray(problemOrganizations.problemId, problemIds),
         ne(problemOrganizations.status, "rejected"),
         ne(organizations.status, "rejected"),
       ),
     );
-  const isOfficial = (r: (typeof rows)[number]) => r.work.status === "official" && r.organization.status === "official";
-  return rows
-    .map((r): OrganizationWork => ({
-      slug: r.organization.slug,
-      name: r.organization.name,
-      url: r.organization.url,
-      summary: r.organization.summary,
-      note: r.work.note,
-      status: isOfficial(r) ? "official" : "suggested",
-    }))
-    .sort((a, b) => Number(b.status === "official") - Number(a.status === "official") || a.name.localeCompare(b.name));
+  for (const { organization, work } of rows) {
+    const official = work.status === "official" && organization.status === "official";
+    const entry: OrganizationWork = {
+      slug: organization.slug,
+      name: organization.name,
+      url: organization.url,
+      summary: organization.summary,
+      note: work.note,
+      status: official ? "official" : "suggested",
+    };
+    byProblem.set(work.problemId, [...(byProblem.get(work.problemId) ?? []), entry]);
+  }
+  for (const list of byProblem.values())
+    list.sort((a, b) => Number(b.status === "official") - Number(a.status === "official") || a.name.localeCompare(b.name));
+  return byProblem;
 }
 
 export async function getProblemPage(db: Db, slug: string): Promise<ProblemPage | null> {
@@ -226,18 +235,20 @@ export async function getProblemPage(db: Db, slug: string): Promise<ProblemPage 
   if (!row) return null;
 
   const underMe = underServedUnder(graph, row.id);
-  const children = graph.links
-    .filter((l) => l.parentId === row.id)
-    .flatMap((l) => {
-      const child = graph.problems.get(l.childId);
-      return child ? [toLinkedCard(graph, l, child, underMe)] : [];
-    });
+  const childLinks = graph.links.filter((l) => l.parentId === row.id);
+  const children = childLinks.flatMap((l) => {
+    const child = graph.problems.get(l.childId);
+    return child ? [toLinkedCard(graph, l, child, underMe)] : [];
+  });
   const parents = graph.links
     .filter((l) => l.childId === row.id)
     .flatMap((l) => {
       const parent = graph.problems.get(l.parentId);
       return parent ? [toLinkedCard(graph, l, parent, underServedUnder(graph, parent.id))] : [];
     });
+  const sortedChildren = children.sort(compareLinked);
+  const childIdBySlug = new Map(childLinks.map((l) => [graph.problems.get(l.childId)?.slug, l.childId]));
+  const orgs = await organizationsFor(db, [row.id, ...childLinks.map((l) => l.childId)]);
 
   return {
     problem: {
@@ -247,8 +258,12 @@ export async function getProblemPage(db: Db, slug: string): Promise<ProblemPage 
       effort: graph.efforts.get(row.id) ?? null,
     },
     parents: parents.sort(compareLinked),
-    children: children.sort(compareLinked),
-    organizations: await organizationsFor(db, row.id),
+    children: sortedChildren,
+    organizations: orgs.get(row.id) ?? [],
+    subProblemOrganizations: sortedChildren.flatMap((child) => {
+      const list = orgs.get(childIdBySlug.get(child.slug) ?? "") ?? [];
+      return list.length ? [{ problem: child, organizations: list }] : [];
+    }),
   };
 }
 

@@ -3,7 +3,7 @@ import { isSuggested, type LinkedCard } from "@/src/graph/queries";
 import { META_THEME, type Theme } from "./colors";
 import { MorphBox, MorphLink, MorphSource, MorphTitle } from "./morph";
 import { problemKey } from "./morphKeys";
-import { effortSummary, UnderServedBadge } from "./EffortText";
+import { EffortLine, UnderServedBadge } from "./EffortText";
 import { Stars } from "./Stars";
 
 type SubProblemCardProps = { card: LinkedCard; theme: Theme; parentTitle: string; priorityKey: PriorityKey | null };
@@ -45,11 +45,7 @@ export function SubProblemCard({ card, theme, parentTitle, priorityKey }: SubPro
           </span>
           {card.priority && <span className="text-stone-500">{card.priority.justification}</span>}
         </div>
-        {card.effort && (
-          <p data-testid="effort" className="vt-arrive relative mt-2 text-xs text-stone-500">
-            Currently {effortSummary(card.effort)}
-          </p>
-        )}
+        {card.effort && <EffortLine effort={card.effort} className="vt-arrive relative mt-2 text-xs text-stone-600" />}
       </MorphLink>
     </MorphSource>
   );

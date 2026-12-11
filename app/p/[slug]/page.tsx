@@ -3,9 +3,10 @@ import { notFound } from "next/navigation";
 import { getDb } from "@/src/db/client";
 import { getAllSlugs, getProblemPage } from "@/src/graph/queries";
 import { META_THEME, themeFor } from "@/src/ui/colors";
-import { effortSummary, underServedSentence } from "@/src/ui/EffortText";
+import { CitedMark, effortSummary, isCited, underServedSentence } from "@/src/ui/EffortText";
 import { MorphBox, MorphLink, MorphSource, MorphTitle } from "@/src/ui/morph";
-import { organizationKey, problemKey } from "@/src/ui/morphKeys";
+import { problemKey } from "@/src/ui/morphKeys";
+import { OrganizationCard } from "@/src/ui/OrganizationCard";
 import { Stars } from "@/src/ui/Stars";
 import { SubProblemCard } from "@/src/ui/SubProblemCard";
 
@@ -26,7 +27,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ProblemPage({ params }: Props) {
   const page = await getProblemPage(await getDb(), (await params).slug);
   if (!page) notFound();
-  const { problem, parents, children, organizations } = page;
+  const { problem, parents, children, organizations, subProblemOrganizations } = page;
+  // An organization can be listed more than once; only its first card morphs by default.
+  const firstCard = new Set<string>();
+  const isFirstCard = (slug: string) => {
+    if (firstCard.has(slug)) return false;
+    firstCard.add(slug);
+    return true;
+  };
   const theme = themeFor(problem.colorKey);
 
   return (
@@ -98,48 +106,54 @@ export default async function ProblemPage({ params }: Props) {
           <section data-testid="who">
             <h2 className="vt-arrive text-xl font-semibold">Who&apos;s working on this</h2>
             {problem.effort && (
-              <div data-testid="current-effort" className="vt-arrive mt-3 rounded-2xl bg-white p-4 ring-1 ring-stone-200">
-                <p className={`text-lg font-semibold ${theme.text}`}>{effortSummary(problem.effort)}</p>
-                <p className="mt-1 text-sm text-stone-600">
-                  {problem.effort.justification} <span className="text-stone-400">Rough estimate, {problem.effort.year}.</span>
+              <div data-testid="current-effort" data-cited={isCited(problem.effort)} className="vt-arrive mt-3 rounded-2xl bg-white p-4 ring-1 ring-stone-200">
+                <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span className={`text-lg font-semibold ${theme.text}`}>{effortSummary(problem.effort)}</span>
+                  <CitedMark effort={problem.effort} />
                 </p>
-                <ul className="mt-2 space-y-0.5 text-sm">
-                  {problem.effort.sources.map((source) => (
-                    <li key={source.url}>
-                      <a href={source.url} target="_blank" rel="noreferrer" className="text-stone-500 underline underline-offset-2">
-                        {source.title}
-                      </a>
-                    </li>
+                <p className="mt-1 text-sm text-stone-600">
+                  {problem.effort.justification} <span className="text-stone-400">Figures for {problem.effort.year}.</span>
+                </p>
+                {isCited(problem.effort) ? (
+                  <ul className="mt-2 space-y-0.5 text-sm">
+                    {problem.effort.sources.map((source) => (
+                      <li key={source.url}>
+                        <a href={source.url} target="_blank" rel="noreferrer" className="text-stone-500 underline underline-offset-2">
+                          {source.title}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-2 text-sm text-stone-500">No source yet: this is our rough guess.</p>
+                )}
+              </div>
+            )}
+            {organizations.length > 0 && (
+              <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+                {organizations.map((org) => (
+                  <OrganizationCard key={org.slug} org={org} sourceId={`org-${org.slug}`} isDefault={isFirstCard(org.slug)} />
+                ))}
+              </ul>
+            )}
+            {subProblemOrganizations.map(({ problem: sub, organizations: subOrgs }) => (
+              <div key={sub.slug} data-testid="sub-problem-organizations" className="mt-5">
+                <h3 className="vt-arrive text-sm font-medium text-stone-500">
+                  On <span className="text-stone-800">{sub.title}</span>
+                </h3>
+                <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+                  {subOrgs.map((org) => (
+                    <OrganizationCard
+                      key={org.slug}
+                      org={org}
+                      sourceId={`org-${sub.slug}-${org.slug}`}
+                      isDefault={isFirstCard(org.slug)}
+                    />
                   ))}
                 </ul>
               </div>
-            )}
-            {organizations.length > 0 ? (
-              <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-                {organizations.map((org) => (
-                  <MorphSource key={org.slug} id={`org-card-${org.slug}`} morphKey={organizationKey(org.slug)} isDefault>
-                    <li>
-                      <MorphLink
-                        href={`/o/${org.slug}`}
-                        data-testid="organization"
-                        className={`group relative block h-full p-4 transition hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 ${org.status === "official" ? "" : "text-stone-500"}`}
-                      >
-                        <MorphBox
-                          morphKey={organizationKey(org.slug)}
-                          className={`rounded-2xl transition group-hover:shadow-md ${
-                            org.status === "official" ? "bg-white ring-1 ring-stone-200" : "border-2 border-dashed border-stone-300"
-                          }`}
-                        />
-                        <span className={`relative font-semibold ${theme.text}`}>
-                          <MorphTitle morphKey={organizationKey(org.slug)}>{org.name}</MorphTitle>
-                        </span>
-                        <p className="vt-arrive relative mt-1 text-sm text-stone-700">{org.note}</p>
-                      </MorphLink>
-                    </li>
-                  </MorphSource>
-                ))}
-              </ul>
-            ) : (
+            ))}
+            {organizations.length === 0 && subProblemOrganizations.length === 0 && (
               <p className="vt-arrive mt-3 rounded-2xl border-2 border-dashed border-stone-200 p-4 text-stone-500">
                 We haven&apos;t found an organization that focuses mainly on this yet.
               </p>

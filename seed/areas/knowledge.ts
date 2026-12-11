@@ -4,7 +4,6 @@ import { S } from "../sources";
 
 /** Sources only this area cites. */
 const L = {
-  owidRnd: src("Our World in Data: Research and development", "https://ourworldindata.org/research-and-development"),
   hhmiStudy: src("Azoulay, Graff Zivin and Manso, Incentives and creativity: evidence from the HHMI investigator programme (2011)", "https://doi.org/10.1111/j.1756-2171.2011.00140.x"),
   rcsb: src("RCSB Protein Data Bank", "https://www.rcsb.org/"),
   nobel2024: src("Nobel Prize in Chemistry 2024: protein design and structure prediction", "https://www.nobelprize.org/prizes/chemistry/2024/summary/"),
@@ -13,11 +12,10 @@ const L = {
   registeredReports: src("Center for Open Science: Registered Reports", "https://www.cos.io/initiatives/registered-reports"),
   i4r: src("Institute for Replication", "https://www.i4replication.org/"),
   retractionWatch: src("Retraction Watch", "https://retractionwatch.com/"),
-  cos: src("Center for Open Science", "https://www.cos.io/"),
   planS: src("Wikipedia: Plan S", "https://en.wikipedia.org/wiki/Plan_S"),
   arxiv: src("arXiv: About", "https://info.arxiv.org/about/"),
   diamond: src("Wikipedia: Diamond open access", "https://en.wikipedia.org/wiki/Diamond_open_access"),
-  apc: src("Wikipedia: Article processing charge", "https://en.wikipedia.org/wiki/Article_processing_charge"),
+  haustein2024: src("Haustein et al., Estimating global article processing charges paid to six publishers for open access between 2019 and 2023 (2024)", "https://arxiv.org/abs/2407.16551"),
 };
 
 export const area: SeedGraph = {
@@ -97,9 +95,7 @@ export const area: SeedGraph = {
   ],
 
   organizations: [
-    org("national-science-foundation", "National Science Foundation", "https://www.nsf.gov/", "US federal agency that funds basic research across most fields of science."),
     org("european-research-council", "European Research Council", "https://erc.europa.eu/", "EU funder of investigator-led frontier research."),
-    org("max-planck-society", "Max Planck Society", "https://www.mpg.de/en", "Germany's network of institutes for basic research."),
     org("howard-hughes-medical-institute", "Howard Hughes Medical Institute", "https://www.hhmi.org/", "Biomedical research institute that funds scientists rather than projects."),
     org("advanced-research-and-invention-agency", "Advanced Research and Invention Agency", "https://www.aria.org.uk/", "UK agency funding high-risk, high-reward research programmes."),
     org("arc-institute", "Arc Institute", "https://arcinstitute.org/", "Non-profit research institute giving biologists long-term, flexible funding."),
@@ -124,17 +120,11 @@ export const area: SeedGraph = {
     org("arxiv", "arXiv", "https://arxiv.org/", "Free preprint server for physics, mathematics, computer science and related fields."),
     org("biorxiv", "bioRxiv", "https://www.biorxiv.org/", "Free preprint server for the life sciences."),
     org("elife", "eLife", "https://elifesciences.org/", "Non-profit publisher that reviews and publishes preprints openly."),
-    org("plos", "PLOS", "https://plos.org/", "Non-profit open access publisher of scientific journals."),
     org("scielo", "SciELO", "https://scielo.org/", "Latin American network publishing open access journals free to readers and authors."),
     org("open-library-of-humanities", "Open Library of Humanities", "https://www.openlibhums.org/", "Library-funded publisher of humanities journals with no fees for authors or readers."),
   ],
 
   work: [
-    ...works("basic-research",
-      ["national-science-foundation", "Funds a large share of US university basic research."],
-      ["european-research-council", "Funds investigator-led frontier research across Europe."],
-      ["max-planck-society", "Runs over 80 institutes doing curiosity-driven research."],
-      ["howard-hughes-medical-institute", "Funds and employs leading biomedical researchers."]),
     ...works("fund-high-risk-science",
       ["howard-hughes-medical-institute", "Funds people rather than projects, over long terms."],
       ["advanced-research-and-invention-agency", "Funds ambitious programmes that tolerate failure."],
@@ -153,10 +143,6 @@ export const area: SeedGraph = {
       ["research-on-research-institute", "Runs experiments and studies on research funding and assessment."],
       ["institute-for-progress", "Develops and advocates policy proposals for better science funding."],
       ["center-for-open-science", "Studies research practices and builds tools to change them."]),
-    ...works("research-reproducibility",
-      ["center-for-open-science", "Ran large replication projects and builds tools for transparent research."],
-      ["uk-reproducibility-network", "Coordinates universities to improve research rigour."],
-      ["institute-for-replication", "Reproduces published studies at scale."]),
     ...works("preregistration-and-registered-reports",
       ["center-for-open-science", "Hosts preregistrations and promotes registered reports to journals."],
       ["uk-reproducibility-network", "Trains researchers in preregistration and open practices."]),
@@ -171,11 +157,6 @@ export const area: SeedGraph = {
     ...works("detect-research-fraud",
       ["retraction-watch", "Reports on misconduct and maintains the main retraction database."],
       ["pubpeer", "Lets researchers publicly flag problems with published papers."]),
-    ...works("open-access-knowledge",
-      ["coalition-s", "Requires immediate open access for research its funders pay for."],
-      ["plos", "Publishes fully open access journals."],
-      ["arxiv", "Makes hundreds of thousands of papers a year free to read."],
-      ["sparc", "Campaigns for open access policies."]),
     ...works("open-access-mandates",
       ["coalition-s", "Its member funders require immediate open access under Plan S."],
       ["sparc", "Lobbies governments for public-access requirements."]),
@@ -190,20 +171,16 @@ export const area: SeedGraph = {
   ],
 
   efforts: [
-    effort("basic-research", { usdPerYear: 4e11, year: 2021 },
-      "Global R&D spending is roughly $2.5 trillion a year, and around a sixth of it is classed as basic research, mostly by governments and universities. A rough figure.",
-      L.owidRnd, S.nsf),
+    effort("basic-research", { usdPerYear: 4e11, year: 2022 },
+      "Our rough guess: global R&D was about $3 trillion in 2022 and basic research is roughly 15% of it in the US and less in China, so about an eighth to a sixth worldwide, mostly paid for by governments and universities."),
     effort("research-reproducibility", { usdPerYear: 1e8, year: 2023 },
-      "Budgets of organisations and programmes aimed at research reliability, such as the Center for Open Science, reproducibility networks and funder replication schemes. A rough order of magnitude.",
-      L.cos, S.osc2015),
-    effort("open-access-knowledge", { usdPerYear: 2e9, year: 2023 },
-      "Mostly article processing charges paid to make papers open access, plus preprint servers and repositories. A rough order of magnitude.",
-      L.apc, S.unescoOpen),
+      "Our rough guess: the Center for Open Science spends under $10M a year, and reproducibility networks, funder replication schemes and journal checks add a few tens of millions more."),
+    effort("open-access-knowledge", { usdPerYear: 2.5e9, year: 2023 },
+      "Haustein et al. (2024): authors paid an estimated $2.5B in article processing charges to six large publishers in 2023 to make papers open access. Preprint servers, repositories and other publishers are not counted.",
+      L.haustein2024),
     effort("fund-replication-studies", { usdPerYear: 1e7, year: 2023 },
-      "Dedicated replication programmes such as the Dutch Research Council's and the Institute for Replication, plus one-off replication projects. A rough order of magnitude.",
-      L.i4r, S.osc2015),
-    effort("open-preprints", { usdPerYear: 2e7, year: 2023 },
-      "Running costs of the main preprint servers, such as arXiv, bioRxiv and medRxiv, each a few million dollars a year. A rough order of magnitude.",
-      L.arxiv),
+      "Our rough guess: dedicated replication programmes such as the Dutch Research Council's and the Institute for Replication each spend a few million dollars or less a year, plus one-off replication projects."),
+    effort("open-preprints", { usdPerYear: 2e7, year: 2024 },
+      "Our rough guess: arXiv's published budget shows about $7M of spending in 2024-25; bioRxiv, medRxiv and other preprint servers probably spend similar amounts between them."),
   ],
 };

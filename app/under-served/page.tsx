@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getDb } from "@/src/db/client";
 import { getUnderServed } from "@/src/graph/queries";
 import { themeFor } from "@/src/ui/colors";
-import { effortSummary, underServedSentence } from "@/src/ui/EffortText";
+import { EffortLine, underServedSentence } from "@/src/ui/EffortText";
 import { MorphBox, MorphLink, MorphSource, MorphTitle } from "@/src/ui/morph";
 import { problemKey } from "@/src/ui/morphKeys";
 import { Stars } from "@/src/ui/Stars";
@@ -44,7 +44,7 @@ export default async function UnderServedPage() {
                 {child.underServed && (
                   <p className="vt-arrive mt-1 text-stone-700">{underServedSentence(child.underServed, parent.title)}</p>
                 )}
-                {child.effort && <p className="vt-arrive mt-1 text-sm text-stone-500">Currently {effortSummary(child.effort)}</p>}
+                {child.effort && <EffortLine effort={child.effort} className="vt-arrive mt-1 text-sm text-stone-600" />}
               </li>
             </MorphSource>
           );

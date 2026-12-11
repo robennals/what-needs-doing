@@ -61,8 +61,14 @@ act, a visitor needs:
   parent you reach it from. The newest official estimate is current, as with
   priority scores, so revisions keep their history.
 - Money and people are each optional; an estimate needs at least one.
-- **Shown** as `≈ $200M a year · ≈ 1,000 people`: 1–2 significant figures,
-  with a hover/expand giving the explanation, the year and the sources.
+- **Shown plainly** as `$200M a year · 1,000 people`, rounded to 1–2
+  significant figures, with no "≈" or "currently".
+- **Every figure is marked cited or a rough guess.**
+  - Cited means its sources contain the figure, or the parts it's added up
+    from. Its mark is a solid "cited" label.
+  - A rough guess has no source. Its mark is a dashed "rough guess" label,
+    and the page says there's no source yet.
+  - A source that doesn't contain the number is never cited.
 
 ## The under-served rule
 
@@ -98,19 +104,27 @@ Approaches considered for "under-served given magnitude":
 ## Organizations
 
 - **Only list an organization on a problem that is one of its main
-  focuses.** A broad organization is not listed on every problem it
-  touches. For example, J-PAL's mission is reducing poverty, so it belongs
-  on "End extreme poverty" and "Base policy on evidence of what works", not
-  on "Better collective decision-making". The WHO belongs on pandemics and
-  infectious disease, not on loneliness. For a broad problem, this means
-  listing only organizations focused on that broad problem itself. A
-  problem may list none; its page then says that no organization focuses
-  mainly on it yet, which is useful to know too.
+  focuses,** and on the most specific problem that matches its work. In
+  practice that means problems with no sub-problems of their own:
+  - Habitat for Humanity belongs on "Upgrade informal settlements", the
+    specific approach it takes, not on the broad "Make housing affordable".
+  - An organization whose focus is genuinely broad, such as the World Bank
+    or the WHO, isn't listed at all.
+- **A problem that is only an organization's method doesn't count.** J-PAL
+  evaluates programmes in order to reduce poverty, so it belongs on "Find out
+  which anti-poverty programmes work", not on "Base policy on evidence of
+  what works".
+- **A broad problem's page shows the organizations working on each of its
+  sub-problems,** grouped under each one.
+- **A specific problem may list no organizations.** Its page then says that no
+  organization focuses mainly on it yet, which is useful to know too.
 - **Stored:** name, website and a one-line summary of the organization. Per
   problem, a one-line note on what it does for that problem.
 - **On a problem page,** a "Who's working on this" section sits under the
-  effort figure. Organization cards behave like the site's other cards: a
-  card opens the organization's page on this site and morphs into its header.
+  effort figure.
+- **Organization cards look deliberately unlike problem cards:** a grey tile
+  with an initials badge. A card opens the organization's page on this site
+  and morphs into its header, which shares that grey style.
 - **Organization page** (`/o/<slug>`):
   - its name and summary;
   - a clearly marked "Visit <domain> ↗" button that says it opens their own

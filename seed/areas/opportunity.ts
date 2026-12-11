@@ -6,10 +6,9 @@ import { S } from "../sources";
 const L = {
   smartBuys: src("Global Education Evidence Advisory Panel: Cost-effective approaches to improve global learning", "https://www.worldbank.org/en/topic/teachingandlearning/publication/cost-effective-approaches-to-improve-global-learning"),
   tarl: src("J-PAL: Teaching at the Right Level to improve learning", "https://www.povertyactionlab.org/case-study/teaching-right-level-improve-learning"),
-  tarlSite: src("Teaching at the Right Level", "https://www.teachingattherightlevel.org/"),
   nurturingCare: src("WHO, UNICEF and World Bank: Nurturing Care Framework", "https://nurturing-care.org/"),
   unicefGirls: src("UNICEF: Girls' education", "https://www.unicef.org/education/girls-education"),
-  gemReport: src("UNESCO: Global Education Monitoring Report", "https://www.unesco.org/gem-report/en"),
+  gemFinance: src("UNESCO GEM Report SCOPE: Finance (global education spending, 2022)", "https://www.education-progress.org/en/articles/finance"),
   unicefChildMarriage: src("UNICEF: Child marriage", "https://www.unicef.org/protection/child-marriage"),
   ilga: src("ILGA World: State-sponsored homophobia and legal frameworks", "https://ilga.org/"),
   minorityRights: src("Minority Rights Group", "https://minorityrights.org/"),
@@ -101,11 +100,9 @@ export const area: SeedGraph = {
 
   organizations: [
     org("unicef", "UNICEF", "https://www.unicef.org/", "UN agency for children's health, education and protection."),
-    org("global-partnership-for-education", "Global Partnership for Education", "https://www.globalpartnership.org/", "Fund that finances education systems in lower-income countries."),
     org("pratham", "Pratham", "https://www.pratham.org/", "Indian education non-profit that pioneered Teaching at the Right Level."),
     org("room-to-read", "Room to Read", "https://www.roomtoread.org/", "Non-profit supporting children's literacy and girls' education in Asia and Africa."),
     org("newglobe", "NewGlobe", "https://newglobe.education/", "Supports governments to run structured-pedagogy programmes in public schools."),
-    org("brac", "BRAC", "https://www.brac.net/", "Large development organisation founded in Bangladesh, running poverty, education and health programmes."),
     org("sesame-workshop", "Sesame Workshop", "https://www.sesameworkshop.org/", "Non-profit producing early learning media, including for refugee children."),
     org("camfed", "CAMFED", "https://camfed.org/", "Supports girls through school and into work in sub-Saharan Africa."),
     org("malala-fund", "Malala Fund", "https://malala.org/", "Advocates and funds local campaigners for girls' secondary education."),
@@ -130,10 +127,6 @@ export const area: SeedGraph = {
   ],
 
   work: [
-    ...works("every-child-learns",
-      ["unicef", "Runs education programmes for children in over 100 countries."],
-      ["global-partnership-for-education", "Finances education plans in lower-income countries."],
-      ["pratham", "Runs learning programmes and the ASER survey of children's learning in India."]),
     ...works("structured-pedagogy",
       ["newglobe", "Helps governments run structured lessons with teacher guides and coaching."],
       ["room-to-read", "Provides structured literacy instruction and children's books."]),
@@ -146,9 +139,6 @@ export const area: SeedGraph = {
       ["malala-fund", "Funds advocates pushing for girls' education policy."],
       ["educate-girls", "Enrols out-of-school girls in India and supports their learning."],
       ["room-to-read", "Runs a girls' education programme to keep girls in secondary school."]),
-    ...works("end-discrimination",
-      ["un-women", "Supports governments on gender equality laws and programmes."],
-      ["equality-now", "Pushes for repeal of laws that discriminate against women and girls."]),
     ...works("equal-legal-rights-for-women",
       ["equality-now", "Campaigns country by country to repeal sex-discriminatory laws."],
       ["un-women", "Advises governments on legal reform for gender equality."]),
@@ -161,10 +151,6 @@ export const area: SeedGraph = {
       ["ilga-world", "Tracks criminalising laws and supports campaigns to repeal them."],
       ["human-dignity-trust", "Supports court challenges to criminalising laws."],
       ["outright-international", "Supports LGBTIQ activists pushing for legal reform."]),
-    ...works("affordable-housing",
-      ["habitat-for-humanity", "Builds and improves homes and campaigns on housing policy."],
-      ["un-habitat", "Supports governments on housing and urban policy."],
-      ["slum-dwellers-international", "Organises slum dwellers to improve their housing."]),
     ...works("zoning-reform",
       ["yimby-action", "Builds local campaigns for more homes across the US."],
       ["california-yimby", "Sponsors California laws allowing more housing."],
@@ -182,8 +168,8 @@ export const area: SeedGraph = {
   ],
 
   efforts: [
-    effort("every-child-learns", { usdPerYear: 3e12, people: 8e7, year: 2022 },
-      "Public and private spending on pre-primary, primary and secondary schooling worldwide, out of roughly $5 trillion spent on all education; people are mainly school teachers. A rough figure.",
-      L.gemReport, S.learningPoverty),
+    effort("every-child-learns", { usdPerYear: 5.8e12, year: 2022 },
+      "UNESCO's GEM Report: $5.8 trillion was spent on education worldwide in 2022, by governments, families and donors. This includes universities, which the source does not split out, so the amount aimed at children's schooling is somewhat lower.",
+      L.gemFinance),
   ],
 };

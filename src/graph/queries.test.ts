@@ -155,6 +155,27 @@ describe("effort and organizations", () => {
   });
 });
 
+describe("sub-problem organizations", () => {
+  it("groups the organizations working on each sub-problem, in the sub-problems' order", async () => {
+    const db = await createTestDb();
+    const broad = await addProblem(db, "broad");
+    const low = await addProblem(db, "low");
+    const high = await addProblem(db, "high");
+    const none = await addProblem(db, "none");
+    await addLink(db, broad.id, low.id, 2);
+    await addLink(db, broad.id, high.id, 5);
+    await addLink(db, broad.id, none.id, 4);
+    await addOrganization(db, "low-org", low.id);
+    await addOrganization(db, "high-org", high.id);
+    const page = await getProblemPage(db, "broad");
+    expect(page?.organizations).toEqual([]);
+    expect(page?.subProblemOrganizations.map((g) => [g.problem.slug, g.organizations.map((o) => o.slug)])).toEqual([
+      ["high", ["high-org"]],
+      ["low", ["low-org"]],
+    ]);
+  });
+});
+
 describe("getOrganizationPage", () => {
   it("lists the problems an organization works on, with its note and each problem's colour", async () => {
     const db = await createTestDb();

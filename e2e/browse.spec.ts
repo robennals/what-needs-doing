@@ -59,37 +59,51 @@ test("a second-level problem breaks down into a third level, which links back up
   await expect(pill.locator("[aria-hidden]")).toHaveClass(/bg-rose-600/);
 });
 
-test("a problem shows the money and people going into it and the organizations working on it", async ({ page }) => {
+test("a problem shows the money and people going into it, marked as cited, without hedging symbols", async ({ page }) => {
   await page.goto("/p/ai-safety");
-  const who = page.getByTestId("who");
-  await expect(who.getByTestId("current-effort")).toContainText("≈ $500M a year · ≈ 2,000 people");
-  await expect(who.getByTestId("current-effort")).toContainText("Rough estimate, 2024.");
-  const orgs = who.getByTestId("organization");
-  expect(await orgs.count()).toBeGreaterThanOrEqual(2);
+  const effort = page.getByTestId("current-effort");
+  await expect(effort).toHaveAttribute("data-cited", "true");
+  await expect(effort).toContainText(/^\$[\d.]+[KMBT]? a year · [\d,]+ people\s*cited/);
+  await expect(effort).not.toContainText("≈");
+  await expect(effort.getByRole("link").first()).toHaveAttribute("href", /^https:\/\//);
+});
+
+test("an estimate without a source is shown as our rough guess", async ({ page }) => {
+  await page.goto("/p/wild-animal-welfare");
+  const effort = page.getByTestId("current-effort");
+  await expect(effort).toHaveAttribute("data-cited", "false");
+  await expect(effort).toContainText("rough guess");
+  await expect(effort).toContainText("No source yet: this is our rough guess.");
+});
+
+test("a broad problem shows the organizations working on each of its sub-problems", async ({ page }) => {
+  await page.goto("/p/ai-safety");
+  const group = page.getByTestId("sub-problem-organizations").filter({ hasText: "On Make AI systems interpretable" });
+  const goodfire = group.getByTestId("organization").filter({ hasText: "Goodfire" });
   // Organization cards stay on the site: they open the organization's own page here.
-  await expect(orgs.first()).toHaveAttribute("href", /^\/o\//);
+  await expect(goodfire).toHaveAttribute("href", "/o/goodfire");
 });
 
 test("an organization page says what it works on and clearly marks its website as leaving the site", async ({ page }) => {
-  await page.goto("/p/ai-safety");
+  await page.goto("/p/ai-interpretability");
   await page.waitForLoadState("networkidle");
   const seen = await recordTransitions(page);
-  await page.getByTestId("organization").filter({ hasText: "Center for AI Safety" }).click();
-  await expect(page).toHaveURL(/\/o\/center-for-ai-safety$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Center for AI Safety");
-  await expect.poll(seen).toContain("::view-transition-group(org-center-for-ai-safety-box)");
+  await page.getByTestId("organization").filter({ hasText: "Goodfire" }).click();
+  await expect(page).toHaveURL(/\/o\/goodfire$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Goodfire");
+  await expect.poll(seen).toContain("::view-transition-group(org-goodfire-box)");
 
   const website = page.getByTestId("website");
-  await expect(website).toHaveText(/Visit safe\.ai/);
+  await expect(website).toHaveText(/Visit goodfire\.com/);
   await expect(website).toHaveAttribute("target", "_blank");
   await expect(page.getByText("Opens their own website in a new tab.")).toBeVisible();
 
-  await page.getByTestId("works-on-problem").filter({ hasText: "Make advanced AI safe" }).click();
-  await expect(page).toHaveURL(/\/p\/ai-safety$/);
+  await page.getByTestId("works-on-problem").filter({ hasText: "Make AI systems interpretable" }).click();
+  await expect(page).toHaveURL(/\/p\/ai-interpretability$/);
 });
 
-test("a problem no organization mainly focuses on says so", async ({ page }) => {
-  await page.goto("/p/meaningful-work");
+test("a specific problem no organization mainly focuses on says so", async ({ page }) => {
+  await page.goto("/p/invertebrate-sentience");
   await expect(page.getByTestId("who")).toContainText("We haven't found an organization that focuses mainly on this yet.");
 });
 
@@ -101,10 +115,12 @@ test("under-served sub-problems are marked, explained and listed together", asyn
 
   await page.goto("/p/ai-safety");
   await expect(page.getByTestId("why-card").filter({ hasText: "For Reduce Existential Risk" })).toContainText(
-    "Under-served: Gets about 1/4,000 of the money going to Limit climate change, which matters less for Reduce Existential Risk.",
+    /Under-served: Gets about 1\/[\d,]+ of the money going to Limit climate change, which matters less for Reduce Existential Risk\./,
   );
 
-  await page.getByRole("link", { name: "Under-served" }).click();
+  await page.goto("/");
+  await expect(page.getByTestId("under-served-teaser")).toContainText(/\d+ under-served problems/);
+  await page.getByRole("link", { name: "Under-served", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Under-served problems");
   const entries = page.getByTestId("under-served-entry");
   await expect(entries.first()).toContainText("Make advanced AI safe");

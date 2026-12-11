@@ -5,6 +5,7 @@ import { getAllOrganizationSlugs, getOrganizationPage } from "@/src/graph/querie
 import { themeFor } from "@/src/ui/colors";
 import { MorphBox, MorphLink, MorphSource, MorphTitle } from "@/src/ui/morph";
 import { organizationKey, problemKey } from "@/src/ui/morphKeys";
+import { OrganizationBadge } from "@/src/ui/OrganizationCard";
 
 export const revalidate = 60;
 export const dynamicParams = true;
@@ -30,12 +31,17 @@ export default async function OrganizationPage({ params }: Props) {
   return (
     <article className="space-y-10 pt-4">
       <header className="relative p-8">
-        <MorphBox morphKey={key} className="rounded-3xl bg-white ring-1 ring-stone-200" />
+        <MorphBox morphKey={key} className="rounded-3xl bg-stone-100" />
         <div className="relative">
-          <span className="vt-arrive inline-block rounded-full bg-stone-800 px-2.5 py-0.5 text-xs font-medium text-white">Organization</span>
-          <h1 className="mt-3 text-3xl font-bold tracking-tight text-stone-900 sm:text-4xl">
-            <MorphTitle morphKey={key}>{organization.name}</MorphTitle>
-          </h1>
+          <div className="flex items-center gap-4">
+            <OrganizationBadge name={organization.name} className="vt-arrive size-14 text-xl" />
+            <div>
+              <span className="vt-arrive text-xs font-medium tracking-wide text-stone-500 uppercase">Organization</span>
+              <h1 className="text-3xl font-bold tracking-tight text-stone-900 sm:text-4xl">
+                <MorphTitle morphKey={key}>{organization.name}</MorphTitle>
+              </h1>
+            </div>
+          </div>
           <div className="vt-arrive">
             <p className="mt-3 text-lg text-stone-700">{organization.summary}</p>
             <a

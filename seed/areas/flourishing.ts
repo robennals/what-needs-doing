@@ -9,7 +9,7 @@ const L = {
   whoHypertension: src("WHO: Hypertension fact sheet", "https://www.who.int/news-room/fact-sheets/detail/hypertension"),
   whoTobacco: src("WHO: Tobacco fact sheet", "https://www.who.int/news-room/fact-sheets/detail/tobacco"),
   whoDementia: src("WHO: Dementia fact sheet", "https://www.who.int/news-room/fact-sheets/detail/dementia"),
-  alzFunding: src("Alzheimer's Association: Congress reaches bipartisan agreement on Alzheimer's research funding (2024)", "https://www.alz.org/news/2024/congress-bipartisan-funding-alzheimers-research"),
+  alzFunding: src("Alzheimer's Association: Congress reaches bipartisan agreement on Alzheimer's research funding, $3.8 billion federal total for FY2024", "https://www.alz.org/news/2024/congress-bipartisan-funding-alzheimers-research"),
   worldManagementSurvey: src("World Management Survey", "https://worldmanagementsurvey.org/"),
   ilo: src("International Labour Organization", "https://www.ilo.org/"),
   eightyK: src("80,000 Hours", "https://80000hours.org/"),
@@ -140,8 +140,6 @@ export const area: SeedGraph = {
   ],
 
   work: [
-    ...works("loneliness",
-      ["foundation-for-social-connection", "Pushes for national strategies on loneliness and social connection."]),
     ...works("social-prescribing",
       ["national-academy-for-social-prescribing", "Builds the evidence and infrastructure for social prescribing."]),
     ...works("connect-isolated-older-people",
@@ -149,9 +147,6 @@ export const area: SeedGraph = {
       ["meals-on-wheels-america", "Supports local programmes whose visits are often older people's main contact."]),
     ...works("evidence-on-loneliness",
       ["foundation-for-social-connection", "Synthesises research and promotes evidence-based policy."]),
-    ...works("healthy-lifespan",
-      ["national-institute-on-aging", "Funds research on ageing and age-related disease."],
-      ["hevolution-foundation", "Funds research on extending healthy lifespan."]),
     ...works("slow-biological-ageing",
       ["altos-labs", "Researches cellular rejuvenation."],
       ["calico-life-sciences", "Studies the biology of ageing and develops therapies."],
@@ -181,9 +176,6 @@ export const area: SeedGraph = {
     ...works("help-people-find-meaningful-careers",
       ["80000-hours", "Researches and advises on careers that do good."],
       ["careers-and-enterprise-company", "Supports careers education in English schools and colleges."]),
-    ...works("broad-economic-growth",
-      ["international-monetary-fund", "Advises on macroeconomic stability and lends in crises."],
-      ["international-growth-centre", "Advises developing-country governments on growth policy."]),
     ...works("reliable-electricity-for-all",
       ["sustainable-energy-for-all", "Coordinates the global push for universal energy access."],
       ["global-energy-alliance-for-people-and-planet", "Funds distributed renewable power in developing countries."]),
@@ -195,11 +187,11 @@ export const area: SeedGraph = {
   ],
 
   efforts: [
-    effort("slow-biological-ageing", { usdPerYear: 4e9, year: 2023 },
-      "Private investment in longevity companies, about $3–4 billion in 2023, plus a few hundred million a year of public ageing-biology research. Rough, and private investment swings a lot from year to year.",
+    effort("slow-biological-ageing", { usdPerYear: 3e9, year: 2023 },
+      "Longevity.Technology: private investment in longevity companies was $3.01 billion in 2023. Public ageing-biology research is left out, and private investment swings a lot from year to year.",
       L.longevityInvestment),
-    effort("prevent-dementia", { usdPerYear: 5e9, year: 2024 },
-      "US government (NIH) funding for Alzheimer's and related dementias, about $3.6–3.8 billion, plus other governments and charities. Industry drug development is left out, so this is rough.",
+    effort("prevent-dementia", { usdPerYear: 3.8e9, year: 2024 },
+      "Alzheimer's Association: US federal (NIH) funding for Alzheimer's and related dementia research reaches about $3.8 billion in fiscal year 2024. Other governments, charities and industry drug development are left out, so the true total is higher.",
       L.alzFunding),
   ],
 };

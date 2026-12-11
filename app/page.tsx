@@ -1,5 +1,6 @@
+import Link from "next/link";
 import { getDb } from "@/src/db/client";
-import { getGoals } from "@/src/graph/queries";
+import { getGoals, getUnderServed } from "@/src/graph/queries";
 import { themeFor } from "@/src/ui/colors";
 import { MorphBox, MorphLink, MorphSource, MorphTitle } from "@/src/ui/morph";
 import { problemKey } from "@/src/ui/morphKeys";
@@ -7,7 +8,8 @@ import { problemKey } from "@/src/ui/morphKeys";
 export const revalidate = 60;
 
 export default async function Home() {
-  const goals = await getGoals(await getDb());
+  const db = await getDb();
+  const [goals, underServed] = await Promise.all([getGoals(db), getUnderServed(db)]);
   return (
     <>
       <section className="vt-arrive py-10">
@@ -40,6 +42,20 @@ export default async function Home() {
           );
         })}
       </ul>
+      {underServed.length > 0 && (
+        <Link
+          href="/under-served"
+          data-testid="under-served-teaser"
+          className="vt-arrive mt-8 block rounded-3xl bg-amber-50 p-6 ring-1 ring-amber-200 transition hover:-translate-y-0.5 hover:shadow-sm motion-reduce:hover:translate-y-0"
+        >
+          <span className="text-lg font-semibold text-amber-900">
+            {underServed.length} under-served problems <span aria-hidden>→</span>
+          </span>
+          <span className="mt-1 block text-amber-900/80">
+            Each matters more to its goal than a neighbouring problem that gets at least ten times as much money or as many people.
+          </span>
+        </Link>
+      )}
     </>
   );
 }

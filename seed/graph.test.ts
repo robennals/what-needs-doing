@@ -128,17 +128,21 @@ describe("the seed content", () => {
     }
   });
 
+  it("lists organizations only on the most specific problems, those with no sub-problems", () => {
+    // A broad problem shows the organizations working on its sub-problems instead.
+    const hasChildren = new Set(seedGraph.links.map((l) => l.parent));
+    for (const w of seedGraph.work) expect(hasChildren.has(w.problem), `${w.organization} on ${w.problem}`).toBe(false);
+  });
+
   it("uses every organization it defines", () => {
     // A problem may have none: an organization is only listed where the problem is one of its main focuses.
     const used = new Set(seedGraph.work.map((w) => w.organization));
     for (const o of seedGraph.organizations) expect(used.has(o.slug), o.slug).toBe(true);
   });
 
-  it("explains every effort estimate and backs it with a source", () => {
-    for (const e of seedGraph.efforts) {
-      expect(e.justification, e.problem).not.toBe("");
-      expect(e.sources.length, e.problem).toBeGreaterThan(0);
-    }
+  it("explains every effort estimate", () => {
+    // Sources are optional: an estimate without one is shown as our rough guess.
+    for (const e of seedGraph.efforts) expect(e.justification, e.problem).not.toBe("");
   });
 
   it("uses https for every organization website", () => {

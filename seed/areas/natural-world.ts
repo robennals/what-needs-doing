@@ -5,13 +5,14 @@ import { S } from "../sources";
 /** Sources used only by this area. */
 const L = {
   gbf: src("Convention on Biological Diversity: Kunming-Montreal Global Biodiversity Framework", "https://www.cbd.int/gbf"),
-  financingNature: src("Paulson Institute, The Nature Conservancy and Cornell: Financing Nature (2020)", "https://www.paulsoninstitute.org/conservation/financing-nature-report/"),
+  financingNature: src("Paulson Institute, The Nature Conservancy and Cornell: Financing Nature: Closing the Global Biodiversity Financing Gap (2020)", "https://www.paulsoninstitute.org/conservation/financing-nature-report/"),
   globalForestWatch: src("Global Forest Watch", "https://www.globalforestwatch.org/"),
-  forestDeclaration: src("Forest Declaration Assessment", "https://forestdeclaration.org/"),
+  forestDeclaration: src("Forest Declaration Assessment: international public finance for forests, 2022–25", "https://forestdeclaration.org/assessment/"),
   ipbesInvasive: src("IPBES Assessment Report on Invasive Alien Species and their Control (2023)", "https://www.ipbes.net/ias"),
   wtoFish: src("WTO: Agreement on Fisheries Subsidies", "https://www.wto.org/english/tratop_e/rulesneg_e/fish_e/fish_e.htm"),
   globalFishingWatch: src("Global Fishing Watch", "https://globalfishingwatch.org/"),
-  oceanFunding: src("Our Shared Seas: Funding Trends", "https://oursharedseas.com/funding/"),
+  oceanFunding: src("Our Shared Seas: Funding Trends 2025 (foundation ocean funding)", "https://oursharedseas.com/funding/"),
+  oceanPanelFinance: src("Ocean Panel progress report: Ocean finance (development aid for a sustainable ocean economy)", "https://oceanpanel.org/progress-report/the-journey/progress-against-the-five-transformations-pillars/ocean-finance/"),
   owidPlastic: src("Our World in Data: Plastic pollution", "https://ourworldindata.org/plastic-pollution"),
   whoHousehold: src("WHO: Household air pollution fact sheet", "https://www.who.int/news-room/fact-sheets/detail/household-air-pollution-and-health"),
   stateOfGlobalAir: src("Health Effects Institute: State of Global Air", "https://www.stateofglobalair.org/"),
@@ -87,8 +88,6 @@ export const area: SeedGraph = {
   ],
 
   organizations: [
-    org("international-union-for-conservation-of-nature", "International Union for Conservation of Nature", "https://iucn.org/", "A union of governments and conservation groups that keeps the Red List of threatened species."),
-    org("world-wildlife-fund", "World Wildlife Fund", "https://www.worldwildlife.org/", "One of the largest conservation organizations, working on wildlife, forests and oceans."),
     org("wildlife-conservation-society", "Wildlife Conservation Society", "https://www.wcs.org/", "Runs field conservation programmes and New York's zoos and aquarium."),
     org("the-nature-conservancy", "The Nature Conservancy", "https://www.nature.org/", "A large conservation charity that protects land and water around the world."),
     org("conservation-international", "Conservation International", "https://www.conservation.org/", "A conservation charity working with governments and communities to protect nature."),
@@ -111,11 +110,6 @@ export const area: SeedGraph = {
   ],
 
   work: [
-    ...works("biodiversity-loss",
-      ["international-union-for-conservation-of-nature", "Keeps the Red List of threatened species that tracks extinction risk."],
-      ["world-wildlife-fund", "Runs conservation programmes for threatened species and habitats in many countries."],
-      ["wildlife-conservation-society", "Protects wildlife in field sites across Africa, Asia and the Americas."],
-      ["the-nature-conservancy", "Buys and protects land and water, and funds conservation in many countries."]),
     ...works("protect-30-percent-of-land-and-sea",
       ["african-parks", "Manages more than 20 protected areas on long-term government contracts."],
       ["wildlife-conservation-society", "Helps governments create and manage protected areas on land and at sea."],
@@ -128,9 +122,6 @@ export const area: SeedGraph = {
     ...works("control-invasive-species",
       ["island-conservation", "Removes invasive rats, cats and goats from islands to save native species."],
       ["centre-for-agriculture-and-bioscience-international", "Develops biological control of invasive pests and weeds."]),
-    ...works("ocean-health",
-      ["oceana", "Campaigns country by country for science-based fishing limits and habitat protection."],
-      ["ocean-conservancy", "Works on fisheries, ocean protection and marine debris."]),
     ...works("end-harmful-fishing-subsidies",
       ["oceana", "Campaigns for governments to end subsidies that drive overfishing."]),
     ...works("stop-illegal-fishing",
@@ -140,9 +131,6 @@ export const area: SeedGraph = {
       ["the-ocean-cleanup", "Removes plastic from the ocean and intercepts it in rivers."],
       ["ellen-macarthur-foundation", "Works with companies and governments to cut plastic waste."],
       ["ocean-conservancy", "Runs the International Coastal Cleanup and campaigns to cut plastic use."]),
-    ...works("air-pollution",
-      ["clean-air-fund", "Funds air quality work in cities and countries with high pollution."],
-      ["health-effects-institute", "Estimates the global health burden of air pollution."]),
     ...works("clean-cooking-for-all",
       ["clean-cooking-alliance", "Supports clean cooking companies and markets in Africa and Asia."],
       ["sustainable-energy-for-all", "Tracks progress on clean cooking access and the finance going into it."]),
@@ -157,13 +145,13 @@ export const area: SeedGraph = {
 
   efforts: [
     effort("biodiversity-loss", { usdPerYear: 1.4e11, year: 2019 },
-      "Rough. The Financing Nature report estimated $124–143 billion a year going into biodiversity conservation from governments, companies and philanthropy, including domestic budgets, offsets and sustainable supply chains.",
+      "Financing Nature (2020): $124–143 billion a year went into biodiversity conservation in 2019, from governments, companies and philanthropy, including domestic budgets, offsets and sustainable supply chains.",
       L.financingNature),
-    effort("ocean-health", { usdPerYear: 3e9, year: 2023 },
-      "Very rough. Foundations give about $1.2 billion a year to ocean causes; development aid and domestic spending on marine protection and fisheries reform add a similar amount or more.",
-      L.oceanFunding),
-    effort("end-tropical-deforestation", { usdPerYear: 3e9, year: 2022 },
-      "Rough. Counts international public and philanthropic finance aimed at protecting forests, which the Forest Declaration Assessment puts at a few billion dollars a year, far less than the finance flowing into activities that clear forest.",
+    effort("ocean-health", { usdPerYear: 4e9, year: 2023 },
+      "Adds two parts. Our Shared Seas: foundations gave about $1.2 billion a year to ocean causes in 2023–24. Ocean Panel: development aid for a sustainable ocean economy peaked at $2.46 billion in 2020. Countries' own domestic spending on marine protection and fisheries management is not counted.",
+      L.oceanFunding, L.oceanPanelFinance),
+    effort("end-tropical-deforestation", { usdPerYear: 6e9, year: 2024 },
+      "Forest Declaration Assessment: international public finance for forests reached an estimated $6.1 billion a year in 2022–25. Domestic budgets and private finance are not counted.",
       L.forestDeclaration),
   ],
 };
