@@ -1,0 +1,223 @@
+# What Needs Doing — Design
+
+**Summary.** A public website that maps the world's important problems as a
+graph. It runs from a few top-level goals ("Reduce Existential Risk",
+"Prevent Human Suffering") down through sub-problems that would help solve
+them. Each problem shows how big it is, which sub-problems matter most, who
+(people and organizations) is working on it, and a public discussion. Anyone
+can propose additions; an editor (Rob, later a pool) approves them before
+they look official. Problems can be viewed through a place ("in San
+Francisco"), which surfaces place-specific estimates, sources and comments.
+
+Items marked **[builder's call]** were decided by Claude during design and are
+open to Rob's correction; everything else Rob decided.
+
+## Intent
+
+People who aren't sure what to do with their lives want to know which
+problems are worth working on and who else is on them. 80,000 Hours does this
+for a small set of priority causes; this does it broadly, so that *any*
+worthwhile piece of work — including small or local work — can be traced up
+the graph to the bigger thing it serves. The feeling to create: "what I do is
+linked into the broader meaning."
+
+## Goals
+
+- Browse from top-level goals down to concrete problems, and from any problem
+  up to the goals it serves.
+- See, for each problem: how important each sub-problem is to it, ranked, people and
+  organizations working on it, sources, and discussion.
+- Let anyone sign in, tag themselves as *working on* or *interested in* a
+  problem, add organizations, comment, and propose new content.
+- Keep the map trustworthy: proposals are visible but visually secondary until
+  an editor approves them.
+- View everything through a geographic scope.
+- Navigation feels very fast and smooth.
+
+## Non-goals (v1)
+
+- A zoomable visual graph map of the whole network. Rob finds these hard to
+  use even when pretty. (Not ruled out forever, but not planned.)
+- Organization logins or organization-managed pages.
+- Messaging between users, notifications, email digests.
+- Voting/averaging on estimates — estimates are human judgments approved by
+  editors, not crowd aggregates.
+
+## Anti-goals
+
+- Narrowing to a few "approved causes" the way 80k does. Breadth is the point.
+- Making unapproved content look as authoritative as approved content.
+- Pages that feel slow or janky to move between.
+
+## Core concepts
+
+### Problems and links
+
+- A **problem** has a title, short summary, longer description, and sources.
+- A **link** says "child problem would significantly contribute to solving
+  parent problem". The graph is a DAG: a problem can have many parents
+  (cycles are rejected).
+- **Top-level goals** are problems with no parents, flagged as goals. Initial
+  set ~8, e.g. Reduce Existential Risk, Prevent Human Suffering, Improve Human
+  Flourishing, Protect the Natural World, Advance Knowledge, Strengthen
+  Institutions & Governance, Reduce Animal Suffering, Expand Opportunity.
+  [builder's call on exact list; Rob reviews the seed]
+- **Meta problems** (e.g. "Better human cooperation") are ordinary problems
+  that link into many parents. An editor-set `is_meta` flag gives them a
+  distinct color and a "helps many problems" badge. [builder's call]
+
+### Importance scores (on links)
+
+- The number that ranks things is the **importance score on a link**: how
+  much the sub-problem would contribute to solving its parent. Required
+  1–10 score, a written justification, and one or more sources. It is a
+  human judgment that converts across incomparable units.
+- Because a problem can have several parents, it has one score per parent —
+  "Better human cooperation" can be 7 for Reduce Existential Risk and 5 for
+  Prevent Human Suffering.
+- Problems have **no standalone score**. They can carry **evidence**: a
+  real-unit figure (value + unit, e.g. "1.3M deaths/yr") with a source,
+  optionally place-tagged ("~8k unhoused people in San Francisco"). Evidence
+  supports scores; it doesn't rank anything. [builder's interpretation of
+  Rob's answer — see Decisions for review]
+- Top-level goals have no parent, so no score; editors set their order on
+  the home page. [builder's call]
+- The scale is roughly logarithmic; editors maintain a short public page of
+  anchor examples for each band. Scores allow one decimal place.
+  [builder's call; Rob writes/approves the anchor text]
+- Approving a new score for the same link and place **replaces** the old
+  official one, which is kept and viewable as history. Proposed alternatives
+  are shown side by side with the official one. [builder's call]
+
+### Places
+
+- Places form a tree: World → country → region/state → city. Seeded from a
+  public gazetteer (all countries, first-level regions, cities over ~500k);
+  editors can add more. [builder's call on dataset/depth]
+- A place is a **scope applied to a problem**, not a separate problem.
+  "Homelessness in San Francisco" is the Homelessness page with scope = San
+  Francisco. URL: `/p/homelessness?in=san-francisco` (or `/p/homelessness/in/san-francisco`
+  — builder's call).
+- **Links are always global and always visible**, in every scope — so people
+  don't ask for a sub-problem to be added when it's already there. What
+  varies by place is the link's **importance score**: "Reform building
+  permits" can be 8 under Homelessness globally and 1 in Africa.
+- These can be tagged with a place: link importance scores, evidence,
+  sources, comments, and involvements (working/interested).
+- **Resolution rule:** in scope X, a link's headline score is the official
+  score for the most specific place that is X or an ancestor of X. More
+  specific overrides less specific.
+- **The UI always lets you see all scores**: the headline shows the winning
+  one with its place ("1/10 in Africa"), and an expander lists every score
+  (all places, official and proposed).
+- Sub-problem ranking uses the resolved score for the current scope, so
+  low-importance links sink to the bottom but never disappear.
+- Content lists (comments, sources, evidence, people) in scope X show items
+  tagged X or a descendant of X first, then ancestors, then global — closest
+  first. [builder's call on exact ordering]
+- With no scope selected, the view is World.
+
+### People and organizations
+
+- **Users** sign in with Google or email magic link. Profile: name, optional
+  bio, optional avatar.
+- **Involvement**: a user marks themselves *working on* or *interested in* a
+  problem, with an optional place and an optional free-text note on what they
+  are doing. Doesn't need approval.
+- **Organizations**: name, website, short description. Any signed-in user can
+  add an organization and tag it as working on a problem (with place and
+  note). Organizations have no logins. We seed some ourselves.
+- A user can say which organization they're with on an involvement.
+  [builder's call]
+- **People counts roll up**: cards show people directly on a problem and,
+  separately, everyone on it or any problem below it, each person counted
+  once ("214 directly · 3.1k across sub-problems"). Only official links
+  count. [builder's call]
+
+### Proposals and editors
+
+- Roles: `member` (default) and `editor`. Rob is the only editor at launch;
+  adding editors = granting the role.
+- Anything that adds to the map's structure or numbers is **proposed** first
+  when a member creates it: problems, links, importance scores, evidence,
+  organizations, places.
+- Proposed items are **visible to everyone immediately** but visually
+  secondary: dashed border, muted color, "proposed" label, ranked after
+  official items.
+- Editors approve or reject from a **review queue**. Rejected items are hidden
+  from normal views but kept (with reason) for history.
+- Editors' own additions are official immediately.
+- Changes by members to official items (e.g. editing a description) are
+  submitted as **edit proposals** showing a diff; editors apply or reject.
+  [builder's call]
+- **Merging and deleting are editor-only in v1.** Members can flag a
+  problem as a duplicate. A merge moves involvements, comments, scores and
+  evidence onto the surviving problem and redirects the old URL.
+  [builder's call]
+- Comments, involvements, and source attachments on comments don't need
+  approval; editors can hide abusive content. [builder's call]
+
+## What people see
+
+Clean, colorful, card-and-pill style (from the mockup "C" look), page-based
+navigation (mockup "A" structure).
+
+- **Home:** top-level goals as large colored cards with counts of people
+  working; a place picker ("Show me what needs doing in…"); search.
+- **Problem page** (top to bottom):
+  - "Helps solve" row: parent problems as colored pills, each with this
+    problem's importance score for that parent.
+  - Title, key evidence figure (if any), scope selector, *I'm working on
+    this* / *Interested* buttons.
+  - Sub-problems: ranked cards (importance score in current scope, count of
+    people), proposed ones dashed at the end; "Propose a sub-problem".
+  - Who's working on it: people and organizations with their notes, filterable
+    by place.
+  - Scores, evidence & sources: all of them, all places, official and
+    proposed.
+  - Discussion: threaded comments, optionally place-tagged.
+- **Organization page:** description, website, problems it works on.
+- **Profile page:** what the person is working on / interested in.
+- **Editor review queue.**
+- Mobile-friendly throughout.
+
+### Navigation feel
+
+- Moving between problems is client-side with an animated transition: the
+  clicked pill/card morphs into the new page's heading.
+- Neighboring problems (parents and children of the current page) are
+  preloaded so the next page renders immediately; remaining detail (comments
+  etc.) streams in after.
+- Every page is also server-rendered at a stable URL so links share and
+  search engines index.
+
+## Approaches (decided)
+
+Considered:
+
+- **A. Next.js (App Router) on Vercel, Postgres on Neon.** Server rendering
+  for shareable/indexable pages, client transitions + prefetch for the smooth
+  feel. **Chosen.**
+- B. Single-page React app + Supabase. Slightly easier transitions but pages
+  invisible to search and link previews — bad for a site meant to be found and
+  shared.
+- C. React Router framework mode. Roughly equivalent to A, smaller ecosystem.
+
+Database: **Neon** (Rob's standard). Sign-in: Google + email magic link.
+[builder's call on auth library, ORM, animation library]
+
+## Seed content
+
+An initial map drafted with AI and reviewed by Rob before launch: ~8 goals,
+~150 problems, ~50 real organizations, with importance scores, evidence, justifications and
+sources, all official. Stored as version-controlled seed files so it can be
+reviewed as a diff. [builder's call on format]
+
+## Left to the builder
+
+- Library choices (auth, ORM, animation, testing).
+- Exact schema, URL scheme for scope, slug rules.
+- Place dataset and depth.
+- Comment threading depth and formatting (plain text or light markdown).
+- Search implementation (Postgres full-text is fine at this size).
+- Visual design details within the "clean, colorful, pills and cards" brief.
