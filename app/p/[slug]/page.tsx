@@ -159,7 +159,7 @@ export default async function ProblemPage({ params }: Props) {
             ))}
             {organizations.length === 0 && subProblemOrganizations.length === 0 && (
               <p className="vt-arrive mt-3 rounded-2xl border-2 border-dashed border-stone-200 p-4 text-stone-500">
-                We haven&apos;t found an organization that focuses mainly on this yet.
+                We haven&apos;t found an organization doing significant work on this yet.
               </p>
             )}
           </section>

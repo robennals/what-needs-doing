@@ -25,9 +25,10 @@ act, a visitor needs:
   problems, gets 2–4 sub-problems of its own, each with stars, an explanation
   and sources, like the level above. Where one sub-problem clearly helps
   several parents, it is linked to all of them rather than duplicated.
-- **Organizations.** Each problem below the goals lists the organizations for
-  which it is one of their main focuses, each with a one-line note on what
-  they do there. Each organization has its own page on the site.
+- **Organizations.** Each problem below the goals lists the organizations
+  doing significant work on it, nonprofits and companies alike, each with a
+  one-line note on what they do there. Each organization has its own page on
+  the site.
 - **Current effort.** Each problem below the goals has, where we can estimate
   it, money spent per year and full-time people working on it, with the year,
   an explanation of what was counted, and sources.
@@ -103,21 +104,24 @@ Approaches considered for "under-served given magnitude":
 
 ## Organizations
 
-- **Only list an organization on a problem that is one of its main
-  focuses,** and on the most specific problem that matches its work. In
-  practice that means problems with no sub-problems of their own:
-  - Habitat for Humanity belongs on "Upgrade informal settlements", the
-    specific approach it takes, not on the broad "Make housing affordable".
-  - An organization whose focus is genuinely broad, such as the World Bank
-    or the WHO, isn't listed at all.
+- **The problem must not be broader than the organization's work on it.**
+  List an organization on the most specific problem that matches what it
+  does. In practice that means problems with no sub-problems of their own:
+  Habitat for Humanity belongs on "Upgrade informal settlements", the
+  specific approach it takes, not on the broad "Make housing affordable".
+- **The organization may be broader than the problem,** as long as it puts
+  significant effort into it. Tesla counts on electric vehicles and SpaceX on
+  getting people to other planets, though both do much else. A minor side
+  line doesn't count: J-PAL's work touches collective decision-making only as
+  a small detail of its work on poverty.
 - **A problem that is only an organization's method doesn't count.** J-PAL
   evaluates programmes in order to reduce poverty, so it belongs on "Find out
   which anti-poverty programmes work", not on "Base policy on evidence of
   what works".
 - **A broad problem's page shows the organizations working on each of its
   sub-problems,** grouped under each one.
-- **A specific problem may list no organizations.** Its page then says that no
-  organization focuses mainly on it yet, which is useful to know too.
+- **A specific problem may list no organizations.** Its page then says that we haven't
+  found an organization working on it yet, which is useful to know too.
 - **Stored:** name, website and a one-line summary of the organization. Per
   problem, a one-line note on what it does for that problem.
 - **On a problem page,** a "Who's working on this" section sits under the

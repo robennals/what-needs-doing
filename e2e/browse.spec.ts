@@ -13,7 +13,7 @@ test("a goal page lists its sub-problems in priority order", async ({ page }) =>
   const priorities = await page.getByTestId("sub-problem").evaluateAll((cards) =>
     cards.map((c) => Number(c.getAttribute("data-priority"))),
   );
-  expect(priorities.length).toBe(6);
+  expect(priorities.length).toBe(7);
   expect(priorities).toEqual([...priorities].sort((a, b) => b - a));
   // Each card shows stars and the explanation, without "priority"/"severity" labels.
   const top = page.getByTestId("sub-problem").first();
@@ -108,9 +108,9 @@ test("an organization page says what it works on and clearly marks its website a
   await expect(page).toHaveURL(/\/p\/ai-interpretability$/);
 });
 
-test("a specific problem no organization mainly focuses on says so", async ({ page }) => {
-  await page.goto("/p/invertebrate-sentience");
-  await expect(page.getByTestId("who")).toContainText("We haven't found an organization that focuses mainly on this yet.");
+test("a specific problem with no organization working on it says so", async ({ page }) => {
+  await page.goto("/p/prevent-accidental-nuclear-launch");
+  await expect(page.getByTestId("who")).toContainText("We haven't found an organization doing significant work on this yet.");
 });
 
 test("under-served sub-problems are marked, explained and listed together", async ({ page }) => {
