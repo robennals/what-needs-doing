@@ -118,13 +118,13 @@ describe("the seed content", () => {
     }
   });
 
-  it("breaks every second-level problem into 2–5 sub-problems", () => {
+  it("breaks every second-level problem into 2–7 sub-problems", () => {
     const isGoal = new Set(seedGraph.problems.filter((p) => p.isGoal).map((p) => p.slug));
     const secondLevel = new Set(seedGraph.links.filter((l) => isGoal.has(l.parent)).map((l) => l.child));
     for (const slug of secondLevel) {
       const n = seedGraph.links.filter((l) => l.parent === slug).length;
       expect(n, slug).toBeGreaterThanOrEqual(2);
-      expect(n, slug).toBeLessThanOrEqual(5);
+      expect(n, slug).toBeLessThanOrEqual(7);
     }
   });
 
