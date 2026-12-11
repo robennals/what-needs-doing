@@ -73,10 +73,14 @@ function toCard(row: ProblemRow, severity: number | null): ProblemCard {
   };
 }
 
+/** Not yet approved: either the problem itself or the link to it is only suggested. */
+export function isSuggested(card: LinkedCard): boolean {
+  return card.status !== "official" || card.linkStatus !== "official";
+}
+
 /** Official items first, then by priority (unrated last), then title. */
 function compareLinked(a: LinkedCard, b: LinkedCard): number {
-  const rank = (c: LinkedCard) => (c.status === "official" && c.linkStatus === "official" ? 0 : 1);
-  return rank(a) - rank(b) || (b.priority ?? 0) - (a.priority ?? 0) || a.title.localeCompare(b.title);
+  return Number(isSuggested(a)) - Number(isSuggested(b)) || (b.priority ?? 0) - (a.priority ?? 0) || a.title.localeCompare(b.title);
 }
 
 /** Official top-level goals in alphabetical order: the home page shows them unranked. */

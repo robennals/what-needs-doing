@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { LinkedCard } from "@/src/graph/queries";
+import { isSuggested, type LinkedCard } from "@/src/graph/queries";
 import type { PriorityKey } from "@/src/db/schema";
 import { META_THEME, type Theme } from "./colors";
 import { ProblemTitle } from "./ProblemTitle";
@@ -7,7 +7,7 @@ import { ScoreBadge } from "./ScoreBadge";
 
 /** One ranked sub-problem on a problem page. Suggested items are dashed and muted. */
 export function SubProblemCard({ card, theme, priorityKey }: { card: LinkedCard; theme: Theme; priorityKey: PriorityKey | null }) {
-  const suggested = card.status !== "official" || card.linkStatus !== "official";
+  const suggested = isSuggested(card);
   const accent = card.isMeta ? META_THEME : theme;
   return (
     <Link

@@ -18,7 +18,7 @@ export type ItemStatus = (typeof itemStatus.enumValues)[number];
 
 export type Source = { title: string; url: string };
 /** What each 1–5 level means for this problem's sub-problems, e.g. {5: "removes an extinction pathway"}. */
-export type PriorityKey = Partial<Record<1 | 2 | 3 | 4 | 5, string>>;
+export type PriorityKey = Partial<Record<number, string>>;
 
 export const problems = pgTable("problems", {
   id: uuid("id").primaryKey().defaultRandom(),

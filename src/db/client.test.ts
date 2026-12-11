@@ -15,3 +15,11 @@ describe("chooseDatabase", () => {
     expect(() => chooseDatabase({ VERCEL_ENV: "production" })).toThrow(/DATABASE_URL/);
   });
 });
+
+describe("getDb without DATABASE_URL", () => {
+  it("serves an in-memory copy of the seed graph", async () => {
+    const { getDb } = await import("@/src/db/client");
+    const { getGoals } = await import("@/src/graph/queries");
+    expect(await getGoals(await getDb())).toHaveLength(8);
+  });
+});

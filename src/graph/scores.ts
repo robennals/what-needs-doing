@@ -4,5 +4,5 @@ const GENERIC_LABELS = ["minor", "modest", "significant", "major", "critical"] a
 
 /** What a 1–5 score means: the problem's own key if it defines this level, else the generic label. */
 export function scoreLabel(score: number, key?: PriorityKey | null): string {
-  return key?.[score as keyof PriorityKey] ?? GENERIC_LABELS[score - 1];
+  return key?.[score] ?? GENERIC_LABELS[score - 1];
 }
