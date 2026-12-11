@@ -12,6 +12,7 @@ import {
   type Source,
 } from "@/src/db/schema";
 import { underServedAmong, type UnderServed } from "./effort";
+import type { SearchEntry } from "@/src/search/search";
 
 /** Which colour a problem is drawn in: a goal's slug, "meta", or null for none. */
 export type ColorKey = string | null;
@@ -314,4 +315,19 @@ export async function getAllOrganizationSlugs(db: Db): Promise<string[]> {
 export async function getAllSlugs(db: Db): Promise<string[]> {
   const rows = await db.select({ slug: problems.slug }).from(problems).where(ne(problems.status, "rejected"));
   return rows.map((r) => r.slug);
+}
+
+/** Everything the search box can find: every problem and organization that hasn't been rejected. */
+export async function getSearchIndex(db: Db): Promise<SearchEntry[]> {
+  const [graph, orgRows] = await Promise.all([
+    loadGraph(db),
+    db.select().from(organizations).where(ne(organizations.status, "rejected")),
+  ]);
+  const problemEntries = [...graph.problems.values()].map(
+    (p): SearchEntry => ({ kind: "problem", slug: p.slug, title: p.title, summary: p.summary, href: `/p/${p.slug}`, colorKey: colorKeyOf(graph, p.id) }),
+  );
+  const orgEntries = orgRows.map(
+    (o): SearchEntry => ({ kind: "organization", slug: o.slug, title: o.name, summary: o.summary, href: `/o/${o.slug}`, colorKey: null }),
+  );
+  return [...problemEntries, ...orgEntries];
 }

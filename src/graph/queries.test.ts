@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { createTestDb } from "@/src/db/client";
 import { problemOrganizations } from "@/src/db/schema";
-import { getAllOrganizationSlugs, getAllSlugs, getGoals, getOrganizationPage, getProblemPage, getUnderServed } from "@/src/graph/queries";
+import { getAllOrganizationSlugs, getAllSlugs, getGoals, getOrganizationPage, getProblemPage, getSearchIndex, getUnderServed } from "@/src/graph/queries";
 import { addEffort, addLink, addOrganization, addPriority, addProblem } from "@/src/graph/testing";
 
 describe("getGoals", () => {
@@ -259,5 +259,23 @@ describe("getAllSlugs", () => {
     await addProblem(db, "ok");
     await addProblem(db, "gone", { status: "rejected" });
     expect(await getAllSlugs(db)).toEqual(["ok"]);
+  });
+});
+
+describe("getSearchIndex", () => {
+  it("lists problems with their colour and organizations, leaving rejected ones out", async () => {
+    const db = await createTestDb();
+    const goal = await addProblem(db, "goal", { isGoal: true, title: "Goal" });
+    const child = await addProblem(db, "child", { title: "Child" });
+    await addProblem(db, "spam", { status: "rejected" });
+    await addLink(db, goal.id, child.id, 3);
+    await addOrganization(db, "acme", child.id);
+    await addOrganization(db, "bogus", child.id, "rejected");
+    const index = await getSearchIndex(db);
+    expect(index.map((e) => [e.kind, e.slug, e.title, e.href, e.colorKey]).sort()).toEqual([
+      ["organization", "acme", "acme", "/o/acme", null],
+      ["problem", "child", "Child", "/p/child", "goal"],
+      ["problem", "goal", "Goal", "/p/goal", "goal"],
+    ]);
   });
 });

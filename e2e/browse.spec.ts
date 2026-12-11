@@ -169,3 +169,45 @@ test("a why-it-matters card morphs into the header even though a pill shows the 
   await expect.poll(seen).toContain("::view-transition-group(problem-reduce-existential-risk-box)");
   expect(await seen()).toContain("::view-transition-group(problem-reduce-existential-risk)");
 });
+
+test("searching from the header finds a problem and opens it with the keyboard", async ({ page }) => {
+  await page.goto("/");
+  await page.keyboard.press("/");
+  const box = page.getByRole("combobox", { name: "Search problems and organizations" });
+  await expect(box).toBeFocused();
+  await box.fill("malaria");
+  const results = page.getByTestId("search-result");
+  await expect(results.first()).toContainText("Eradicate malaria");
+  await expect(results.nth(1)).toContainText("Defeat malaria");
+  // Down moves to the second result, up wraps round to the last, down again wraps back to the first.
+  await box.press("ArrowDown");
+  await expect(results.nth(1)).toHaveAttribute("aria-selected", "true");
+  await box.press("ArrowUp");
+  await box.press("ArrowUp");
+  await expect(results.last()).toHaveAttribute("aria-selected", "true");
+  await box.press("ArrowDown");
+  await box.press("ArrowDown");
+  await box.press("Enter");
+  await expect(page).toHaveURL(/\/p\/infectious-disease$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Defeat malaria, TB and other infectious diseases");
+  await expect(box).toHaveValue("");
+});
+
+test("search lists organizations in their own section, and clicking one opens its page", async ({ page }) => {
+  await page.goto("/p/ai-safety");
+  const box = page.getByRole("combobox", { name: "Search problems and organizations" });
+  await box.fill("interpret");
+  await expect(page.getByTestId("search-problems").getByTestId("search-result").first()).toContainText("Make AI systems interpretable");
+  const goodfire = page.getByTestId("search-organizations").getByTestId("search-result").filter({ hasText: "Goodfire" });
+  await goodfire.click();
+  await expect(page).toHaveURL(/\/o\/goodfire$/);
+});
+
+test("search says when nothing matches", async ({ page }) => {
+  await page.goto("/");
+  const box = page.getByRole("combobox", { name: "Search problems and organizations" });
+  await box.fill("xyzzy");
+  await expect(page.getByText('Nothing matches "xyzzy".')).toBeVisible();
+  await box.press("Escape");
+  await expect(page.getByRole("listbox")).toHaveCount(0);
+});
