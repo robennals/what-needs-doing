@@ -1,9 +1,21 @@
 @import "tailwindcss";
 
-/* Problem titles morph from the clicked card or pill into the next page's heading. */
-::view-transition-group(.morph) {
-  animation-duration: 350ms;
+/*
+ * Clicking a card or pill grows its box into the next page's header box
+ * (.box-morph) while its title flies into the heading (.morph).
+ */
+::view-transition-group(.morph),
+::view-transition-group(.box-morph) {
+  animation-duration: 400ms;
   animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+/* Stretch the box snapshots to the moving box, rather than keeping their
+   own aspect ratio, so the box itself appears to change shape. */
+::view-transition-old(.box-morph),
+::view-transition-new(.box-morph) {
+  width: 100%;
+  height: 100%;
+  animation-duration: 400ms;
 }
 ::view-transition-image-pair(.morph) {
   animation-name: via-blur;
@@ -13,15 +25,45 @@
     filter: blur(2px);
   }
 }
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 200ms;
+/*
+ * The old page fades out quickly. Content marked .vt-arrive fades in as the
+ * boxes land — only during a transition, so a normal page load isn't
+ * delayed. (React swaps content outside <ViewTransition> instantly, and
+ * doesn't treat a prefetched Next page as "entering", so this is plain CSS.)
+ */
+::view-transition-old(root) {
+  animation: 150ms ease-out both vt-fade-out;
+}
+html:active-view-transition .vt-arrive {
+  animation: 450ms linear both vt-arrive;
+}
+/* Starts visible so the old page's snapshot is taken intact, then hides
+   until the boxes are nearly in place. Must not wrap a morphing title or box,
+   or that would be hidden in flight too. */
+@keyframes vt-arrive {
+  0% {
+    opacity: 1;
+  }
+  1%,
+  66% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
+  ::view-transition-image-pair(*),
   ::view-transition-old(*),
-  ::view-transition-new(*) {
+  ::view-transition-new(*),
+  html:active-view-transition .vt-arrive {
     animation: none !important;
   }
 }

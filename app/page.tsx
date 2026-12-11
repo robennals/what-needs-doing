@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getDb } from "@/src/db/client";
 import { getGoals } from "@/src/graph/queries";
 import { goalTheme } from "@/src/ui/colors";
+import { ProblemBackdrop } from "@/src/ui/ProblemBackdrop";
 import { ProblemTitle } from "@/src/ui/ProblemTitle";
 
 export const revalidate = 60;
@@ -10,7 +11,7 @@ export default async function Home() {
   const goals = await getGoals(await getDb());
   return (
     <>
-      <section className="py-10">
+      <section className="vt-arrive py-10">
         <h1 className="max-w-2xl text-4xl font-bold tracking-tight sm:text-5xl">What needs doing?</h1>
         <p className="mt-4 max-w-2xl text-lg text-stone-600">
           A map of the world&apos;s important problems — how they break down, how they connect, and who is working on them.
@@ -26,12 +27,13 @@ export default async function Home() {
               <Link
                 href={`/p/${goal.slug}`}
                 data-testid="goal-card"
-                className={`flex h-full flex-col rounded-3xl p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-lg ${theme.solid}`}
+                className={`relative flex h-full flex-col p-6 transition hover:-translate-y-1 motion-reduce:hover:translate-y-0 ${theme.onFill}`}
               >
-                <h2 className="text-xl font-semibold">
+                <ProblemBackdrop slug={goal.slug} className={`rounded-3xl shadow-sm ${theme.fill}`} />
+                <h2 className="relative text-xl font-semibold">
                   <ProblemTitle slug={goal.slug}>{goal.title}</ProblemTitle>
                 </h2>
-                <p className="mt-2 text-sm opacity-90">{goal.summary}</p>
+                <p className="vt-arrive relative mt-2 text-sm opacity-90">{goal.summary}</p>
               </Link>
             </li>
           );

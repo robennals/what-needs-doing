@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getDb } from "@/src/db/client";
 import { getAllSlugs, getProblemPage } from "@/src/graph/queries";
 import { META_THEME, problemTheme } from "@/src/ui/colors";
+import { ProblemBackdrop } from "@/src/ui/ProblemBackdrop";
 import { ProblemTitle } from "@/src/ui/ProblemTitle";
 import { Stars } from "@/src/ui/Stars";
 import { SubProblemCard } from "@/src/ui/SubProblemCard";
@@ -32,17 +33,20 @@ export default async function ProblemPage({ params }: Props) {
     <article className="space-y-10">
       {parents.length > 0 && (
         <nav aria-label="Helps solve" className="flex flex-wrap items-center gap-2 pt-4">
-          <span className="text-sm text-stone-500">Helps solve</span>
+          <span className="vt-arrive text-sm text-stone-500">Helps solve</span>
           {parents.map((parent) => (
             <Link
               key={parent.slug}
               href={`/p/${parent.slug}`}
               data-testid="parent-pill"
-              className={`rounded-full px-3 py-1 text-sm font-medium shadow-sm transition hover:shadow-md ${problemTheme(parent, []).solid}`}
+              className={`relative px-3 py-1 text-sm font-medium ${problemTheme(parent, []).onFill}`}
             >
-              <ProblemTitle slug={parent.slug}>{parent.title}</ProblemTitle>
+              <ProblemBackdrop slug={parent.slug} className={`rounded-full shadow-sm ${problemTheme(parent, []).fill}`} />
+              <span className="relative">
+                <ProblemTitle slug={parent.slug}>{parent.title}</ProblemTitle>
+              </span>
               {parent.priority && (
-                <span className="ml-2 opacity-90">
+                <span className="vt-arrive relative ml-2 opacity-90">
                   <Stars score={parent.priority.score} />
                 </span>
               )}
@@ -51,67 +55,76 @@ export default async function ProblemPage({ params }: Props) {
         </nav>
       )}
 
-      <header className={`rounded-3xl p-8 ${theme.soft} ring-1 ${theme.ring}`}>
-        <div className="flex flex-wrap items-center gap-2">
-          {problem.isGoal && <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${theme.solid}`}>Goal</span>}
-          {problem.isMeta && (
-            <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${META_THEME.solid}`}>Helps many problems</span>
-          )}
+      <header className="relative p-8">
+        <ProblemBackdrop slug={problem.slug} className={`rounded-3xl ring-1 ${theme.soft} ${theme.ring}`} />
+        <div className="relative">
+          <div className="vt-arrive flex flex-wrap items-center gap-2">
+            {problem.isGoal && <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${theme.solid}`}>Goal</span>}
+            {problem.isMeta && (
+              <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${META_THEME.solid}`}>Helps many problems</span>
+            )}
+          </div>
+          <h1 className={`mt-3 text-3xl font-bold tracking-tight sm:text-4xl ${theme.text}`}>
+            <ProblemTitle slug={problem.slug}>{problem.title}</ProblemTitle>
+          </h1>
+          <div className="vt-arrive">
+            <p className="mt-3 text-lg text-stone-700">{problem.summary}</p>
+            <p className="mt-4 max-w-3xl text-stone-600">{problem.description}</p>
+          </div>
         </div>
-        <h1 className={`mt-3 text-3xl font-bold tracking-tight sm:text-4xl ${theme.text}`}>
-          <ProblemTitle slug={problem.slug}>{problem.title}</ProblemTitle>
-        </h1>
-        <p className="mt-3 text-lg text-stone-700">{problem.summary}</p>
-        <p className="mt-4 max-w-3xl text-stone-600">{problem.description}</p>
       </header>
 
-      <section>
-        <h2 className="text-xl font-semibold">What would help</h2>
-        <p className="mt-1 text-sm text-stone-500">Ranked by how much each would contribute to solving this.</p>
-        {children.length === 0 ? (
-          <p className="mt-4 rounded-2xl border-2 border-dashed border-stone-200 p-6 text-stone-500">
-            No sub-problems mapped yet.
-          </p>
-        ) : (
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            {children.map((card) => (
-              <SubProblemCard key={card.slug} card={card} theme={theme} priorityKey={problem.priorityKey} />
-            ))}
+      <div className="space-y-10">
+        <section>
+          <div className="vt-arrive">
+            <h2 className="text-xl font-semibold">What would help</h2>
+            <p className="mt-1 text-sm text-stone-500">Ranked by how much each would contribute to solving this.</p>
           </div>
-        )}
-      </section>
-
-      {parents.length > 0 && (
-        <section data-testid="why-it-matters">
-          <h2 className="text-xl font-semibold">Why it matters</h2>
-          <ul className="mt-3 space-y-4">
-            {parents.map((parent) => (
-              <li key={parent.slug} className="rounded-2xl bg-white p-4 ring-1 ring-stone-200">
-                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <span className={`font-semibold ${problemTheme(parent, []).text}`}>For {parent.title}</span>
-                  <span className={problemTheme(parent, []).text}>
-                    <Stars score={parent.priority?.score ?? null} />
-                  </span>
-                </div>
-                {parent.priority && (
-                  <>
-                    <p className="mt-1 text-stone-700">{parent.priority.justification}</p>
-                    <ul className="mt-2 space-y-0.5 text-sm">
-                      {parent.priority.sources.map((source) => (
-                        <li key={source.url}>
-                          <a href={source.url} target="_blank" rel="noreferrer" className="text-stone-500 underline underline-offset-2">
-                            {source.title}
-                          </a>
-                        </li>
-                      ))}
-                    </ul>
-                  </>
-                )}
-              </li>
-            ))}
-          </ul>
+          {children.length === 0 ? (
+            <p className="vt-arrive mt-4 rounded-2xl border-2 border-dashed border-stone-200 p-6 text-stone-500">
+              No sub-problems mapped yet.
+            </p>
+          ) : (
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              {children.map((card) => (
+                <SubProblemCard key={card.slug} card={card} theme={theme} priorityKey={problem.priorityKey} />
+              ))}
+            </div>
+          )}
         </section>
-      )}
+
+        {parents.length > 0 && (
+          <section data-testid="why-it-matters" className="vt-arrive">
+            <h2 className="text-xl font-semibold">Why it matters</h2>
+            <ul className="mt-3 space-y-4">
+              {parents.map((parent) => (
+                <li key={parent.slug} className="rounded-2xl bg-white p-4 ring-1 ring-stone-200">
+                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <span className={`font-semibold ${problemTheme(parent, []).text}`}>For {parent.title}</span>
+                    <span className={problemTheme(parent, []).text}>
+                      <Stars score={parent.priority?.score ?? null} />
+                    </span>
+                  </div>
+                  {parent.priority && (
+                    <>
+                      <p className="mt-1 text-stone-700">{parent.priority.justification}</p>
+                      <ul className="mt-2 space-y-0.5 text-sm">
+                        {parent.priority.sources.map((source) => (
+                          <li key={source.url}>
+                            <a href={source.url} target="_blank" rel="noreferrer" className="text-stone-500 underline underline-offset-2">
+                              {source.title}
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
     </article>
   );
 }
