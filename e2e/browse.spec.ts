@@ -15,8 +15,11 @@ test("a goal page lists its sub-problems in priority order", async ({ page }) =>
   );
   expect(priorities.length).toBe(6);
   expect(priorities).toEqual([...priorities].sort((a, b) => b - a));
-  // The goal defines its own meaning for priority 5.
-  await expect(page.getByText("could remove a major extinction pathway").first()).toBeVisible();
+  // Each card shows stars and the explanation, without "priority"/"severity" labels.
+  const top = page.getByTestId("sub-problem").first();
+  await expect(top.getByRole("img", { name: "5 of 5" })).toBeVisible();
+  await expect(top).toContainText("The largest estimated source of existential risk this century.");
+  await expect(page.getByText(/priority|severity/i)).toHaveCount(0);
 });
 
 test("a meta problem shows every goal it helps solve", async ({ page }) => {
@@ -27,10 +30,12 @@ test("a meta problem shows every goal it helps solve", async ({ page }) => {
   await expect(page.getByText("Helps many problems")).toBeVisible();
 });
 
-test("a sub-problem page shows its severity with sources and links back up", async ({ page }) => {
+test("a sub-problem page explains why it matters to each parent, with sources", async ({ page }) => {
   await page.goto("/p/ai-safety");
-  await expect(page.getByTestId("severity")).toContainText("5");
-  await expect(page.getByRole("link", { name: /The Precipice/ })).toBeVisible();
+  const why = page.getByTestId("why-it-matters");
+  await expect(why.getByRole("img", { name: "5 of 5" })).toBeVisible();
+  await expect(why).toContainText("The largest estimated source of existential risk this century.");
+  await expect(why.getByRole("link", { name: /The Precipice/ })).toBeVisible();
   await expect(page.getByText("No sub-problems mapped yet")).toBeVisible();
   await page.getByTestId("parent-pill").first().click();
   await expect(page).toHaveURL(/\/p\/reduce-existential-risk$/);

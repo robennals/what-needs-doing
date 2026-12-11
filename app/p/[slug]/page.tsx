@@ -3,9 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getDb } from "@/src/db/client";
 import { getAllSlugs, getProblemPage } from "@/src/graph/queries";
-import { goalTheme, META_THEME, problemTheme } from "@/src/ui/colors";
+import { META_THEME, problemTheme } from "@/src/ui/colors";
 import { ProblemTitle } from "@/src/ui/ProblemTitle";
-import { ScoreBadge } from "@/src/ui/ScoreBadge";
+import { Stars } from "@/src/ui/Stars";
 import { SubProblemCard } from "@/src/ui/SubProblemCard";
 
 export const revalidate = 60;
@@ -38,12 +38,14 @@ export default async function ProblemPage({ params }: Props) {
               key={parent.slug}
               href={`/p/${parent.slug}`}
               data-testid="parent-pill"
-              className={`rounded-full px-3 py-1 text-sm font-medium shadow-sm transition hover:shadow-md ${
-                parent.isGoal ? goalTheme(parent.slug).solid : parent.isMeta ? META_THEME.solid : "bg-stone-600 text-white"
-              }`}
+              className={`rounded-full px-3 py-1 text-sm font-medium shadow-sm transition hover:shadow-md ${problemTheme(parent, []).solid}`}
             >
               <ProblemTitle slug={parent.slug}>{parent.title}</ProblemTitle>
-              {parent.priority !== null && <span className="ml-2 opacity-80">· priority {parent.priority}</span>}
+              {parent.priority && (
+                <span className="ml-2 opacity-90">
+                  <Stars score={parent.priority.score} />
+                </span>
+              )}
             </Link>
           ))}
         </nav>
@@ -60,11 +62,6 @@ export default async function ProblemPage({ params }: Props) {
           <ProblemTitle slug={problem.slug}>{problem.title}</ProblemTitle>
         </h1>
         <p className="mt-3 text-lg text-stone-700">{problem.summary}</p>
-        {!problem.isGoal && (
-          <div data-testid="severity" className={`mt-4 ${theme.text}`}>
-            <ScoreBadge kind="Severity" score={problem.severity} />
-          </div>
-        )}
         <p className="mt-4 max-w-3xl text-stone-600">{problem.description}</p>
       </header>
 
@@ -84,25 +81,35 @@ export default async function ProblemPage({ params }: Props) {
         )}
       </section>
 
-      {!problem.isGoal && (
-        <section>
-          <h2 className="text-xl font-semibold">Why this severity</h2>
-          {page.severityJustification === null ? (
-            <p className="mt-2 text-stone-500">Not yet rated.</p>
-          ) : (
-            <>
-              <p className="mt-2 max-w-3xl text-stone-700">{page.severityJustification}</p>
-              <ul className="mt-3 space-y-1 text-sm">
-                {page.severitySources.map((s) => (
-                  <li key={s.url}>
-                    <a href={s.url} target="_blank" rel="noreferrer" className={`underline underline-offset-2 ${theme.text}`}>
-                      {s.title}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
+      {parents.length > 0 && (
+        <section data-testid="why-it-matters">
+          <h2 className="text-xl font-semibold">Why it matters</h2>
+          <ul className="mt-3 space-y-4">
+            {parents.map((parent) => (
+              <li key={parent.slug} className="rounded-2xl bg-white p-4 ring-1 ring-stone-200">
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <span className={`font-semibold ${problemTheme(parent, []).text}`}>For {parent.title}</span>
+                  <span className={problemTheme(parent, []).text}>
+                    <Stars score={parent.priority?.score ?? null} />
+                  </span>
+                </div>
+                {parent.priority && (
+                  <>
+                    <p className="mt-1 text-stone-700">{parent.priority.justification}</p>
+                    <ul className="mt-2 space-y-0.5 text-sm">
+                      {parent.priority.sources.map((source) => (
+                        <li key={source.url}>
+                          <a href={source.url} target="_blank" rel="noreferrer" className="text-stone-500 underline underline-offset-2">
+                            {source.title}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
         </section>
       )}
     </article>

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { createTestDb } from "@/src/db/client";
-import { links, priorityScores, problems, severityScores } from "@/src/db/schema";
+import { links, priorityScores, problems } from "@/src/db/schema";
 import { getGoals, getProblemPage } from "@/src/graph/queries";
 import { validateGraph, type SeedGraph } from "@/src/graph/validate";
 import { seedGraph } from "@/seed/graph";
@@ -10,7 +10,7 @@ const score = (n: number) => ({ score: n, justification: "j", sources: [] });
 const tiny = (): SeedGraph => ({
   problems: [
     { slug: "g", title: "G", summary: "", description: "", isGoal: true },
-    { slug: "c", title: "C", summary: "", description: "", severity: score(3) },
+    { slug: "c", title: "C", summary: "", description: "" },
   ],
   links: [{ parent: "g", child: "c", priority: score(4) }],
 });
@@ -35,10 +35,9 @@ describe("validateGraph", () => {
   it("reports scores outside 1-5 or not whole", () => {
     const g = tiny();
     g.links[0].priority = score(6);
-    g.problems[1].severity = score(2.5);
-    expect(validateGraph(g)).toEqual(
-      expect.arrayContaining(['link g → c: priority 6 is not a whole number 1–5', 'problem c: severity 2.5 is not a whole number 1–5']),
-    );
+    expect(validateGraph(g)).toContain("link g → c: priority 6 is not a whole number 1–5");
+    g.links[0].priority = score(2.5);
+    expect(validateGraph(g)).toContain("link g → c: priority 2.5 is not a whole number 1–5");
   });
 
   it("reports a cycle", () => {
@@ -80,11 +79,15 @@ describe("the seed content", () => {
     }
   });
 
-  it("gives every non-goal problem a severity with a source", () => {
-    for (const p of seedGraph.problems.filter((p) => !p.isGoal)) {
-      expect(p.severity, p.slug).toBeDefined();
-      expect(p.severity!.sources.length, p.slug).toBeGreaterThan(0);
+  it("explains every priority and backs it with a source", () => {
+    for (const l of seedGraph.links) {
+      expect(l.priority.justification, `${l.parent} → ${l.child}`).not.toBe("");
+      expect(l.priority.sources.length, `${l.parent} → ${l.child}`).toBeGreaterThan(0);
     }
+  });
+
+  it("does not score problems themselves", () => {
+    for (const p of seedGraph.problems) expect(Object.keys(p), p.slug).not.toContain("severity");
   });
 });
 
@@ -94,23 +97,23 @@ describe("seedDb", () => {
     await seedDb(db, tiny());
     expect((await getGoals(db)).map((g) => g.slug)).toEqual(["g"]);
     const page = await getProblemPage(db, "g");
-    expect(page?.children.map((c) => [c.slug, c.priority, c.severity])).toEqual([["c", 4, 3]]);
+    expect(page?.children.map((c) => [c.slug, c.priority?.score])).toEqual([["c", 4]]);
   });
 
   it("records a new score when only its sources changed", async () => {
     const db = await createTestDb();
     await seedDb(db, tiny());
     const changed = tiny();
-    changed.problems[1].severity = { ...score(3), sources: [{ title: "Fixed source", url: "https://example.org" }] };
+    changed.links[0].priority = { ...score(4), sources: [{ title: "Fixed source", url: "https://example.org" }] };
     await seedDb(db, changed);
-    expect((await db.select().from(severityScores)).length).toBe(2);
+    expect((await db.select().from(priorityScores)).length).toBe(2);
   });
 
   it("is idempotent", async () => {
     const db = await createTestDb();
     await seedDb(db, seedGraph);
     const count = async () =>
-      Promise.all([problems, links, severityScores, priorityScores].map(async (t) => (await db.select().from(t)).length));
+      Promise.all([problems, links, priorityScores].map(async (t) => (await db.select().from(t)).length));
     const first = await count();
     await seedDb(db, seedGraph);
     expect(await count()).toEqual(first);

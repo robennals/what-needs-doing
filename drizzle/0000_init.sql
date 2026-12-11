@@ -34,18 +34,6 @@ CREATE TABLE "problems" (
 	CONSTRAINT "problems_slug_unique" UNIQUE("slug")
 );
 --> statement-breakpoint
-CREATE TABLE "severity_scores" (
-	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-	"problem_id" uuid NOT NULL,
-	"score" integer NOT NULL,
-	"justification" text NOT NULL,
-	"sources" jsonb DEFAULT '[]'::jsonb NOT NULL,
-	"status" "item_status" NOT NULL,
-	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "severity_score_range" CHECK ("severity_scores"."score" between 1 and 5)
-);
---> statement-breakpoint
 ALTER TABLE "links" ADD CONSTRAINT "links_parent_id_problems_id_fk" FOREIGN KEY ("parent_id") REFERENCES "public"."problems"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "links" ADD CONSTRAINT "links_child_id_problems_id_fk" FOREIGN KEY ("child_id") REFERENCES "public"."problems"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "priority_scores" ADD CONSTRAINT "priority_scores_link_id_links_id_fk" FOREIGN KEY ("link_id") REFERENCES "public"."links"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "severity_scores" ADD CONSTRAINT "severity_scores_problem_id_problems_id_fk" FOREIGN KEY ("problem_id") REFERENCES "public"."problems"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "priority_scores" ADD CONSTRAINT "priority_scores_link_id_links_id_fk" FOREIGN KEY ("link_id") REFERENCES "public"."links"("id") ON DELETE cascade ON UPDATE no action;

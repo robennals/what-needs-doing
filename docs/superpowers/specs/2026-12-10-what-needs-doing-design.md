@@ -66,39 +66,35 @@ linked into the broader meaning."
   that link into many parents. An editor-set `is_meta` flag gives them a
   distinct color and a "helps many problems" badge. [builder's call]
 
-### Scores and evidence
+### Priority and evidence
 
-Two scores, answering two different questions, kept visually distinct:
-
-- **Severity** (on a problem): "how bad is this, here?" 1–5, with a
-  written justification and sources. Has a global value and can have
-  place overrides — homelessness is more severe in San Francisco than in
-  many places. Shown as a colored badge on the problem; it does **not**
-  rank anything.
-- **Priority** (on a link): "how much would solving this sub-problem help
-  solve this particular parent?" 1–5, with justification and sources. This
-  is the number that ranks sub-problems. A problem with several parents has
-  one priority per parent — "Better human cooperation" can be 7 for Reduce
-  Existential Risk and 5 for Prevent Human Suffering. Can also have place
-  overrides.
-- Both are human judgments that convert across incomparable units.
+- **Priority** (on a link) is the only score: "how much would solving this
+  sub-problem help solve this particular parent?" Whole numbers 1–5, with a
+  written explanation and sources. It ranks sub-problems. A problem with
+  several parents has one priority per parent — "Better human cooperation"
+  can be 4 for Reduce Existential Risk and 3 for Prevent Human Suffering.
+  Can have place overrides.
+- Problems have **no score of their own**. How bad a problem is shows up in
+  its description and evidence, and in the priority its parents give it.
+- Shown as **stars with the explanation beside them**, never labelled
+  "priority".
+- It is a human judgment that converts across incomparable units.
 - **Evidence** (on a problem): real-unit stats (value + unit + source, e.g.
   "1.3M deaths/yr", "~8k unhoused people in San Francisco"), optionally
   place-tagged. A problem can have **any number** of evidence items active
-  at once; they support the scores but rank nothing.
+  at once; they support priorities but rank nothing.
 - **Top-level goals** have no priority (no parent) and are shown **without
   any implied ranking** — people will disagree about which matters most.
-- Scale: **whole numbers 1–5** (ten points felt falsely precise).
 - What a number means depends on the parent problem, so there is no single
   global key. A problem can **optionally** carry a key saying what each
-  priority level means for its sub-problems (e.g. for Reduce Existential
-  Risk, "5 = could remove a major extinction pathway"). Without one, the
-  levels read as generic labels: 1 minor, 2 modest, 3 significant, 4 major,
-  5 critical. [builder's call on the generic labels and on using the same
-  labels for severity]
-- Approving a new **score** for the same problem/link and place **replaces**
-  the old official one, which is kept as viewable history. Proposed
-  alternatives show side by side. (Evidence items don't replace each other.)
+  level means for its sub-problems (e.g. for Reduce Existential Risk,
+  "5 = could remove a major extinction pathway"); it shows when hovering
+  the stars. Without one, the levels read as generic labels: 1 minor,
+  2 modest, 3 significant, 4 major, 5 critical. [builder's call on the
+  generic labels]
+- Approving a new priority for the same link and place **replaces** the old
+  official one, which is kept as viewable history. Proposed alternatives
+  show side by side. (Evidence items don't replace each other.)
 
 ### Places
 
@@ -113,13 +109,13 @@ Two scores, answering two different questions, kept visually distinct:
   don't ask for a sub-problem to be added when it's already there. What
   varies by place is the link's **priority**: "Reform building permits" can
   be 8 under Homelessness globally and 1 in Africa.
-- These can be tagged with a place: severity, priority, evidence,
+- These can be tagged with a place: priority, evidence,
   sources, comments, and involvements (working/interested).
-- **Resolution rule:** in scope X, the headline severity or priority is the
+- **Resolution rule:** in scope X, the headline priority is the
   official score for the most specific place that is X or an ancestor of X. More
   specific overrides less specific.
 - **The UI always lets you see all scores**: the headline shows the winning
-  one with its place ("1/10 in Africa"), and an expander lists every score
+  one with its place ("★ in Africa"), and an expander lists every score
   (all places, official and proposed).
 - Sub-problem ranking uses the resolved priority for the current scope, so
   low-priority links sink to the bottom but never disappear.
@@ -154,8 +150,8 @@ Two scores, answering two different questions, kept visually distinct:
   interested in a problem, and add an organization as working on one, as
   described above.)
 - When suggesting a link, a member can include a suggested priority and
-  reason; it shows as proposed alongside the link. Otherwise severity,
-  priority, evidence and descriptions are set by editors; members argue for
+  reason; it shows as proposed alongside the link. Otherwise priority,
+  evidence and descriptions are set by editors; members argue for
   changes in comments. [builder's call]
 - Suggested problems, links, and new organizations are **visible to everyone
   immediately** but visually secondary: dashed border, muted color,
@@ -177,18 +173,16 @@ navigation (mockup "A" structure).
 - **Home:** top-level goals as large colored cards in an unranked grid with counts of people
   working; a place picker ("Show me what needs doing in…"); search.
 - **Problem page** (top to bottom):
-  - "Helps solve" row: parent problems as colored pills, each with this
-    problem's priority for that parent.
-  - Title, severity badge (resolved for current scope), key evidence
-    figure (if any), scope selector, *I'm working on
+  - "Helps solve" row: parent problems as colored pills, each with stars
+    for this problem's priority for that parent.
+  - Title, key evidence figure (if any), scope selector, *I'm working on
     this* / *Interested* buttons.
-  - Sub-problems: ranked by priority in current scope (cards show priority,
-    severity, count of
-    people), proposed ones dashed at the end; "Propose a sub-problem".
+  - Sub-problems: ranked by priority in current scope (cards show stars and
+    the explanation, and a count of people), proposed ones dashed at the end; "Propose a sub-problem".
   - Who's working on it: people and organizations with their notes, filterable
     by place.
-  - Scores, evidence & sources: all of them, all places, official and
-    proposed.
+  - Why it matters: for each parent, the stars, explanation and sources —
+    all places, official and proposed.
   - Discussion: threaded comments, optionally place-tagged.
 - **Organization page:** description, website, problems it works on.
 - **Profile page:** what the person is working on / interested in.
@@ -223,7 +217,7 @@ Database: **Neon** (Rob's standard). Sign-in: Google + email magic link.
 ## Seed content
 
 An initial map drafted with AI and reviewed by Rob before launch: ~8 goals,
-~150 problems, ~50 real organizations, with severity and priority scores, evidence, justifications and
+~150 problems, ~50 real organizations, with priorities, evidence, explanations and
 sources, all official. Stored as version-controlled seed files so it can be
 reviewed as a diff. [builder's call on format]
 

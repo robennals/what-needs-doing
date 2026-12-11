@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { createTestDb } from "@/src/db/client";
-import { problems, links, severityScores } from "@/src/db/schema";
+import { problems, links, priorityScores } from "@/src/db/schema";
 
 async function addProblem(db: Awaited<ReturnType<typeof createTestDb>>, slug: string) {
   const [row] = await db
@@ -19,11 +19,14 @@ describe("schema", () => {
     expect(await db.select().from(links)).toHaveLength(1);
   });
 
-  it("rejects a severity score outside 1-5", async () => {
+  it("rejects a priority score outside 1-5", async () => {
     const db = await createTestDb();
-    const p = await addProblem(db, "p");
+    const [link] = await db
+      .insert(links)
+      .values({ parentId: (await addProblem(db, "a")).id, childId: (await addProblem(db, "b")).id, status: "official" })
+      .returning();
     await expect(
-      db.insert(severityScores).values({ problemId: p.id, score: 6, justification: "", status: "official" }),
+      db.insert(priorityScores).values({ linkId: link.id, score: 6, justification: "", status: "official" }),
     ).rejects.toThrow();
   });
 

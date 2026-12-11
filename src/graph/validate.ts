@@ -9,7 +9,6 @@ export type SeedProblem = {
   description: string;
   isGoal?: boolean;
   isMeta?: boolean;
-  severity?: SeedScore;
   priorityKey?: PriorityKey;
 };
 
@@ -48,8 +47,6 @@ export function validateGraph(graph: SeedGraph): string[] {
   for (const p of graph.problems) {
     if (slugs.has(p.slug)) errors.push(`duplicate slug "${p.slug}"`);
     slugs.add(p.slug);
-    if (p.severity && !isValidScore(p.severity.score))
-      errors.push(`problem ${p.slug}: severity ${p.severity.score} is not a whole number 1–5`);
   }
   for (const l of graph.links) {
     const name = `link ${l.parent} → ${l.child}`;

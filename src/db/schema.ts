@@ -46,21 +46,6 @@ export const links = pgTable(
   (t) => [unique("links_parent_child").on(t.parentId, t.childId), check("links_not_self", sql`${t.parentId} <> ${t.childId}`)],
 );
 
-/** How bad a problem is. The newest official row is the current score. */
-export const severityScores = pgTable(
-  "severity_scores",
-  {
-    id: uuid("id").primaryKey().defaultRandom(),
-    problemId: uuid("problem_id").notNull().references(() => problems.id, { onDelete: "cascade" }),
-    score: integer("score").notNull(),
-    justification: text("justification").notNull(),
-    sources: jsonb("sources").$type<Source[]>().notNull().default([]),
-    status: itemStatus("status").notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (t) => [check("severity_score_range", sql`${t.score} between 1 and 5`)],
-);
-
 /** How much a link's child would help solve its parent. The newest official row is the current score. */
 export const priorityScores = pgTable(
   "priority_scores",

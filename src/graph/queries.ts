@@ -1,14 +1,6 @@
 import { and, asc, desc, eq, inArray, ne } from "drizzle-orm";
 import type { Db } from "@/src/db/client";
-import {
-  links,
-  priorityScores,
-  problems,
-  severityScores,
-  type ItemStatus,
-  type PriorityKey,
-  type Source,
-} from "@/src/db/schema";
+import { links, priorityScores, problems, type ItemStatus, type PriorityKey, type Source } from "@/src/db/schema";
 
 export type ProblemCard = {
   slug: string;
@@ -17,60 +9,38 @@ export type ProblemCard = {
   isGoal: boolean;
   isMeta: boolean;
   status: ItemStatus;
-  severity: number | null;
 };
 
+/** A link's current priority: how much the child would help solve the parent, and why. */
+export type Priority = { score: number; justification: string; sources: Source[] };
+
 /** A problem seen across a link: its card plus that link's priority and status. */
-export type LinkedCard = ProblemCard & { priority: number | null; linkStatus: ItemStatus };
+export type LinkedCard = ProblemCard & { priority: Priority | null; linkStatus: ItemStatus };
 
 export type ProblemPage = {
   problem: ProblemCard & { description: string; priorityKey: PriorityKey | null };
   parents: LinkedCard[];
   children: LinkedCard[];
-  severityJustification: string | null;
-  severitySources: Source[];
 };
 
 type ProblemRow = typeof problems.$inferSelect;
-type ScoreRow = { score: number; justification: string; sources: Source[] };
 
-/** Newest official score per key; rows must arrive newest first. */
-function latestBy<K extends string>(rows: (ScoreRow & Record<K, string>)[], key: K): Map<string, ScoreRow> {
-  const latest = new Map<string, ScoreRow>();
-  for (const row of rows) if (!latest.has(row[key])) latest.set(row[key], row);
-  return latest;
-}
-
-async function severitiesFor(db: Db, problemIds: string[]) {
-  if (problemIds.length === 0) return new Map<string, ScoreRow>();
-  const rows = await db
-    .select()
-    .from(severityScores)
-    .where(and(inArray(severityScores.problemId, problemIds), eq(severityScores.status, "official")))
-    .orderBy(desc(severityScores.createdAt));
-  return latestBy(rows, "problemId");
-}
-
-async function prioritiesFor(db: Db, linkIds: string[]) {
-  if (linkIds.length === 0) return new Map<string, ScoreRow>();
+/** Each link's newest official priority. */
+async function prioritiesFor(db: Db, linkIds: string[]): Promise<Map<string, Priority>> {
+  const latest = new Map<string, Priority>();
+  if (linkIds.length === 0) return latest;
   const rows = await db
     .select()
     .from(priorityScores)
     .where(and(inArray(priorityScores.linkId, linkIds), eq(priorityScores.status, "official")))
     .orderBy(desc(priorityScores.createdAt));
-  return latestBy(rows, "linkId");
+  for (const { linkId, score, justification, sources } of rows)
+    if (!latest.has(linkId)) latest.set(linkId, { score, justification, sources });
+  return latest;
 }
 
-function toCard(row: ProblemRow, severity: number | null): ProblemCard {
-  return {
-    slug: row.slug,
-    title: row.title,
-    summary: row.summary,
-    isGoal: row.isGoal,
-    isMeta: row.isMeta,
-    status: row.status,
-    severity,
-  };
+function toCard(row: ProblemRow): ProblemCard {
+  return { slug: row.slug, title: row.title, summary: row.summary, isGoal: row.isGoal, isMeta: row.isMeta, status: row.status };
 }
 
 /** Not yet approved: either the problem itself or the link to it is only suggested. */
@@ -80,7 +50,11 @@ export function isSuggested(card: LinkedCard): boolean {
 
 /** Official items first, then by priority (unrated last), then title. */
 function compareLinked(a: LinkedCard, b: LinkedCard): number {
-  return Number(isSuggested(a)) - Number(isSuggested(b)) || (b.priority ?? 0) - (a.priority ?? 0) || a.title.localeCompare(b.title);
+  return (
+    Number(isSuggested(a)) - Number(isSuggested(b)) ||
+    (b.priority?.score ?? 0) - (a.priority?.score ?? 0) ||
+    a.title.localeCompare(b.title)
+  );
 }
 
 /** Official top-level goals in alphabetical order: the home page shows them unranked. */
@@ -90,8 +64,7 @@ export async function getGoals(db: Db): Promise<ProblemCard[]> {
     .from(problems)
     .where(and(eq(problems.isGoal, true), eq(problems.status, "official")))
     .orderBy(asc(problems.title));
-  const severity = await severitiesFor(db, rows.map((r) => r.id));
-  return rows.map((r) => toCard(r, severity.get(r.id)?.score ?? null));
+  return rows.map(toCard);
 }
 
 /** Links on one side of a problem (its children or its parents), excluding rejected links and problems. */
@@ -115,25 +88,18 @@ export async function getProblemPage(db: Db, slug: string): Promise<ProblemPage 
     linkedProblems(db, row.id, "children"),
     linkedProblems(db, row.id, "parents"),
   ]);
-  const linked = [...childRows, ...parentRows];
-  const [severity, priority] = await Promise.all([
-    severitiesFor(db, [row.id, ...linked.map((l) => l.problem.id)]),
-    prioritiesFor(db, linked.map((l) => l.link.id)),
-  ]);
+  const priority = await prioritiesFor(db, [...childRows, ...parentRows].map((l) => l.link.id));
 
-  const toLinked = ({ link, problem }: (typeof linked)[number]): LinkedCard => ({
-    ...toCard(problem, severity.get(problem.id)?.score ?? null),
-    priority: priority.get(link.id)?.score ?? null,
+  const toLinked = ({ link, problem }: (typeof childRows)[number]): LinkedCard => ({
+    ...toCard(problem),
+    priority: priority.get(link.id) ?? null,
     linkStatus: link.status,
   });
 
-  const own = severity.get(row.id);
   return {
-    problem: { ...toCard(row, own?.score ?? null), description: row.description, priorityKey: row.priorityKey },
+    problem: { ...toCard(row), description: row.description, priorityKey: row.priorityKey },
     parents: parentRows.map(toLinked).sort(compareLinked),
     children: childRows.map(toLinked).sort(compareLinked),
-    severityJustification: own?.justification ?? null,
-    severitySources: own?.sources ?? [],
   };
 }
 

@@ -1,5 +1,5 @@
 import type { Db } from "@/src/db/client";
-import { links, priorityScores, problems, severityScores } from "@/src/db/schema";
+import { links, priorityScores, problems } from "@/src/db/schema";
 import type { ItemStatus } from "@/src/db/schema";
 
 /** Test helpers for building small graphs. */
@@ -31,14 +31,18 @@ export async function addLink(
   status: ItemStatus = "official",
 ) {
   const [link] = await db.insert(links).values({ parentId, childId, status }).returning();
-  if (priority !== null) {
-    await db.insert(priorityScores).values({ linkId: link.id, score: priority, justification: "", status: "official" });
-  }
+  if (priority !== null) await addPriority(db, link.id, priority);
   return link;
 }
 
-export async function addSeverity(db: Db, problemId: string, score: number, createdAt?: Date) {
-  await db
-    .insert(severityScores)
-    .values({ problemId, score, justification: `severity ${score}`, status: "official", ...(createdAt ? { createdAt } : {}) });
+/** Adds an official priority whose justification is "priority <n>" and whose one source is "source <n>". */
+export async function addPriority(db: Db, linkId: string, score: number, createdAt?: Date) {
+  await db.insert(priorityScores).values({
+    linkId,
+    score,
+    justification: `priority ${score}`,
+    sources: [{ title: `source ${score}`, url: `https://example.org/${score}` }],
+    status: "official",
+    ...(createdAt ? { createdAt } : {}),
+  });
 }

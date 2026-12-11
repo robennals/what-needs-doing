@@ -1,6 +1,6 @@
 import { and, desc, eq } from "drizzle-orm";
 import type { Db } from "@/src/db/client";
-import { links, priorityScores, problems, severityScores, type Source } from "@/src/db/schema";
+import { links, priorityScores, problems, type Source } from "@/src/db/schema";
 import { validateGraph, type SeedGraph, type SeedScore } from "@/src/graph/validate";
 
 const sameSources = (a: Source[], b: Source[]) =>
@@ -38,17 +38,6 @@ export async function seedDb(db: Db, graph: SeedGraph): Promise<void> {
       .onConflictDoUpdate({ target: problems.slug, set: values })
       .returning({ id: problems.id });
     ids.set(p.slug, row.id);
-
-    if (p.severity) {
-      const [current] = await db
-        .select()
-        .from(severityScores)
-        .where(and(eq(severityScores.problemId, row.id), eq(severityScores.status, "official")))
-        .orderBy(desc(severityScores.createdAt))
-        .limit(1);
-      if (!sameScore(current, p.severity))
-        await db.insert(severityScores).values({ problemId: row.id, ...p.severity, status: "official" });
-    }
   }
 
   const idOf = (slug: string) => {
