@@ -74,6 +74,12 @@ describe("the seed content", () => {
     for (const m of metas) expect(seedGraph.links.filter((l) => l.child === m.slug).length, m.slug).toBeGreaterThanOrEqual(3);
   });
 
+  it("defines all five levels whenever a problem has its own priority key", () => {
+    for (const p of seedGraph.problems.filter((p) => p.priorityKey)) {
+      expect(Object.keys(p.priorityKey ?? {}).sort(), p.slug).toEqual(["1", "2", "3", "4", "5"]);
+    }
+  });
+
   it("gives every non-goal problem a severity with a source", () => {
     for (const p of seedGraph.problems.filter((p) => !p.isGoal)) {
       expect(p.severity, p.slug).toBeDefined();
@@ -89,6 +95,15 @@ describe("seedDb", () => {
     expect((await getGoals(db)).map((g) => g.slug)).toEqual(["g"]);
     const page = await getProblemPage(db, "g");
     expect(page?.children.map((c) => [c.slug, c.priority, c.severity])).toEqual([["c", 4, 3]]);
+  });
+
+  it("records a new score when only its sources changed", async () => {
+    const db = await createTestDb();
+    await seedDb(db, tiny());
+    const changed = tiny();
+    changed.problems[1].severity = { ...score(3), sources: [{ title: "Fixed source", url: "https://example.org" }] };
+    await seedDb(db, changed);
+    expect((await db.select().from(severityScores)).length).toBe(2);
   });
 
   it("is idempotent", async () => {

@@ -34,10 +34,22 @@ async function openSeededMemoryDb(): Promise<Db> {
  * Neon is migrated with `pnpm db:migrate` and loaded with `pnpm seed`.
  */
 export function getDb(): Promise<Db> {
-  shared ??= process.env.DATABASE_URL
-    ? Promise.resolve(drizzleNeon(neon(process.env.DATABASE_URL), { schema }))
-    : openSeededMemoryDb();
+  const url = process.env.DATABASE_URL;
+  shared ??=
+    chooseDatabase({ DATABASE_URL: url, VERCEL_ENV: process.env.VERCEL_ENV }) === "neon" && url
+      ? Promise.resolve(drizzleNeon(neon(url), { schema }))
+      : openSeededMemoryDb();
   return shared;
+}
+
+/**
+ * Neon when DATABASE_URL is set; otherwise the in-memory seed copy, except
+ * in production, where silently serving a throwaway database would lose data.
+ */
+export function chooseDatabase(env: { DATABASE_URL?: string; VERCEL_ENV?: string }): "neon" | "memory" {
+  if (env.DATABASE_URL) return "neon";
+  if (env.VERCEL_ENV === "production") throw new Error("DATABASE_URL must be set in production.");
+  return "memory";
 }
 
 /** A fresh, empty, migrated in-memory database for tests. */

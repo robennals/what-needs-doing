@@ -1,13 +1,18 @@
 import { and, desc, eq } from "drizzle-orm";
 import type { Db } from "@/src/db/client";
-import { links, priorityScores, problems, severityScores } from "@/src/db/schema";
+import { links, priorityScores, problems, severityScores, type Source } from "@/src/db/schema";
 import { validateGraph, type SeedGraph, type SeedScore } from "@/src/graph/validate";
 
-const sameScore = (a: { score: number; justification: string } | undefined, b: SeedScore) =>
-  a?.score === b.score && a.justification === b.justification;
+const sameSources = (a: Source[], b: Source[]) =>
+  a.length === b.length && a.every((s, i) => s.title === b[i].title && s.url === b[i].url);
+
+const sameScore = (a: SeedScore | undefined, b: SeedScore) =>
+  a?.score === b.score && a.justification === b.justification && sameSources(a.sources, b.sources);
 
 /**
- * Load a seed graph as official content. Safe to re-run: problems and links
+ * Load a seed graph as official content. This is a bootstrap: it resets
+ * seeded problems and links to the seed file's text and status, so don't
+ * run it against production once editors are changing content there. Safe to re-run: problems and links
  * are upserted, and a score row is only added when it differs from the
  * current one (so changed scores keep their history).
  */
