@@ -135,7 +135,7 @@ describe("the seed content", () => {
   });
 
   it("uses every organization it defines", () => {
-    // A problem may have none: an organization is only listed where the problem is one of its main focuses.
+    // A problem may have none: an organization is only listed where it does significant work on the problem.
     const used = new Set(seedGraph.work.map((w) => w.organization));
     for (const o of seedGraph.organizations) expect(used.has(o.slug), o.slug).toBe(true);
   });
