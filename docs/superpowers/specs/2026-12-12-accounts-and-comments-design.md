@@ -55,7 +55,6 @@ non-goal "notifications, email digests".
   it a small later addition.
 - Profile pages, "I'm working on this" / "Interested", suggestions, the
   editor review queue, editors hiding comments by hand.
-- Editing comments. (Deleting your own is in.)
 - Comment voting or sorting by anything other than time.
 - Rich text. Comments are plain text; line breaks are kept and URLs become
   links. [builder's call]
@@ -142,6 +141,17 @@ Other choices [builder's calls, accepted by Rob without objection]:
 - **Local data is temporary:** locally the database is in-memory PGlite, so
   accounts and comments vanish when the dev server restarts. That's
   acceptable.
+- **One-click test accounts (local mode only):** the in-memory database is
+  seeded with about four demo accounts (name + generated avatar). The sign-in
+  screen lists them; one click signs you in, no PIN. Email-and-PIN still
+  works on the same screen (PIN shown on screen) so that flow can be tested.
+  The one-click endpoint refuses to run when `DATABASE_URL` is set.
+- **Demo comments (local mode only):** the in-memory database also gets a
+  set of demo comment threads, from the demo accounts, on a handful of
+  topics (a few problems and one organization), including nesting deep
+  enough to show "Continue thread", an edited comment, a collapsed comment
+  and a deleted-with-replies comment. Lives in seed files next to the graph,
+  loaded only by the in-memory database, never by `pnpm seed`.
 
 ## Comments
 
@@ -158,6 +168,7 @@ Other choices [builder's calls, accepted by Rob without objection]:
 - `moderation`: enum `visible` | `collapsed` | `refused`
 - `moderationReason`: short text from the check, shown only to the author
 - `deletedAt`: set when the author deletes it
+- `editedAt`: set when the author edits it
 
 Refused comments are stored (with their reason) for tuning the check later
 but are never returned to anyone except in an admin query.
@@ -178,10 +189,33 @@ seed` keeps comments.
   adjacent collapsed siblings as one "Show N hidden comments" line. The
   author of a collapsed comment sees it open, with the note "Only you can
   see this — it was hidden because: <reason>".
-- Indentation stops growing after about 6 levels so deep threads stay
-  readable on phones. [builder's call]
 - After posting, the new comment appears immediately in place (no full
   reload).
+
+### What people see (Substack-like)
+
+Comments should broadly feel like Substack's, in this site's existing
+card-and-pill look (stone palette, the topic's theme colour for accents).
+
+- **On the topic page: a comment preview.** A "Discussion" section shows the
+  comment count, a "Write a comment…" box (clicking it opens the full
+  discussion with the box focused), and the 2–3 newest top-level comments
+  cut to about two lines each, with their reply counts, then "See all N
+  comments →". Clicking anywhere in a preview opens the full discussion.
+  With no comments: "Start the discussion". [builder's call on counts]
+- **Full discussion page:** `/p/[slug]/comments` and `/o/[slug]/comments`.
+  Topic title (linking back to the topic) and heart at the top, the comment
+  box, then the full nested threads, each level newest first.
+- **Comment style:** avatar and name on one line with a relative time
+  ("2h") and "edited" if edited; the text below; a quiet row of actions
+  (Reply, Edit and Delete on your own, Share copies a link to the comment).
+  Thin thread lines on the left for nesting, not boxes.
+- **Deep threads move to a sub-screen.** After 3 levels of indentation, a
+  "Continue thread →" link replaces the deeper replies and opens
+  `/p/[slug]/comments/[commentId]`, which shows that comment as the root
+  with its replies, and a link back up the thread. [builder's call on 3]
+- Reply emails and "Share" links go to the comment on the full page
+  (or its sub-screen when it is that deep), scrolled to and highlighted.
 
 ### Posting
 
@@ -198,9 +232,13 @@ seed` keeps comments.
    email (below). The email is sent after the response, using Next's
    `after()`, so posting doesn't wait on Resend.
 
-### Deleting
+### Editing and deleting
 
-Authors can delete their own comments (with a confirm). No editing.
+- Authors can edit their own comments. The new text goes through the abuse
+  check again: `severe` refuses the edit and keeps the old text; `mild`
+  collapses the comment; `fine` makes it visible. Edited comments show
+  "edited". No reply email for edits.
+- Authors can delete their own comments (with a confirm).
 
 ## Abuse check
 
