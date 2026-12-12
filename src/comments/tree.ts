@@ -115,3 +115,17 @@ export function findInTree(tree: CommentView[], id: string): { node: CommentView
   }
   return null;
 }
+
+/** Levels of replies shown under a thread's top before "Continue thread →". */
+export const MAX_DEPTH = 3;
+
+/**
+ * Which comment a deep comment's thread page is rooted at, given the ids of
+ * its ancestors (outermost first), or null when it shows on the main
+ * discussion page. Thread pages start every MAX_DEPTH levels.
+ */
+export function threadRootFor(ancestorIds: string[]): string | null {
+  const depth = ancestorIds.length;
+  if (depth <= MAX_DEPTH) return null;
+  return ancestorIds[MAX_DEPTH * Math.floor((depth - 1) / MAX_DEPTH)];
+}
