@@ -8,9 +8,14 @@ import { sendEmail } from "@/src/email/send";
 import { isLocalMode, requireEnv } from "@/src/env";
 import { rememberDevPin } from "./devPins";
 
-/** The site's own address: BETTER_AUTH_URL, else this Vercel deployment's URL, else localhost. */
+/**
+ * The site's own address, for links in emails and for sign-in: BETTER_AUTH_URL,
+ * else the production domain in production, else this deployment's URL, else localhost.
+ */
 export function siteUrl(): string {
   if (process.env.BETTER_AUTH_URL) return process.env.BETTER_AUTH_URL;
+  if (process.env.VERCEL_ENV === "production" && process.env.VERCEL_PROJECT_PRODUCTION_URL)
+    return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
   if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
   return `http://localhost:${process.env.PORT ?? 3000}`;
 }
