@@ -19,11 +19,16 @@ async function openPglite(): Promise<Db> {
 
 let shared: Promise<Db> | undefined;
 
-/** In-memory database loaded with the seed graph, for running without Neon. */
+/** In-memory database loaded with the seed graph, plus demo accounts and comments, for running without Neon. */
 async function openSeededMemoryDb(): Promise<Db> {
-  const [{ seedDb }, { seedGraph }] = await Promise.all([import("@/seed/seedDb"), import("@/seed/graph")]);
+  const [{ seedDb }, { seedGraph }, { seedDemo }] = await Promise.all([
+    import("@/seed/seedDb"),
+    import("@/seed/graph"),
+    import("@/seed/demo/seedDemo"),
+  ]);
   const db = await openPglite();
   await seedDb(db, seedGraph);
+  await seedDemo(db);
   return db;
 }
 
