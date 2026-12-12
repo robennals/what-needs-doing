@@ -1,0 +1,134 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, useTransition } from "react";
+import type { PostResult } from "@/src/comments/service";
+import type { CommentView } from "@/src/comments/tree";
+import { currentPath, signInHref, useViewer, welcomeHref } from "@/src/ui/auth/ViewerProvider";
+import { Avatar } from "@/src/ui/Avatar";
+
+type Props = {
+  placeholder: string;
+  submitLabel: string;
+  pendingLabel?: string;
+  initialText?: string;
+  autoFocus?: boolean;
+  /** Show the viewer's avatar beside the box (top-level composer). */
+  withAvatar?: boolean;
+  onSubmit: (body: string) => Promise<PostResult>;
+  onDone: (comment: CommentView) => void;
+  onCancel?: () => void;
+};
+
+/**
+ * A comment box. Grows as you type; Ctrl/Cmd+Enter posts. Signed-out people
+ * are sent to sign in (and back) when they try to write.
+ */
+export function Composer({ placeholder, submitLabel, pendingLabel = "Posting…", initialText = "", autoFocus, withAvatar, onSubmit, onDone, onCancel }: Props) {
+  const router = useRouter();
+  const { viewer, loaded } = useViewer();
+  const [text, setText] = useState(initialText);
+  const [error, setError] = useState<string | null>(null);
+  const [focused, setFocused] = useState(!!autoFocus);
+  const [pending, startTransition] = useTransition();
+  const box = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [text]);
+
+  useEffect(() => {
+    if (autoFocus && loaded && viewer) {
+      box.current?.focus();
+      box.current?.setSelectionRange(text.length, text.length);
+    }
+  }, [autoFocus, loaded, viewer]); // eslint-disable-line react-hooks/exhaustive-deps -- focus once, when we know who is writing
+
+  function requireAccount(): boolean {
+    if (!loaded) return false;
+    if (!viewer) {
+      router.push(signInHref(currentPath()));
+      return false;
+    }
+    if (!viewer.name.trim()) {
+      router.push(welcomeHref(currentPath()));
+      return false;
+    }
+    return true;
+  }
+
+  function submit() {
+    if (!text.trim() || pending || !requireAccount()) return;
+    setError(null);
+    startTransition(async () => {
+      const result = await onSubmit(text);
+      if (result.ok) {
+        setText("");
+        setFocused(false);
+        onDone(result.comment);
+      } else if (result.needs === "sign-in") router.push(signInHref(currentPath()));
+      else if (result.needs === "name") router.push(welcomeHref(currentPath()));
+      else setError(result.error);
+    });
+  }
+
+  const open = focused || text.length > 0 || !!onCancel;
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit();
+      }}
+      className="flex gap-3"
+    >
+      {withAvatar && (viewer ? <Avatar name={viewer.name} image={viewer.image} /> : <span className="size-8 shrink-0 rounded-full bg-stone-200" aria-hidden />)}
+      <div className="min-w-0 flex-1">
+        <div className={`rounded-2xl bg-white ring-1 transition ${open ? "shadow-sm ring-stone-300" : "ring-stone-200"} focus-within:ring-2 focus-within:ring-stone-900`}>
+          <textarea
+            ref={box}
+            value={text}
+            rows={open ? 3 : 1}
+            maxLength={5000}
+            placeholder={placeholder}
+            aria-label={placeholder}
+            onFocus={() => {
+              if (requireAccount()) setFocused(true);
+              else box.current?.blur();
+            }}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) submit();
+              if (e.key === "Escape" && onCancel) onCancel();
+            }}
+            className="block w-full resize-none rounded-2xl bg-transparent px-4 py-3 text-[15px] leading-relaxed placeholder:text-stone-400 focus:outline-none"
+          />
+          {open && (
+            <div className="flex items-center justify-end gap-2 px-3 pb-3">
+              {text.length > 4500 && <span className="mr-auto pl-1 text-xs text-stone-400">{5000 - text.length} left</span>}
+              {onCancel && (
+                <button type="button" onClick={onCancel} className="rounded-full px-3 py-1.5 text-sm font-medium text-stone-500 hover:text-stone-900">
+                  Cancel
+                </button>
+              )}
+              <button
+                type="submit"
+                disabled={!text.trim() || pending}
+                className="rounded-full bg-stone-900 px-4 py-1.5 text-sm font-semibold text-white transition hover:bg-stone-700 disabled:opacity-40"
+              >
+                {pending ? pendingLabel : submitLabel}
+              </button>
+            </div>
+          )}
+        </div>
+        {error && (
+          <p role="alert" className="mt-2 text-sm text-rose-700">
+            {error}
+          </p>
+        )}
+      </div>
+    </form>
+  );
+}

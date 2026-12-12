@@ -1,0 +1,113 @@
+import { expect, test, type Page } from "@playwright/test";
+
+/** Each test gets fresh cookies; demo accounts exist because e2e runs without DATABASE_URL. */
+async function signInAs(page: Page, name: string, next = "/") {
+  await page.goto(`/sign-in?next=${encodeURIComponent(next)}`);
+  await page.getByTestId("demo-accounts").getByRole("button", { name: new RegExp(name) }).click();
+  await page.waitForURL((url) => url.pathname === next.split("?")[0]);
+  await expect(page.getByRole("link", { name: "Your account" })).toBeVisible();
+}
+
+/** A comment by its text, excluding the replies nested inside it. */
+const commentWith = (page: Page, text: string) =>
+  page.locator(`article[data-testid="comment"]:has(> .comment-row:has-text(${JSON.stringify(text)}))`);
+
+test("a topic page previews its discussion and links to it", async ({ page }) => {
+  await page.goto("/p/loneliness");
+  const preview = page.getByTestId("comment-preview");
+  await expect(preview.getByTestId("preview-comment")).toHaveCount(3);
+  await preview.getByRole("link", { name: /See all \d+ comments/ }).click();
+  await expect(page).toHaveURL(/\/p\/loneliness\/comments$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Reduce loneliness and strengthen communities");
+  await expect(page.getByText("[deleted]")).toBeVisible();
+  await expect(page.getByText("edited", { exact: true })).toBeVisible();
+});
+
+test("signed out, writing a comment asks you to sign in and brings you back", async ({ page }) => {
+  await page.goto("/p/loneliness/comments");
+  await page.getByRole("textbox", { name: "Write a comment…" }).click();
+  await expect(page).toHaveURL(/\/sign-in\?next=%2Fp%2Floneliness%2Fcomments/);
+  await page.getByTestId("demo-accounts").getByRole("button", { name: /Tom Okafor/ }).click();
+  await expect(page).toHaveURL(/\/p\/loneliness\/comments$/);
+});
+
+test("post a comment and reply to it, then edit and delete", async ({ page }) => {
+  await signInAs(page, "Maya Chen", "/p/eradicate-malaria/comments");
+  await page.getByRole("textbox", { name: "Write a comment…" }).fill("Bed nets first, then vaccines.");
+  await page.getByRole("button", { name: "Post" }).click();
+  const mine = commentWith(page, "Bed nets first, then vaccines.");
+  await expect(mine).toBeVisible();
+
+  await mine.getByRole("button", { name: "Reply" }).first().click();
+  await page.getByRole("textbox", { name: "Reply to Maya Chen" }).fill("Replying to myself.");
+  await mine.locator("form").getByRole("button", { name: "Reply", exact: true }).click();
+  await expect(commentWith(page, "Replying to myself.")).toHaveAttribute("data-depth", "1");
+
+  await mine.getByRole("button", { name: "Edit" }).first().click();
+  await page.getByRole("textbox", { name: "Edit your comment" }).fill("Bed nets first, then the R21 vaccine.");
+  await page.getByRole("button", { name: "Save" }).click();
+  const edited = commentWith(page, "then the R21 vaccine");
+  await expect(edited.locator(":scope > .comment-row").getByText("edited", { exact: true })).toBeVisible();
+
+  await edited.getByRole("button", { name: "Delete" }).first().click();
+  await edited.getByRole("button", { name: "Delete", exact: true }).first().click();
+  await expect(page.getByText("then the R21 vaccine")).toHaveCount(0);
+  await expect(page.getByText("[deleted]")).toBeVisible(); // it still holds the reply
+
+  // Survives a reload: it was saved, not just shown.
+  await page.reload();
+  await expect(commentWith(page, "Replying to myself.")).toBeVisible();
+});
+
+test("the abuse check hides mild comments from others and refuses severe ones", async ({ page, browser }) => {
+  await signInAs(page, "Priya Raman", "/p/prevent-human-suffering/comments");
+  const box = page.getByRole("textbox", { name: "Write a comment…" });
+  await box.fill("This is rude [[test:mild]]");
+  await page.getByRole("button", { name: "Post" }).click();
+  await expect(page.getByText(/Only you can see this — it was hidden because:/)).toBeVisible();
+
+  await box.fill("This is awful [[test:severe]]");
+  await page.getByRole("button", { name: "Post" }).click();
+  await expect(page.getByText(/This comment wasn't posted:/)).toBeVisible();
+  await expect(box).toHaveValue("This is awful [[test:severe]]");
+
+  const other = await browser.newPage();
+  await signInAs(other, "Sam Lindqvist", "/p/prevent-human-suffering/comments");
+  await expect(other.getByText("This is rude")).toHaveCount(0);
+  await other.getByTestId("hidden-comments").first().click();
+  await expect(other.getByText("This is rude")).toBeVisible();
+  await expect(other.getByText("This is awful")).toHaveCount(0);
+});
+
+test("deep threads continue on their own page", async ({ page }) => {
+  await page.goto("/p/loneliness/comments");
+  await page.getByTestId("continue-thread").first().click();
+  await expect(page).toHaveURL(/\/p\/loneliness\/comments\/[0-9a-f-]+$/);
+  await expect(page.getByText("No change in GP visits is interesting.")).toBeVisible();
+  await page.getByRole("link", { name: "↑ Back up the thread" }).click();
+  await expect(page).toHaveURL(/\/p\/loneliness\/comments#c-/);
+});
+
+test("following with the heart", async ({ page }) => {
+  await signInAs(page, "Tom Okafor", "/o/givedirectly");
+  const heart = page.getByTestId("heart");
+  await expect(heart).toHaveText("Follow");
+  await heart.click();
+  await expect(heart).toHaveText("Following");
+  await page.reload();
+  await expect(page.getByTestId("heart")).toHaveText("Following");
+});
+
+test("sign in with an emailed PIN shown on screen, then choose a name", async ({ page }) => {
+  await page.goto("/sign-in?next=/p/loneliness");
+  await page.getByLabel("Your email").fill(`new-${Date.now()}@example.com`);
+  await page.getByRole("button", { name: "Email me a PIN" }).click();
+  const pin = (await page.getByTestId("dev-pin").locator("strong").textContent()) ?? "";
+  expect(pin).toMatch(/^\d{6}$/);
+  await page.getByRole("textbox", { name: "PIN" }).fill(pin);
+  await expect(page).toHaveURL(/\/welcome\?next=%2Fp%2Floneliness/);
+  await page.getByLabel("Your name").fill("New Person");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page).toHaveURL(/\/p\/loneliness$/);
+  await expect(page.getByRole("link", { name: "Your account" })).toBeVisible();
+});
