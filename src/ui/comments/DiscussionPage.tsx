@@ -11,6 +11,7 @@ import { themeFor } from "@/src/ui/colors";
 import { MorphBox, MorphTitle } from "@/src/ui/morph";
 import { organizationKey, problemKey } from "@/src/ui/morphKeys";
 import { Discussion } from "./Discussion";
+import { plural } from "./counts";
 import { HeartButton } from "./HeartButton";
 
 type Props = { target: TargetRef; threadRootId?: string; compose?: boolean };
@@ -35,21 +36,31 @@ export async function DiscussionPage({ target: ref, threadRootId, compose = fals
 
   return (
     <article className="mx-auto max-w-3xl space-y-8 pt-4">
-      <header className="relative p-6 sm:p-8">
-        <MorphBox morphKey={key} className={`rounded-3xl ring-1 ${theme ? `${theme.soft} ${theme.ring}` : "bg-stone-100 ring-stone-200"}`} />
-        <div className="relative">
-          <Link href={target.href} className="vt-arrive text-sm font-medium text-stone-500 hover:text-stone-900">
-            ← Back to {target.kind === "problem" ? "the problem" : "the organization"}
+      <header className="space-y-5">
+        {/* The topic, shrunk to a link back to it, so it's clear this page is its conversation. */}
+        <div className="flex items-center gap-3">
+          <Link href={target.href} data-testid="discussion-topic" className="group relative min-w-0 flex-1 px-4 py-3">
+            <MorphBox
+              morphKey={key}
+              className={`rounded-2xl ring-1 transition group-hover:shadow-md ${theme ? `${theme.soft} ${theme.ring}` : "bg-stone-100 ring-stone-200"}`}
+            />
+            <span className="relative flex items-center gap-3">
+              <span aria-hidden className="vt-arrive text-stone-400 transition group-hover:-translate-x-0.5 group-hover:text-stone-700">
+                ←
+              </span>
+              <span className="min-w-0">
+                <span className="vt-arrive block text-xs font-medium text-stone-500">{target.kind === "problem" ? "Problem" : "Organization"}</span>
+                <span className={`block font-semibold leading-snug ${theme?.text ?? "text-stone-900"}`}>
+                  <MorphTitle morphKey={key}>{target.title}</MorphTitle>
+                </span>
+              </span>
+            </span>
           </Link>
-          <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
-            <h1 className={`text-2xl font-bold tracking-tight sm:text-3xl ${theme?.text ?? "text-stone-900"}`}>
-              <MorphTitle morphKey={key}>{target.title}</MorphTitle>
-            </h1>
-            <HeartButton target={ref} title={target.title} following={following} className="vt-arrive" />
-          </div>
-          <p className="vt-arrive mt-1 text-sm text-stone-500">
-            Discussion · {count} comment{count === 1 ? "" : "s"}
-          </p>
+          <HeartButton target={ref} title={target.title} following={following} className="vt-arrive" />
+        </div>
+        <div className="vt-arrive flex items-baseline gap-3">
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Discussion</h1>
+          <p className="text-sm text-stone-500">{plural(count, "comment")}</p>
         </div>
       </header>
 

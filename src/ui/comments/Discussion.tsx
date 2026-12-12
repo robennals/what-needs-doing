@@ -5,6 +5,7 @@ import { postComment } from "@/src/comments/actions";
 import type { TargetRef } from "@/src/comments/target";
 import type { CommentView } from "@/src/comments/tree";
 import { withAdded, withDeleted, withReplaced } from "@/src/comments/treeEdits";
+import { composerKey } from "@/src/ui/morphKeys";
 import { CommentList, type TreeActions } from "./CommentNode";
 import { Composer } from "./Composer";
 
@@ -47,6 +48,7 @@ export function Discussion({ target, initialTree, isThread, compose }: Props) {
           placeholder={tree.length ? "Write a comment…" : "Start the discussion…"}
           submitLabel="Post"
           withAvatar
+          morphKey={composerKey(target)}
           autoFocus={compose}
           onSubmit={(body) => postComment({ target, body })}
           onDone={actions.added}

@@ -11,6 +11,7 @@ const field =
   "w-full rounded-xl border-0 bg-white px-4 py-3 text-base shadow-sm ring-1 ring-stone-200 placeholder:text-stone-400 focus:ring-2 focus:ring-stone-900 focus:outline-none";
 const primary =
   "w-full rounded-full bg-stone-900 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-stone-700 disabled:cursor-wait disabled:opacity-60";
+const demoButton = "flex items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition hover:-translate-y-0.5 hover:shadow-md disabled:opacity-60";
 
 type DemoAccount = { email: string; name: string };
 type Props = { next: string; demoAccounts: DemoAccount[] };
@@ -57,12 +58,13 @@ export function SignInForm({ next, demoAccounts }: Props) {
     });
   }
 
-  function demo(account: DemoAccount) {
+  /** null: someone new, who hasn't set up their profile yet. */
+  function demo(account: DemoAccount | null) {
     setError(null);
     startTransition(async () => {
-      const { ok } = await signInAsDemo(account.email);
+      const { ok } = await signInAsDemo(account?.email ?? null);
       if (!ok) return setError("Couldn't sign in as that account.");
-      await finish(account.name);
+      await finish(account?.name ?? "");
     });
   }
 
@@ -78,7 +80,7 @@ export function SignInForm({ next, demoAccounts }: Props) {
                 type="button"
                 disabled={pending}
                 onClick={() => demo(account)}
-                className="flex items-center gap-3 rounded-2xl bg-white px-3 py-2.5 text-left shadow-sm ring-1 ring-amber-200 transition hover:-translate-y-0.5 hover:shadow-md disabled:opacity-60"
+                className={`${demoButton} bg-white shadow-sm ring-1 ring-amber-200`}
               >
                 <Avatar name={account.name} image={null} />
                 <span>
@@ -87,6 +89,15 @@ export function SignInForm({ next, demoAccounts }: Props) {
                 </span>
               </button>
             ))}
+            <button type="button" disabled={pending} onClick={() => demo(null)} className={`${demoButton} border border-dashed border-amber-300 bg-white/60`}>
+              <span aria-hidden className="inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-dashed border-stone-300 text-stone-400">
+                +
+              </span>
+              <span>
+                <span className="block text-sm font-medium">Someone new</span>
+                <span className="block text-xs text-stone-500">Goes through sign-up</span>
+              </span>
+            </button>
           </div>
         </section>
       )}

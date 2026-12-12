@@ -16,9 +16,14 @@ export async function devPinFor(email: string): Promise<string | null> {
   return takeDevPin(email) ?? null;
 }
 
-/** Local mode: sign in as a demo account with one click. */
-export async function signInAsDemo(email: string): Promise<{ ok: boolean }> {
+/**
+ * Local mode: sign in as a demo account with one click. With no email, signs
+ * up a brand-new person (a fresh address each time), who then goes through
+ * choosing a name and photo.
+ */
+export async function signInAsDemo(email: string | null): Promise<{ ok: boolean }> {
   if (!isLocalMode()) return { ok: false };
+  email ??= `new-${Date.now().toString(36)}@example.com`;
   const auth = await getAuth();
   await auth.api.sendVerificationOTP({ body: { email, type: "sign-in" } });
   const otp = takeDevPin(email);

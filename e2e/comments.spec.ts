@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { recordTransitions } from "./transitions";
 
 /** Each test gets fresh cookies; demo accounts exist because e2e runs without DATABASE_URL. */
 async function signInAs(page: Page, name: string, next = "/") {
@@ -18,9 +19,46 @@ test("a topic page previews its discussion and links to it", async ({ page }) =>
   await expect(preview.getByTestId("preview-comment")).toHaveCount(3);
   await preview.getByRole("link", { name: /See all \d+ comments/ }).click();
   await expect(page).toHaveURL(/\/p\/loneliness\/comments$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Reduce loneliness and strengthen communities");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Discussion");
   await expect(page.getByText("[deleted]")).toBeVisible();
   await expect(page.getByText("edited", { exact: true })).toBeVisible();
+  // The topic sits above the discussion as a link back to it.
+  await page.getByTestId("discussion-topic").filter({ hasText: "Reduce loneliness and strengthen communities" }).click();
+  await expect(page).toHaveURL(/\/p\/loneliness$/);
+});
+
+test("clicking the preview's comment box opens the discussion with the keyboard in its box", async ({ page }) => {
+  await signInAs(page, "Priya Raman", "/p/loneliness");
+  await page.waitForLoadState("networkidle");
+  const seen = await recordTransitions(page);
+  await page.getByTestId("preview-compose").click();
+  await expect(page).toHaveURL(/\/p\/loneliness\/comments\?compose=1$/);
+  // The preview's box grows into the full box, and previewed comments glide to their places
+  // (those that land below the fold just appear, as React only morphs what's on screen).
+  await expect.poll(seen).toContain("::view-transition-group(composer-problem-loneliness-box)");
+  expect((await seen()).filter((name) => /^::view-transition-group\(comment-.*-body\)$/.test(name)).length).toBeGreaterThan(0);
+  await expect(page.getByRole("textbox", { name: "Write a comment…" })).toBeFocused();
+  await page.keyboard.type("Typed straight away.");
+  await expect(page.getByRole("textbox", { name: "Write a comment…" })).toHaveValue("Typed straight away.");
+});
+
+test("signed out, the preview's comment box goes straight to sign-in", async ({ page }) => {
+  await page.goto("/p/loneliness", { waitUntil: "networkidle" });
+  await page.getByTestId("preview-compose").click();
+  await expect(page).toHaveURL(/\/sign-in\?next=%2Fp%2Floneliness%2Fcomments%3Fcompose%3D1/);
+});
+
+test("signed out, a discussion opened to write in waits for you to click its box", async ({ page }) => {
+  await page.goto("/p/loneliness/comments?compose=1", { waitUntil: "networkidle" });
+  await expect(page.getByRole("textbox", { name: "Write a comment…" })).not.toBeFocused();
+  await expect(page).toHaveURL(/\/p\/loneliness\/comments\?compose=1$/);
+});
+
+test("the 'someone new' demo login goes through choosing a name", async ({ page }) => {
+  await page.goto("/sign-in?next=%2Fp%2Floneliness");
+  await page.getByTestId("demo-accounts").getByRole("button", { name: /Someone new/ }).click();
+  await expect(page).toHaveURL(/\/welcome\?next=%2Fp%2Floneliness/);
+  await expect(page.getByRole("heading", { name: "Welcome" })).toBeVisible();
 });
 
 test("signed out, writing a comment asks you to sign in and brings you back", async ({ page }) => {

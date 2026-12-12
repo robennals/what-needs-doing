@@ -17,7 +17,7 @@ With no `DATABASE_URL`, each server process loads the seed graph
 (`seed/graph.ts`) into its own in-memory Postgres (PGlite), so nothing else
 needs setting up. This is **local mode**, and it also gives you:
 
-- **One-click test accounts** on the sign-in page (`seed/demo/accounts.ts`).
+- **One-click test accounts** on the sign-in page (`seed/demo/accounts.ts`), plus "Someone new", a fresh account each click that goes through choosing a name and photo.
 - **Demo comment threads** on a few pages (`seed/demo/comments.ts`).
 - **The sign-in PIN on screen** instead of in an email.
 - **Emails printed to the server log** instead of sent.

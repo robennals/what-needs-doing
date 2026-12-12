@@ -6,6 +6,8 @@ import { deleteComment, editComment, postComment } from "@/src/comments/actions"
 import { discussionHref, type TargetRef } from "@/src/comments/target";
 import { groupHidden, MAX_DEPTH, type CommentView } from "@/src/comments/tree";
 import { Avatar } from "@/src/ui/Avatar";
+import { MorphPart } from "@/src/ui/morph";
+import { commentKey } from "@/src/ui/morphKeys";
 import { CommentBody } from "./CommentBody";
 import { repliesLabel } from "./counts";
 import { Composer } from "./Composer";
@@ -45,20 +47,24 @@ export function CommentNode({ node, depth, target, actions }: Props) {
         {node.deleted ? (
           <span className="size-8 shrink-0 rounded-full bg-stone-200" aria-hidden />
         ) : (
-          <Avatar name={node.author?.name ?? ""} image={node.author?.image ?? null} />
+          <MorphPart morphKey={commentKey(node.id, "avatar")}>
+            <Avatar name={node.author?.name ?? ""} image={node.author?.image ?? null} />
+          </MorphPart>
         )}
         <div className="min-w-0 flex-1">
-          <p className="flex flex-wrap items-baseline gap-x-2 text-sm leading-8">
-            {node.deleted ? (
-              <span className="text-stone-400 italic">[deleted]</span>
-            ) : (
-              <span className="font-semibold text-stone-900">{node.author?.name}</span>
-            )}
-            <a href={`#c-${node.id}`} className="text-stone-400 hover:text-stone-600">
-              <RelativeTime iso={node.createdAt} />
-            </a>
-            {node.editedAt && !node.deleted && <span className="text-xs text-stone-400">edited</span>}
-          </p>
+          <MorphPart morphKey={commentKey(node.id, "meta")}>
+            <p className="flex flex-wrap items-baseline gap-x-2 text-sm leading-8">
+              {node.deleted ? (
+                <span className="text-stone-400 italic">[deleted]</span>
+              ) : (
+                <span className="font-semibold text-stone-900">{node.author?.name}</span>
+              )}
+              <a href={`#c-${node.id}`} className="text-stone-400 hover:text-stone-600">
+                <RelativeTime iso={node.createdAt} />
+              </a>
+              {node.editedAt && !node.deleted && <span className="text-xs text-stone-400">edited</span>}
+            </p>
+          </MorphPart>
 
           {node.hiddenReason && (
             <p className="mb-1.5 rounded-xl bg-amber-50 px-3 py-1.5 text-xs text-amber-900 ring-1 ring-amber-200">
@@ -83,7 +89,11 @@ export function CommentNode({ node, depth, target, actions }: Props) {
               />
             </div>
           ) : (
-            !node.deleted && <CommentBody text={node.body} className="text-[15px] leading-relaxed text-stone-800" />
+            !node.deleted && (
+              <MorphPart morphKey={commentKey(node.id, "body")}>
+                <CommentBody text={node.body} className="text-[15px] leading-relaxed text-stone-800" />
+              </MorphPart>
+            )
           )}
 
           {!node.deleted && mode !== "edit" && (
