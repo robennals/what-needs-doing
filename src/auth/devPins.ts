@@ -3,7 +3,9 @@
  * show them instead of emailing them. Lives in server memory, like the local
  * database itself.
  */
-const pins = new Map<string, string>();
+const processWide = globalThis as typeof globalThis & { __whatNeedsDoingDevPins?: Map<string, string> };
+// On globalThis so the sign-in route and server actions (bundled separately) share it.
+const pins = (processWide.__whatNeedsDoingDevPins ??= new Map<string, string>());
 
 export function rememberDevPin(email: string, pin: string): void {
   pins.set(email.toLowerCase(), pin);

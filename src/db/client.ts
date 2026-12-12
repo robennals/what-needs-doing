@@ -17,7 +17,12 @@ async function openPglite(): Promise<Db> {
   return db;
 }
 
-let shared: Promise<Db> | undefined;
+/**
+ * One database per server process. Kept on globalThis because Next bundles
+ * route handlers, server actions and pages separately, each with its own copy
+ * of module variables — and they must all see the same in-memory database.
+ */
+const processWide = globalThis as typeof globalThis & { __whatNeedsDoingDb?: Promise<Db> };
 
 /** In-memory database loaded with the seed graph, plus demo accounts and comments, for running without Neon. */
 async function openSeededMemoryDb(): Promise<Db> {
@@ -40,11 +45,11 @@ async function openSeededMemoryDb(): Promise<Db> {
  */
 export function getDb(): Promise<Db> {
   const url = process.env.DATABASE_URL;
-  shared ??=
+  processWide.__whatNeedsDoingDb ??=
     chooseDatabase({ DATABASE_URL: url, VERCEL_ENV: process.env.VERCEL_ENV }) === "neon" && url
       ? Promise.resolve(drizzleNeon(neon(url), { schema }))
       : openSeededMemoryDb();
-  return shared;
+  return processWide.__whatNeedsDoingDb;
 }
 
 /**
