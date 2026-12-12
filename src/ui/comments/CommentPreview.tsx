@@ -2,14 +2,13 @@
 
 import Link from "next/link";
 import { discussionHref, type TargetRef } from "@/src/comments/target";
-import { useViewer } from "@/src/ui/auth/ViewerProvider";
+import { useViewer } from "@/src/ui/auth/viewer";
 import { Avatar } from "@/src/ui/Avatar";
+import { plural, repliesLabel } from "./counts";
 import { ReplyIcon } from "./icons";
 import { RelativeTime } from "./RelativeTime";
 import { useDiscussionSummary } from "./useDiscussionSummary";
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
-export const repliesLabel = (n: number) => (n === 1 ? "1 reply" : `${n} replies`);
 
 /** The topic page's short look at its discussion; every part of it opens the full discussion. */
 export function CommentPreview({ target }: { target: TargetRef }) {

@@ -8,6 +8,11 @@ export function isLocalMode(): boolean {
   return !process.env.DATABASE_URL;
 }
 
+/** Signs sessions and unsubscribe links. Local mode has a fixed one: its data dies with the in-memory database anyway. */
+export function authSecret(): string {
+  return isLocalMode() ? (process.env.BETTER_AUTH_SECRET ?? "local-mode-secret-not-for-real-data") : requireEnv("BETTER_AUTH_SECRET");
+}
+
 /** An environment variable that must be set outside local mode. */
 export function requireEnv(name: string): string {
   const value = process.env[name];

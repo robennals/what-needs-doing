@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import type { Preview } from "@/src/comments/queries";
 import type { TargetRef } from "@/src/comments/target";
-import { useViewer } from "@/src/ui/auth/ViewerProvider";
+import { useViewer } from "@/src/ui/auth/viewer";
 
 export type DiscussionSummary = { preview: Preview; following: boolean };
 
@@ -37,6 +37,7 @@ export function useDiscussionSummary(target: TargetRef): DiscussionSummary | nul
     return () => {
       live = false;
     };
-  }, [target.kind, target.slug, viewerId, loaded]); // eslint-disable-line react-hooks/exhaustive-deps -- target is compared by value
+    // Keyed on the target's parts, since callers pass a fresh object each render.
+  }, [target.kind, target.slug, viewerId, loaded]);
   return summary;
 }

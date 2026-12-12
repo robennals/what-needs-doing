@@ -5,15 +5,15 @@ import { useRef, useState, useTransition } from "react";
 import { devPinFor, signInAsDemo } from "@/src/auth/actions";
 import { authClient } from "@/src/auth/client";
 import { Avatar } from "@/src/ui/Avatar";
-import { useViewer, welcomeHref } from "./ViewerProvider";
-
-type DemoAccount = { email: string; name: string };
-type Props = { next: string; demoAccounts: DemoAccount[] };
+import { useViewer, welcomeHref } from "./viewer";
 
 const field =
   "w-full rounded-xl border-0 bg-white px-4 py-3 text-base shadow-sm ring-1 ring-stone-200 placeholder:text-stone-400 focus:ring-2 focus:ring-stone-900 focus:outline-none";
 const primary =
   "w-full rounded-full bg-stone-900 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-stone-700 disabled:cursor-wait disabled:opacity-60";
+
+type DemoAccount = { email: string; name: string };
+type Props = { next: string; demoAccounts: DemoAccount[] };
 
 /**
  * Email → PIN → signed in. In local mode it also lists the demo accounts

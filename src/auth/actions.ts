@@ -27,10 +27,6 @@ export async function signInAsDemo(email: string): Promise<{ ok: boolean }> {
   return { ok: true };
 }
 
-export async function signOut(): Promise<void> {
-  await (await getAuth()).api.signOut({ headers: await headers() });
-}
-
 export async function saveProfile(formData: FormData): Promise<ProfileResult> {
   const me = await getCurrentUser();
   if (!me) return { ok: false, error: "Sign in first." };

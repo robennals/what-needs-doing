@@ -178,7 +178,8 @@ test("a why-it-matters card morphs into the header even though a pill shows the 
 });
 
 test("searching from the header finds a problem and opens it with the keyboard", async ({ page }) => {
-  await page.goto("/");
+  // The "/" shortcut works once the page's scripts have loaded.
+  await page.goto("/", { waitUntil: "networkidle" });
   await page.keyboard.press("/");
   const box = page.getByRole("combobox", { name: "Search problems and organizations" });
   await expect(box).toBeFocused();

@@ -7,7 +7,7 @@ import { discussionHref, type TargetRef } from "@/src/comments/target";
 import { groupHidden, MAX_DEPTH, type CommentView } from "@/src/comments/tree";
 import { Avatar } from "@/src/ui/Avatar";
 import { CommentBody } from "./CommentBody";
-import { repliesLabel } from "./CommentPreview";
+import { repliesLabel } from "./counts";
 import { Composer } from "./Composer";
 import { RelativeTime } from "./RelativeTime";
 
@@ -17,9 +17,9 @@ export type TreeActions = {
   deleted: (id: string) => void;
 };
 
-type Props = { node: CommentView; depth: number; target: TargetRef; actions: TreeActions };
-
 const action = "rounded-full px-2 py-1 text-xs font-medium text-stone-500 transition hover:bg-stone-100 hover:text-stone-900";
+
+type Props = { node: CommentView; depth: number; target: TargetRef; actions: TreeActions };
 
 /** One comment, Substack-style: avatar and name, the text, a quiet row of actions, then its replies along a thread line. */
 export function CommentNode({ node, depth, target, actions }: Props) {

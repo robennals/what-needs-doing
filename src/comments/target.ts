@@ -24,9 +24,9 @@ export function discussionHref(target: Pick<TargetRef, "kind" | "slug">, comment
   return commentId ? `${base}/${commentId}` : base;
 }
 
-export function isTargetRef(value: unknown): value is TargetRef {
-  const v = value as TargetRef | null;
-  return !!v && (v.kind === "problem" || v.kind === "organization") && typeof v.slug === "string";
+/** A target named in a request, if it names one. */
+export function parseTargetRef(kind: string | null, slug: string | null): TargetRef | null {
+  return (kind === "problem" || kind === "organization") && slug ? { kind, slug } : null;
 }
 
 export async function resolveTarget(db: Db, ref: TargetRef): Promise<Target | null> {

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Avatar } from "@/src/ui/Avatar";
-import { signInHref, useViewer } from "./ViewerProvider";
+import { signInHref, useViewer } from "./viewer";
 
 /** The header's sign-in link, or the signed-in person's avatar linking to their account settings. */
 export function AccountChip() {

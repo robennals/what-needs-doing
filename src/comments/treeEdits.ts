@@ -1,10 +1,10 @@
-import type { CommentView } from "./tree";
+import { countShown, type CommentView } from "./tree";
 
 /** Re-count replies everywhere after a change. */
 function recount(nodes: CommentView[]): CommentView[] {
   return nodes.map((node) => {
     const children = recount(node.children);
-    return { ...node, children, replyCount: children.reduce((n, c) => n + c.replyCount + (c.deleted || c.hidden ? 0 : 1), 0) };
+    return { ...node, children, replyCount: countShown(children) };
   });
 }
 
@@ -16,18 +16,18 @@ function mapTree(nodes: CommentView[], fn: (node: CommentView) => CommentView | 
 }
 
 /** Add a just-posted comment at the top of its level (newest first). */
-export function addComment(tree: CommentView[], comment: CommentView): CommentView[] {
+export function withAdded(tree: CommentView[], comment: CommentView): CommentView[] {
   if (!comment.parentId) return recount([comment, ...tree]);
   return recount(mapTree(tree, (n) => (n.id === comment.parentId ? { ...n, children: [comment, ...n.children] } : n)));
 }
 
 /** Swap in an edited comment, keeping its replies. */
-export function replaceComment(tree: CommentView[], comment: CommentView): CommentView[] {
+export function withReplaced(tree: CommentView[], comment: CommentView): CommentView[] {
   return recount(mapTree(tree, (n) => (n.id === comment.id ? { ...comment, children: n.children } : n)));
 }
 
 /** Remove a deleted comment, or leave "[deleted]" if it holds replies. */
-export function deleteComment(tree: CommentView[], id: string): CommentView[] {
+export function withDeleted(tree: CommentView[], id: string): CommentView[] {
   return recount(
     mapTree(tree, (n) => {
       if (n.id !== id) return n;

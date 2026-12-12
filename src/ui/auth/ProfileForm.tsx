@@ -3,8 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { saveProfile } from "@/src/auth/actions";
+import { MAX_NAME_LENGTH, MAX_PHOTO_BYTES, PHOTO_TYPES } from "@/src/auth/limits";
 import { Avatar } from "@/src/ui/Avatar";
-import { useViewer } from "./ViewerProvider";
+import { useViewer } from "./viewer";
 
 type Props = { name: string; image: string | null; submitLabel: string; next?: string };
 
@@ -23,7 +24,7 @@ export function ProfileForm({ name: initialName, image: initialImage, submitLabe
   function pickPhoto(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
-    if (file.size > 2 * 1024 * 1024) {
+    if (file.size > MAX_PHOTO_BYTES) {
       setError("Photos can be up to 2 MB.");
       event.target.value = "";
       return;
@@ -75,7 +76,7 @@ export function ProfileForm({ name: initialName, image: initialImage, submitLabe
             </button>
           )}
           <p className="text-xs text-stone-500">Optional. JPEG, PNG or WebP, up to 2 MB.</p>
-          <input ref={fileInput} type="file" name="photo" accept="image/jpeg,image/png,image/webp" onChange={pickPhoto} className="hidden" />
+          <input ref={fileInput} type="file" name="photo" accept={PHOTO_TYPES.join(",")} onChange={pickPhoto} className="hidden" />
         </div>
       </div>
       <div className="space-y-2">
@@ -86,7 +87,7 @@ export function ProfileForm({ name: initialName, image: initialImage, submitLabe
           id="name"
           name="name"
           required
-          maxLength={50}
+          maxLength={MAX_NAME_LENGTH}
           autoFocus={!initialName}
           value={name}
           onChange={(e) => setName(e.target.value)}

@@ -38,6 +38,16 @@ export type CommentView = {
 
 const newestFirst = (a: CommentView, b: CommentView) => b.createdAt.localeCompare(a.createdAt);
 
+/** Whether a viewer sees this comment normally (not deleted, not folded away). */
+export function isShown(node: Pick<CommentView, "deleted" | "hidden">): boolean {
+  return !node.deleted && !node.hidden;
+}
+
+/** Comments a viewer sees normally among these and everything under them. */
+export function countShown(nodes: CommentView[]): number {
+  return nodes.reduce((n, c) => n + c.replyCount + (isShown(c) ? 1 : 0), 0);
+}
+
 /**
  * Nest comments into threads, newest first at every level. Refused comments
  * are dropped; a deleted comment stays as "[deleted]" only while it still has
@@ -81,7 +91,7 @@ function prune(level: CommentView[]): CommentView[] {
   for (const node of level) {
     node.children = prune(node.children);
     if (node.deleted && node.children.length === 0) continue;
-    node.replyCount = node.children.reduce((n, c) => n + c.replyCount + (c.deleted || c.hidden ? 0 : 1), 0);
+    node.replyCount = countShown(node.children);
     kept.push(node);
   }
   return kept.sort(newestFirst);
@@ -99,11 +109,6 @@ export function groupHidden(nodes: CommentView[]): TreeItem[] {
     else items.push({ type: "hidden", nodes: [node] });
   }
   return items;
-}
-
-/** Comments this viewer sees normally, across all threads. */
-export function countShown(tree: CommentView[]): number {
-  return tree.reduce((n, c) => n + c.replyCount + (c.deleted || c.hidden ? 0 : 1), 0);
 }
 
 /** A comment and the chain of comments above it, for a "continue thread" page. */

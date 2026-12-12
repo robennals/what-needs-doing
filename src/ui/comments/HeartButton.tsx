@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import type { TargetRef } from "@/src/comments/target";
 import { follow } from "@/src/follows/actions";
-import { currentPath, signInHref, useViewer } from "@/src/ui/auth/ViewerProvider";
+import { currentPath, signInHref, useViewer } from "@/src/ui/auth/viewer";
 import { HeartIcon } from "./icons";
 import { useDiscussionSummary } from "./useDiscussionSummary";
 

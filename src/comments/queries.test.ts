@@ -43,3 +43,12 @@ describe("comment queries", () => {
     expect(await resolveTarget(db, { kind: "organization", slug: "nope" })).toBeNull();
   });
 });
+
+describe("parseTargetRef", () => {
+  it("accepts only problems and organizations with a slug", async () => {
+    const { parseTargetRef } = await import("./target");
+    expect(parseTargetRef("problem", "p")).toEqual({ kind: "problem", slug: "p" });
+    expect(parseTargetRef("user", "p")).toBeNull();
+    expect(parseTargetRef("organization", null)).toBeNull();
+  });
+});

@@ -3,10 +3,10 @@ import type { CurrentUser } from "@/src/auth/session";
 import type { Db } from "@/src/db/client";
 import { comments, organizations, problems, user, type CommentModeration } from "@/src/db/schema";
 import { checkComment, ModerationUnavailableError, type Verdict } from "@/src/moderation/check";
+import { MAX_COMMENT_LENGTH } from "./limits";
 import { discussionHref, resolveTarget, targetColumns, type Target, type TargetRef } from "./target";
 import { threadRootFor, type CommentView } from "./tree";
 
-export const MAX_BODY = 5000;
 export const RATE_LIMIT = { count: 10, minutes: 10 };
 
 export type Needs = "sign-in" | "name";
@@ -24,7 +24,8 @@ function gate(person: CurrentUser | null): Failure | null {
 function cleanBody(body: string): string | Failure {
   const text = body.trim();
   if (!text) return { ok: false, error: "Write something first." };
-  if (text.length > MAX_BODY) return { ok: false, error: `Comments can be up to ${MAX_BODY.toLocaleString()} characters.` };
+  if (text.length > MAX_COMMENT_LENGTH)
+    return { ok: false, error: `Comments can be up to ${MAX_COMMENT_LENGTH.toLocaleString()} characters.` };
   return text;
 }
 
@@ -60,7 +61,7 @@ const sameTarget = (row: typeof comments.$inferSelect, target: Target) =>
 export async function postCommentFor(
   db: Db,
   person: CurrentUser | null,
-  input: { target: TargetRef; parentId?: string | null; body: string },
+  input: { target: TargetRef; parentId?: string; body: string },
 ): Promise<PostResult> {
   const blocked = gate(person);
   if (blocked || !person) return blocked!;

@@ -5,7 +5,7 @@ import { emailOTP } from "better-auth/plugins";
 import { getDb, type Db } from "@/src/db/client";
 import { account, rateLimit, session, user, verification } from "@/src/db/schema";
 import { sendEmail } from "@/src/email/send";
-import { isLocalMode, requireEnv } from "@/src/env";
+import { authSecret, isLocalMode } from "@/src/env";
 import { rememberDevPin } from "./devPins";
 
 /**
@@ -20,15 +20,10 @@ export function siteUrl(): string {
   return `http://localhost:${process.env.PORT ?? 3000}`;
 }
 
-/** Local mode signs with a fixed secret, since its sessions die with the in-memory database anyway. */
-function secret(): string {
-  return isLocalMode() ? (process.env.BETTER_AUTH_SECRET ?? "local-mode-secret-not-for-real-data") : requireEnv("BETTER_AUTH_SECRET");
-}
-
 export function createAuth(db: Db) {
   return betterAuth({
     baseURL: siteUrl(),
-    secret: secret(),
+    secret: authSecret(),
     trustedOrigins: [siteUrl(), ...(process.env.VERCEL_BRANCH_URL ? [`https://${process.env.VERCEL_BRANCH_URL}`] : [])],
     database: drizzleAdapter(db, { provider: "pg", schema: { user, session, account, verification, rateLimit } }),
     rateLimit: { storage: "database" },

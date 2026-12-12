@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
+import type { PhotoType } from "@/src/auth/limits";
 import { isLocalMode } from "@/src/env";
 import { MODERATION_POLICY, NAME_POLICY_NOTE, PHOTO_POLICY_NOTE } from "./policy";
 
@@ -11,7 +12,6 @@ const VerdictSchema = z.object({
   reason: z.string(),
 });
 export type Verdict = z.infer<typeof VerdictSchema>;
-export type PhotoType = "image/jpeg" | "image/png" | "image/webp";
 
 /** The abuse check couldn't run; the caller should ask the person to try again. */
 export class ModerationUnavailableError extends Error {

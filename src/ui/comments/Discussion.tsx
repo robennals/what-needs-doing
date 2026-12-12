@@ -4,17 +4,9 @@ import { useEffect, useState } from "react";
 import { postComment } from "@/src/comments/actions";
 import type { TargetRef } from "@/src/comments/target";
 import type { CommentView } from "@/src/comments/tree";
-import { addComment, deleteComment, replaceComment } from "@/src/comments/treeEdits";
+import { withAdded, withDeleted, withReplaced } from "@/src/comments/treeEdits";
 import { CommentList, type TreeActions } from "./CommentNode";
 import { Composer } from "./Composer";
-
-type Props = {
-  target: TargetRef;
-  initialTree: CommentView[];
-  /** Main discussion page (with a box for new top-level comments), or a deep thread's own page. */
-  isThread: boolean;
-  compose: boolean;
-};
 
 /** Scroll to the comment named in the address (#c-…) and flash it. */
 function useHighlightFromHash() {
@@ -31,13 +23,21 @@ function useHighlightFromHash() {
   }, []);
 }
 
+type Props = {
+  target: TargetRef;
+  initialTree: CommentView[];
+  /** Main discussion page (with a box for new top-level comments), or a deep thread's own page. */
+  isThread: boolean;
+  compose: boolean;
+};
+
 export function Discussion({ target, initialTree, isThread, compose }: Props) {
   const [tree, setTree] = useState(initialTree);
   useHighlightFromHash();
   const actions: TreeActions = {
-    added: (comment) => setTree((t) => addComment(t, comment)),
-    replaced: (comment) => setTree((t) => replaceComment(t, comment)),
-    deleted: (id) => setTree((t) => deleteComment(t, id)),
+    added: (comment) => setTree((t) => withAdded(t, comment)),
+    replaced: (comment) => setTree((t) => withReplaced(t, comment)),
+    deleted: (id) => setTree((t) => withDeleted(t, id)),
   };
 
   return (

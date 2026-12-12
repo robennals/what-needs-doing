@@ -9,7 +9,7 @@ import { replyEmail } from "@/src/email/templates";
 import { deleteCommentFor, editCommentFor, postCommentFor, replyNoticeFor, type PostResult } from "./service";
 import type { TargetRef } from "./target";
 
-export async function postComment(input: { target: TargetRef; parentId?: string | null; body: string }): Promise<PostResult> {
+export async function postComment(input: { target: TargetRef; parentId?: string; body: string }): Promise<PostResult> {
   const db = await getDb();
   const result = await postCommentFor(db, await getCurrentUser(), input);
   if (result.ok && input.parentId) {

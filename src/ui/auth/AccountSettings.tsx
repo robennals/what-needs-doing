@@ -2,8 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { saveEmailPrefs, signOut } from "@/src/auth/actions";
-import { useViewer } from "./ViewerProvider";
+import { saveEmailPrefs } from "@/src/auth/actions";
+import { authClient } from "@/src/auth/client";
+import { useViewer } from "./viewer";
 
 type Prefs = { replyEmails: boolean; digestEmails: boolean };
 
@@ -59,7 +60,7 @@ export function SignOutButton() {
       disabled={pending}
       onClick={() =>
         startTransition(async () => {
-          await signOut();
+          await authClient.signOut();
           await refresh();
           router.replace("/");
         })

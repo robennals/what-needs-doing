@@ -2,9 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { MAX_COMMENT_LENGTH } from "@/src/comments/limits";
 import type { PostResult } from "@/src/comments/service";
 import type { CommentView } from "@/src/comments/tree";
-import { currentPath, signInHref, useViewer, welcomeHref } from "@/src/ui/auth/ViewerProvider";
+import { currentPath, signInHref, useViewer, welcomeHref } from "@/src/ui/auth/viewer";
 import { Avatar } from "@/src/ui/Avatar";
 
 type Props = {
@@ -45,7 +46,8 @@ export function Composer({ placeholder, submitLabel, pendingLabel = "Posting…"
       box.current?.focus();
       box.current?.setSelectionRange(text.length, text.length);
     }
-  }, [autoFocus, loaded, viewer]); // eslint-disable-line react-hooks/exhaustive-deps -- focus once, when we know who is writing
+    // Focus once we know who is writing; not again as they type.
+  }, [autoFocus, loaded, viewer?.id]);
 
   function requireAccount(): boolean {
     if (!loaded) return false;
@@ -91,7 +93,7 @@ export function Composer({ placeholder, submitLabel, pendingLabel = "Posting…"
             ref={box}
             value={text}
             rows={open ? 3 : 1}
-            maxLength={5000}
+            maxLength={MAX_COMMENT_LENGTH}
             placeholder={placeholder}
             aria-label={placeholder}
             onFocus={() => {
@@ -107,7 +109,9 @@ export function Composer({ placeholder, submitLabel, pendingLabel = "Posting…"
           />
           {open && (
             <div className="flex items-center justify-end gap-2 px-3 pb-3">
-              {text.length > 4500 && <span className="mr-auto pl-1 text-xs text-stone-400">{5000 - text.length} left</span>}
+              {text.length > MAX_COMMENT_LENGTH - 500 && (
+                <span className="mr-auto pl-1 text-xs text-stone-400">{MAX_COMMENT_LENGTH - text.length} left</span>
+              )}
               {onCancel && (
                 <button type="button" onClick={onCancel} className="rounded-full px-3 py-1.5 text-sm font-medium text-stone-500 hover:text-stone-900">
                   Cancel
