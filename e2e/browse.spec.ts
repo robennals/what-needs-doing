@@ -128,7 +128,9 @@ test("under-served sub-problems are marked, explained and listed together", asyn
   await page.goto("/");
   // The home page has no under-served banner: what's under-served in a topic you don't care about isn't news.
   await expect(page.getByTestId("under-served-teaser")).toHaveCount(0);
-  await page.getByRole("link", { name: "Under-served", exact: true }).click();
+  // The header doesn't link to the under-served page, but the page still exists.
+  await expect(page.getByRole("link", { name: "Under-served", exact: true })).toHaveCount(0);
+  await page.goto("/under-served");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Under-served problems");
   const entries = page.getByTestId("under-served-entry");
   await expect(entries.first()).toContainText("Make advanced AI safe");
