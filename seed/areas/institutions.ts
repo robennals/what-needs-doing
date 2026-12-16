@@ -1,5 +1,5 @@
 import type { SeedGraph } from "@/src/graph/validate";
-import { effort, goal, link, org, problem, score, src, works } from "../helpers";
+import { effort, link, org, problem, score, src, works } from "../helpers";
 import { S } from "../sources";
 
 const L = {
@@ -36,7 +36,7 @@ const L = {
 
 export const area: SeedGraph = {
   problems: [
-    goal("strengthen-institutions-and-governance", "Strengthen Institutions & Governance",
+    problem("strengthen-institutions-and-governance", "Strengthen institutions and governance",
       "Make governments and institutions honest, capable and accountable.",
       "Institutions decide how societies tackle every other problem. When they are corrupt, captured or incapable, progress everywhere stalls."),
 

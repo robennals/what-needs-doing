@@ -1,5 +1,5 @@
 import type { SeedGraph } from "@/src/graph/validate";
-import { effort, link, org, problem, score, src, works } from "../helpers";
+import { effort, goal, link, org, problem, score, src, works } from "../helpers";
 import { S } from "../sources";
 
 const L = {
@@ -22,9 +22,18 @@ const L = {
   predictionMarkets: src("Wikipedia: Prediction market", "https://en.wikipedia.org/wiki/Prediction_market"),
 };
 
-/** Meta problems: ones that help solve many others. Their links from goals live in each goal's area. */
+/**
+ * Meta problems: ones people care about mostly because they help solve many others. They sit under a goal of
+ * their own (which also holds Advance knowledge and Strengthen institutions, from their own area files), and
+ * other goals link to the ones they depend on from their own area files.
+ */
 export const area: SeedGraph = {
   problems: [
+    goal("improve-how-we-solve-problems", "Improve How We Solve Problems",
+      "Knowledge, institutions, cooperation and good decisions: the tools behind progress on every other goal.",
+      "Few people care about better science, stronger institutions or wiser group decisions purely for their own sake. They matter because almost every other problem gets easier to solve when humanity understands more, governs itself better, decides well and works together.",
+      { isMeta: true }),
+
     problem("better-human-cooperation", "Better human cooperation",
       "Help people, groups and nations work together on shared problems.",
       "Many of the world's biggest problems — climate change, arms races, pandemics — are coordination failures: everyone would be better off cooperating, but no one can act alone. By the UN's own tracking, only a small fraction of the Sustainable Development Goal targets are on track.",
@@ -72,6 +81,11 @@ export const area: SeedGraph = {
   ],
 
   links: [
+    link("improve-how-we-solve-problems", "advance-knowledge", score(5, "Almost every other kind of progress depends on new knowledge.", S.nsf)),
+    link("improve-how-we-solve-problems", "strengthen-institutions-and-governance", score(5, "Institutions decide how societies tackle every other problem.", S.wgi)),
+    link("improve-how-we-solve-problems", "better-collective-decision-making", score(4, "Institutional decisions steer many of the highest-stakes choices humanity makes.", S.eightyKDecisions)),
+    link("improve-how-we-solve-problems", "better-human-cooperation", score(4, "Many of the biggest problems are coordination failures no one can fix alone.", S.sdgReport)),
+
     link("better-human-cooperation", "strengthen-international-institutions", score(5, "Most global coordination problems run through international institutions.", L.unCommonAgenda, L.globalChallenges)),
     link("better-human-cooperation", "reduce-polarisation", score(3, "Groups that see each other as enemies cannot cooperate, even on shared problems.", L.polarisation, L.moreInCommon)),
     link("better-human-cooperation", "citizen-deliberation", score(2, "Deliberation helps divided publics find common ground, but so far only at small scale.", L.citizensAssemblies)),
