@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { recordTransitions } from "./transitions";
 
-test("home shows the eight goals", async ({ page }) => {
+test("home shows the six goals", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByTestId("goal-card")).toHaveCount(8);
+  await expect(page.getByTestId("goal-card")).toHaveCount(6);
 });
 
 test("a goal page lists its sub-problems in priority order", async ({ page }) => {
@@ -27,7 +27,8 @@ test("a meta problem shows every goal it helps solve", async ({ page }) => {
   await page.goto("/p/reduce-existential-risk");
   await page.getByRole("link", { name: /Better human cooperation/ }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Better human cooperation");
-  await expect(page.getByTestId("parent-pill")).toHaveCount(4);
+  // Four goals that depend on it, plus Improve How We Solve Problems, the goal that collects the meta problems.
+  await expect(page.getByTestId("parent-pill")).toHaveCount(5);
   await expect(page.getByText("Helps many problems")).toBeVisible();
 });
 

@@ -50,7 +50,7 @@ export const area: SeedGraph = {
   problems: [
     goal("improve-human-flourishing", "Improve Human Flourishing",
       "Help people live long, healthy, connected and meaningful lives.",
-      "Beyond the absence of suffering: good health into old age, close relationships, meaningful work and the material means to pursue a good life."),
+      "Beyond the absence of suffering: good health into old age, close relationships, meaningful work, and the material means and fair chance to pursue a good life."),
 
     problem("loneliness", "Reduce loneliness and strengthen communities",
       "Help people build close relationships and belong to communities.",
@@ -212,6 +212,7 @@ export const area: SeedGraph = {
     link("improve-human-flourishing", "healthy-lifespan", score(4, "More healthy years directly extend the time people can flourish.", S.whoHale)),
     link("improve-human-flourishing", "mental-illness", score(4, "Mental health is central to quality of life.", S.whoMental)),
     link("improve-human-flourishing", "meaningful-work", score(3, "Work occupies much of adult life.", S.gallup)),
+    link("improve-human-flourishing", "expand-opportunity", score(4, "A good life depends on having real options: an education, a way to earn, and doors not closed by who you are.", S.learningPoverty, S.wbl)),
     link("improve-human-flourishing", "broad-economic-growth", score(4, "Rising incomes expand what people can do with their lives.", S.owidGrowth)),
     link("improve-human-flourishing", "basic-healthcare", score(4, "4.6 billion people lack essential health services, and 2.1 billion face hardship paying for care.", L.whoUhc2025)),
 

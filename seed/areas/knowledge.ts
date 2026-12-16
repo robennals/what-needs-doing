@@ -1,5 +1,5 @@
 import type { SeedGraph } from "@/src/graph/validate";
-import { effort, goal, link, org, problem, score, src, works } from "../helpers";
+import { effort, link, org, problem, score, src, works } from "../helpers";
 import { S } from "../sources";
 
 /** Sources only this area cites. */
@@ -29,7 +29,7 @@ const L = {
 
 export const area: SeedGraph = {
   problems: [
-    goal("advance-knowledge", "Advance Knowledge",
+    problem("advance-knowledge", "Advance knowledge",
       "Understand the world better, faster, and share what we learn.",
       "Almost every other kind of progress depends on new knowledge. How well science works, and who can access it, shapes everything downstream."),
 

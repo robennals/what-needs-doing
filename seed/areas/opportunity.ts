@@ -1,5 +1,5 @@
 import type { SeedGraph } from "@/src/graph/validate";
-import { effort, goal, link, org, problem, score, src, works } from "../helpers";
+import { effort, link, org, problem, score, src, works } from "../helpers";
 import { S } from "../sources";
 
 /** Sources only this area cites. */
@@ -25,7 +25,7 @@ const L = {
 
 export const area: SeedGraph = {
   problems: [
-    goal("expand-opportunity", "Expand Opportunity",
+    problem("expand-opportunity", "Expand opportunity",
       "Give everyone a fair chance to build a good life.",
       "Where you are born, your sex, or your background still largely determine your options. Widening opportunity unlocks human potential that is currently wasted."),
 

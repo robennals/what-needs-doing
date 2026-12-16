@@ -80,17 +80,15 @@ describe("validateGraph", () => {
 });
 
 describe("the seed content", () => {
-  it("has the eight goals from the design, each with 4–7 sub-problems", () => {
+  it("has the six goals, each with 4–7 sub-problems", () => {
     const goals = seedGraph.problems.filter((p) => p.isGoal).map((p) => p.title).sort();
     expect(goals).toEqual([
-      "Advance Knowledge",
-      "Expand Opportunity",
+      "Improve How We Solve Problems",
       "Improve Human Flourishing",
       "Prevent Human Suffering",
       "Protect the Natural World",
       "Reduce Animal Suffering",
       "Reduce Existential Risk",
-      "Strengthen Institutions & Governance",
     ]);
     for (const goal of seedGraph.problems.filter((p) => p.isGoal)) {
       const n = seedGraph.links.filter((l) => l.parent === goal.slug).length;
@@ -100,7 +98,7 @@ describe("the seed content", () => {
   });
 
   it("has at least two meta problems, each linked to at least three goals", () => {
-    const metas = seedGraph.problems.filter((p) => p.isMeta);
+    const metas = seedGraph.problems.filter((p) => p.isMeta && !p.isGoal);
     expect(metas.length).toBeGreaterThanOrEqual(2);
     for (const m of metas) expect(seedGraph.links.filter((l) => l.child === m.slug).length, m.slug).toBeGreaterThanOrEqual(3);
   });
