@@ -19,6 +19,17 @@ import {
 export const itemStatus = pgEnum("item_status", ["official", "suggested", "rejected"]);
 export type ItemStatus = (typeof itemStatus.enumValues)[number];
 
+/**
+ * What kind of organization it is. Government covers government agencies and
+ * intergovernmental bodies (UN agencies, development banks), including those
+ * that mainly fund others. Otherwise, a funder's main way of working on a
+ * problem is paying others to (foundations, pooled funds), whatever its legal
+ * form; a company is for-profit; and everything else (charities, universities,
+ * research institutes) is a nonprofit.
+ */
+export const organizationKind = pgEnum("organization_kind", ["nonprofit", "for_profit", "funder", "government"]);
+export type OrganizationKind = (typeof organizationKind.enumValues)[number];
+
 export type Source = { title: string; url: string };
 /** What each 1–5 level means for this problem's sub-problems, e.g. {5: "removes an extinction pathway"}. */
 export type PriorityKey = Partial<Record<number, string>>;
@@ -71,6 +82,7 @@ export const organizations = pgTable("organizations", {
   name: text("name").notNull(),
   url: text("url").notNull(),
   summary: text("summary").notNull(),
+  kind: organizationKind("kind").notNull(),
   status: itemStatus("status").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

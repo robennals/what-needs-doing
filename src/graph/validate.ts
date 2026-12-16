@@ -1,4 +1,4 @@
-import type { PriorityKey, Source } from "@/src/db/schema";
+import type { OrganizationKind, PriorityKey, Source } from "@/src/db/schema";
 
 export type SeedScore = { score: number; justification: string; sources: Source[] };
 
@@ -14,7 +14,7 @@ export type SeedProblem = {
 
 export type SeedLink = { parent: string; child: string; priority: SeedScore };
 
-export type SeedOrganization = { slug: string; name: string; url: string; summary: string };
+export type SeedOrganization = { slug: string; name: string; kind: OrganizationKind; url: string; summary: string };
 
 /** An organization doing substantial work on a problem, and what it does there. */
 export type SeedWork = { problem: string; organization: string; note: string };

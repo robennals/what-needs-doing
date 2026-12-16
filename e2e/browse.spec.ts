@@ -90,6 +90,7 @@ test("a broad problem shows the organizations working on each of its sub-problem
   const goodfire = group.getByTestId("organization").filter({ hasText: "Goodfire" });
   // Organization cards stay on the site: they open the organization's own page here.
   await expect(goodfire).toHaveAttribute("href", "/o/goodfire");
+  await expect(goodfire.getByTestId("organization-kind")).toHaveText("For-profit");
 });
 
 test("an organization page says what it works on and clearly marks its website as leaving the site", async ({ page }) => {
@@ -99,6 +100,7 @@ test("an organization page says what it works on and clearly marks its website a
   await page.getByTestId("organization").filter({ hasText: "Goodfire" }).click();
   await expect(page).toHaveURL(/\/o\/goodfire$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Goodfire");
+  await expect(page.getByTestId("organization-kind")).toHaveText("For-profit");
   await expect.poll(seen).toContain("::view-transition-group(org-goodfire-box)");
 
   const website = page.getByTestId("website");
@@ -108,6 +110,11 @@ test("an organization page says what it works on and clearly marks its website a
 
   await page.getByTestId("works-on-problem").filter({ hasText: "Make AI systems interpretable" }).click();
   await expect(page).toHaveURL(/\/p\/ai-interpretability$/);
+});
+
+test("a government body is tagged as government", async ({ page }) => {
+  await page.goto("/o/world-health-organization");
+  await expect(page.getByTestId("organization-kind")).toHaveText("Government");
 });
 
 test("a specific problem with no organization working on it says so", async ({ page }) => {
