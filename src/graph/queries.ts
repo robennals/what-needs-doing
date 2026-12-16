@@ -8,6 +8,7 @@ import {
   problemOrganizations,
   problems,
   type ItemStatus,
+  type OrganizationKind,
   type PriorityKey,
   type Source,
 } from "@/src/db/schema";
@@ -51,7 +52,7 @@ export type LinkedCard = ProblemCard & {
   underServed: UnderServed | null;
 };
 
-export type Organization = { slug: string; name: string; url: string; summary: string; status: ItemStatus };
+export type Organization = { slug: string; name: string; kind: OrganizationKind; url: string; summary: string; status: ItemStatus };
 
 /** An organization working on a problem, with what it does there. */
 export type OrganizationWork = Organization & { note: string };
@@ -228,6 +229,7 @@ async function organizationsFor(db: Db, problemIds: string[]): Promise<Map<strin
     const entry: OrganizationWork = {
       slug: organization.slug,
       name: organization.name,
+      kind: organization.kind,
       url: organization.url,
       summary: organization.summary,
       note: work.note,
@@ -312,7 +314,7 @@ export async function getOrganizationPage(db: Db, slug: string): Promise<Organiz
     return problem ? [{ ...toCard(problem, colorKeyOf(graph, problem.id)), note: w.note }] : [];
   });
   return {
-    organization: { slug: org.slug, name: org.name, url: org.url, summary: org.summary, status: org.status },
+    organization: { slug: org.slug, name: org.name, kind: org.kind, url: org.url, summary: org.summary, status: org.status },
     problems: problemCards.sort((a, b) => a.title.localeCompare(b.title)),
   };
 }

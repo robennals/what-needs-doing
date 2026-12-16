@@ -14,7 +14,7 @@ const tiny = (): SeedGraph => ({
     { slug: "c", title: "C", summary: "", description: "" },
   ],
   links: [{ parent: "g", child: "c", priority: score(4) }],
-  organizations: [{ slug: "o", name: "O", url: "https://o.example.org", summary: "" }],
+  organizations: [{ slug: "o", name: "O", kind: "funder", url: "https://o.example.org", summary: "" }],
   work: [{ problem: "c", organization: "o", note: "n" }],
   efforts: [{ problem: "c", usdPerYear: 1_000_000, year: 2025, justification: "j", sources: [] }],
 });
@@ -175,7 +175,7 @@ describe("seedDb", () => {
     await seedDb(db, tiny());
     const page = await getProblemPage(db, "c");
     expect(page?.organizations).toEqual([
-      { slug: "o", name: "O", url: "https://o.example.org", summary: "", note: "n", status: "official" },
+      { slug: "o", name: "O", kind: "funder", url: "https://o.example.org", summary: "", note: "n", status: "official" },
     ]);
     expect(page?.problem.effort).toEqual({ usdPerYear: 1_000_000, people: null, year: 2025, justification: "j", sources: [] });
   });

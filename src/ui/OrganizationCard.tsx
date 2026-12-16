@@ -1,3 +1,4 @@
+import type { OrganizationKind } from "@/src/db/schema";
 import type { OrganizationWork } from "@/src/graph/queries";
 import { MorphBox, MorphLink, MorphSource, MorphTitle } from "./morph";
 import { organizationKey } from "./morphKeys";
@@ -10,6 +11,16 @@ function initials(name: string): string {
     .map((w) => w[0].toUpperCase())
     .join("");
 }
+
+const kindLabels: Record<OrganizationKind, string> = {
+  nonprofit: "Non-profit",
+  for_profit: "For-profit",
+  funder: "Funder",
+  government: "Government",
+};
+
+/** "Non-profit", "For-profit", "Funder" or "Government". */
+export const kindLabel = (kind: OrganizationKind) => kindLabels[kind];
 
 type OrganizationBadgeProps = { name: string; className: string };
 
@@ -52,6 +63,9 @@ export function OrganizationCard({ org, sourceId, isDefault }: OrganizationCardP
           <span className="relative min-w-0">
             <span className={`block font-medium ${official ? "text-stone-900" : "text-stone-500"}`}>
               <MorphTitle morphKey={key}>{org.name}</MorphTitle>
+              <span data-testid="organization-kind" className="vt-arrive ml-2 inline-block rounded-full bg-white px-2 py-0.5 align-[0.1em] text-xs font-normal text-stone-500 ring-1 ring-stone-200">
+                {kindLabel(org.kind)}
+              </span>
             </span>
             <span className="vt-arrive block text-sm text-stone-600">{org.note}</span>
           </span>

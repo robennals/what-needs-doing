@@ -58,7 +58,7 @@ describe("comments and follows", () => {
     const [person] = await db.insert(user).values({ id: "u1", name: "Ann", email: "ann@example.com" }).returning();
     const [org] = await db
       .insert(organizations)
-      .values({ slug: "o", name: "O", url: "https://o.org", summary: "", status: "official" })
+      .values({ slug: "o", name: "O", kind: "nonprofit", url: "https://o.org", summary: "", status: "official" })
       .returning();
     return { db, problem, person, org };
   }

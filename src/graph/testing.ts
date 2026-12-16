@@ -63,7 +63,7 @@ export async function addEffort(db: Db, problemId: string, figures: { usdPerYear
 export async function addOrganization(db: Db, slug: string, problemId: string, status: ItemStatus = "official") {
   const [org] = await db
     .insert(organizations)
-    .values({ slug, name: slug, url: `https://${slug}.example.org`, summary: `${slug} summary`, status })
+    .values({ slug, name: slug, kind: "nonprofit", url: `https://${slug}.example.org`, summary: `${slug} summary`, status })
     .returning();
   await db.insert(problemOrganizations).values({ problemId, organizationId: org.id, note: `${slug} works here`, status: "official" });
   return org;

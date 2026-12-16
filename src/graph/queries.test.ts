@@ -194,7 +194,7 @@ describe("getOrganizationPage", () => {
     const org = await addOrganization(db, "acme", b.id);
     await db.insert(problemOrganizations).values({ problemId: a.id, organizationId: org.id, note: "alpha work", status: "official" });
     const page = await getOrganizationPage(db, "acme");
-    expect(page?.organization).toEqual({ slug: "acme", name: "acme", url: "https://acme.example.org", summary: "acme summary", status: "official" });
+    expect(page?.organization).toEqual({ slug: "acme", name: "acme", kind: "nonprofit", url: "https://acme.example.org", summary: "acme summary", status: "official" });
     expect(page?.problems.map((p) => [p.slug, p.note, p.colorKey])).toEqual([
       ["a", "alpha work", "goal"],
       ["b", "acme works here", "goal"],
