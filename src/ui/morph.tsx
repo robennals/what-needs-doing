@@ -87,16 +87,37 @@ export function MorphTitle({ morphKey, children }: { morphKey: string; children:
   );
 }
 
-type MorphBoxProps = { morphKey: string; className: string };
+type MorphBoxProps = { morphKey: string | undefined; className: string };
 
 /**
- * The background box of a card, pill or page header; grows into the next
- * page's header box. Its parent must be `relative`, with content above it.
+ * The background box of a card, pill, comment box or page header; grows
+ * into the next page's box with the same key (no key: a plain box). Its
+ * parent must be `relative`, with content above it.
  */
 export function MorphBox({ morphKey, className }: MorphBoxProps) {
-  return (
+  const box = <div aria-hidden className={`absolute inset-0 ${className}`} />;
+  return morphKey ? (
     <Named name={`${morphKey}-box`} share="box-morph">
-      <div aria-hidden className={`absolute inset-0 ${className}`} />
+      {box}
     </Named>
+  ) : (
+    box
+  );
+}
+
+type MorphPartProps = { morphKey: string | undefined; children: React.ReactElement };
+
+/**
+ * Any one element (an avatar, a line of text) that glides into the element
+ * with the same key on the next page, cross-fading its content on the way.
+ * No key: the element as it is.
+ */
+export function MorphPart({ morphKey, children }: MorphPartProps) {
+  return morphKey ? (
+    <Named name={morphKey} share="morph">
+      {children}
+    </Named>
+  ) : (
+    children
   );
 }

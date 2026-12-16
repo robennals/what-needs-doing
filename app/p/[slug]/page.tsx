@@ -9,6 +9,8 @@ import { problemKey } from "@/src/ui/morphKeys";
 import { OrganizationCard } from "@/src/ui/OrganizationCard";
 import { Stars } from "@/src/ui/Stars";
 import { SubProblemCard } from "@/src/ui/SubProblemCard";
+import { CommentPreview } from "@/src/ui/comments/CommentPreview";
+import { TopicHeartButton } from "@/src/ui/comments/HeartButton";
 
 export const revalidate = 60;
 export const dynamicParams = true;
@@ -72,6 +74,7 @@ export default async function ProblemPage({ params }: Props) {
             {problem.isMeta && (
               <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${META_THEME.solid}`}>Helps many problems</span>
             )}
+            <TopicHeartButton target={{ kind: "problem", slug: problem.slug }} title={problem.title} className="ml-auto" />
           </div>
           <h1 className={`mt-3 text-3xl font-bold tracking-tight sm:text-4xl ${theme.text}`}>
             <MorphTitle morphKey={problemKey(problem.slug)}>{problem.title}</MorphTitle>
@@ -214,6 +217,8 @@ export default async function ProblemPage({ params }: Props) {
             </ul>
           </section>
         )}
+
+        <CommentPreview target={{ kind: "problem", slug: problem.slug }} />
       </div>
     </article>
   );

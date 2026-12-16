@@ -6,6 +6,8 @@ import { themeFor } from "@/src/ui/colors";
 import { MorphBox, MorphLink, MorphSource, MorphTitle } from "@/src/ui/morph";
 import { organizationKey, problemKey } from "@/src/ui/morphKeys";
 import { OrganizationBadge } from "@/src/ui/OrganizationCard";
+import { CommentPreview } from "@/src/ui/comments/CommentPreview";
+import { TopicHeartButton } from "@/src/ui/comments/HeartButton";
 
 export const revalidate = 60;
 export const dynamicParams = true;
@@ -41,6 +43,7 @@ export default async function OrganizationPage({ params }: Props) {
                 <MorphTitle morphKey={key}>{organization.name}</MorphTitle>
               </h1>
             </div>
+            <TopicHeartButton target={{ kind: "organization", slug: organization.slug }} title={organization.name} className="vt-arrive ml-auto self-start" />
           </div>
           <div className="vt-arrive">
             <p className="mt-3 text-lg text-stone-700">{organization.summary}</p>
@@ -87,6 +90,8 @@ export default async function OrganizationPage({ params }: Props) {
           })}
         </ul>
       </section>
+
+      <CommentPreview target={{ kind: "organization", slug: organization.slug }} />
     </article>
   );
 }

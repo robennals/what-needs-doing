@@ -67,3 +67,24 @@ html:active-view-transition .vt-arrive {
     animation: none !important;
   }
 }
+
+/* A comment linked to from an email or a shared link glows briefly. */
+.comment-flash {
+  animation: comment-flash 2.4s ease-out;
+}
+@keyframes comment-flash {
+  0%,
+  30% {
+    background-color: rgb(254 243 199);
+    box-shadow: 0 0 0 8px rgb(254 243 199);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: 0 0 0 8px transparent;
+  }
+}
+@keyframes heart-pop {
+  40% {
+    transform: scale(1.35);
+  }
+}

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SearchBox } from "@/src/search/SearchBox";
+import { AccountChip } from "@/src/ui/auth/AccountChip";
 import { MorphProvider } from "@/src/ui/morph";
 import "./globals.css";
 
@@ -21,10 +22,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div className="order-last w-full sm:order-none sm:flex sm:w-auto sm:flex-1 sm:justify-end">
             <SearchBox />
           </div>
-          <nav className="ml-auto shrink-0 sm:ml-0">
+          <nav className="ml-auto flex shrink-0 items-center gap-4 sm:ml-0">
             <Link href="/under-served" className="text-sm font-medium text-stone-600 hover:text-stone-900">
               Under-served
             </Link>
+            <AccountChip />
           </nav>
         </header>
         <main className="mx-auto max-w-5xl px-5 pb-20">

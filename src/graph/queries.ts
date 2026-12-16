@@ -331,3 +331,10 @@ export async function getSearchIndex(db: Db): Promise<SearchEntry[]> {
   );
   return [...problemEntries, ...orgEntries];
 }
+
+/** Just enough about a problem to head another page about it (such as its discussion). */
+export async function getProblemHeader(db: Db, slug: string): Promise<{ id: string; slug: string; title: string; colorKey: ColorKey } | null> {
+  const graph = await loadGraph(db);
+  const row = [...graph.problems.values()].find((p) => p.slug === slug && p.status !== "rejected");
+  return row ? { id: row.id, slug: row.slug, title: row.title, colorKey: colorKeyOf(graph, row.id) } : null;
+}

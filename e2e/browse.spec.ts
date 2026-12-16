@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { recordTransitions } from "./transitions";
 
 test("home shows the eight goals", async ({ page }) => {
   await page.goto("/");
@@ -141,22 +142,6 @@ test("an unknown problem returns a 404 page", async ({ page }) => {
   await expect(page.getByText("We haven't mapped that problem")).toBeVisible();
 });
 
-/** Records the pseudo-elements of every animation that runs in the next second. */
-async function recordTransitions(page: Page): Promise<() => Promise<string[]>> {
-  await page.evaluate(() => {
-    const seen = new Set<string>();
-    const until = performance.now() + 1000;
-    const sample = () => {
-      for (const animation of document.getAnimations())
-        if (animation.effect instanceof KeyframeEffect && animation.effect.pseudoElement) seen.add(animation.effect.pseudoElement);
-      document.body.dataset.seenTransitions = [...seen].join(" ");
-      if (performance.now() < until) requestAnimationFrame(sample);
-    };
-    sample();
-  });
-  return async () => (await page.locator("body").getAttribute("data-seen-transitions"))?.split(" ") ?? [];
-}
-
 test("clicking a card morphs both its box and its title into the next page's header", async ({ page }) => {
   await page.goto("/");
   await page.waitForLoadState("networkidle"); // let next/link prefetch the goal pages
@@ -178,7 +163,8 @@ test("a why-it-matters card morphs into the header even though a pill shows the 
 });
 
 test("searching from the header finds a problem and opens it with the keyboard", async ({ page }) => {
-  await page.goto("/");
+  // The "/" shortcut works once the page's scripts have loaded.
+  await page.goto("/", { waitUntil: "networkidle" });
   await page.keyboard.press("/");
   const box = page.getByRole("combobox", { name: "Search problems and organizations" });
   await expect(box).toBeFocused();

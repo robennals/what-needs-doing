@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { createTestDb } from "@/src/db/client";
-import { effortEstimates, links, priorityScores, problems } from "@/src/db/schema";
+import { comments, effortEstimates, follows, links, organizations, priorityScores, problems, user } from "@/src/db/schema";
 
 async function addProblem(db: Awaited<ReturnType<typeof createTestDb>>, slug: string) {
   const [row] = await db
@@ -48,5 +48,39 @@ describe("schema", () => {
     await db.insert(effortEstimates).values({ ...effort, usdPerYear: 2_000_000_000_000 });
     const [row] = await db.select().from(effortEstimates);
     expect(row.usdPerYear).toBe(2_000_000_000_000);
+  });
+});
+
+describe("comments and follows", () => {
+  async function setup() {
+    const db = await createTestDb();
+    const problem = await addProblem(db, "p");
+    const [person] = await db.insert(user).values({ id: "u1", name: "Ann", email: "ann@example.com" }).returning();
+    const [org] = await db
+      .insert(organizations)
+      .values({ slug: "o", name: "O", url: "https://o.org", summary: "", status: "official" })
+      .returning();
+    return { db, problem, person, org };
+  }
+
+  it("requires exactly one target on a comment", async () => {
+    const { db, problem, person, org } = await setup();
+    await db.insert(comments).values({ problemId: problem.id, authorId: person.id, body: "hi", moderation: "visible" });
+    await expect(
+      db.insert(comments).values({ problemId: problem.id, organizationId: org.id, authorId: person.id, body: "x", moderation: "visible" }),
+    ).rejects.toThrow();
+    await expect(db.insert(comments).values({ authorId: person.id, body: "x", moderation: "visible" })).rejects.toThrow();
+  });
+
+  it("allows one follow per person and target", async () => {
+    const { db, problem, person } = await setup();
+    await db.insert(follows).values({ userId: person.id, problemId: problem.id });
+    await expect(db.insert(follows).values({ userId: person.id, problemId: problem.id })).rejects.toThrow();
+  });
+
+  it("defaults both email preferences on", async () => {
+    const { db } = await setup();
+    const [row] = await db.select().from(user);
+    expect([row.replyEmails, row.digestEmails, row.digestSentAt]).toEqual([true, true, null]);
   });
 });
