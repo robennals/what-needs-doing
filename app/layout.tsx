@@ -23,9 +23,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <SearchBox />
           </div>
           <nav className="ml-auto flex shrink-0 items-center gap-4 sm:ml-0">
-            <Link href="/under-served" className="text-sm font-medium text-stone-600 hover:text-stone-900">
-              Under-served
-            </Link>
             <AccountChip />
           </nav>
         </header>
