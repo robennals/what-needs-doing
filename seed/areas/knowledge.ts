@@ -1,5 +1,5 @@
 import type { SeedGraph } from "@/src/graph/validate";
-import { effort, forProfit, funder, government, link, nonprofit, problem, score, src, works } from "../helpers";
+import { analysis, effort, forProfit, funder, government, link, nonprofit, problem, score, src, works } from "../helpers";
 import { S } from "../sources";
 
 /** Sources only this area cites. */
@@ -287,5 +287,10 @@ export const area: SeedGraph = {
       "Our rough guess: dedicated replication programmes such as the Dutch Research Council's and the Institute for Replication each spend a few million dollars or less a year, plus one-off replication projects."),
     effort("open-preprints", { usdPerYear: 2e7, year: 2024 },
       "Our rough guess: arXiv's published budget shows about $7M of spending in 2024-25; bioRxiv, medRxiv and other preprint servers probably spend similar amounts between them."),
+  ],
+  analyses: [
+    analysis("scientific-tools-and-data", "Convergent Research", "Fundamental Development Gap Map",
+      "https://www.gap-map.org/",
+      "Over a hundred gaps across science, each broken down into the tools or data sets that would close it and who is building them."),
   ],
 };

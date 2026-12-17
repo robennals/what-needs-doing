@@ -163,6 +163,27 @@ test("under-served sub-problems are marked, explained and listed together", asyn
   await expect(page).toHaveURL(/\/p\/ai-safety$/);
 });
 
+test("a broken-down problem links to analysis elsewhere, alongside its own sub-problems", async ({ page }) => {
+  await page.goto("/p/ai-safety");
+  await expect(page.getByTestId("sub-problem").first()).toBeVisible();
+  const section = page.getByTestId("analysis-elsewhere");
+  await expect(section.getByRole("heading", { name: "Analysis elsewhere" })).toBeVisible();
+  const analysis = section.getByTestId("analysis").filter({ hasText: "Preventing an AI-related catastrophe" });
+  await expect(section.locator("li").filter({ hasText: "Preventing an AI-related catastrophe" })).toContainText("80,000 Hours");
+  await expect(analysis).toHaveAttribute("title", /neglected/);
+  await expect(section.getByText("Each opens the publisher's own website in a new tab.")).toBeVisible();
+  await expect(analysis).toHaveAttribute("href", "https://80000hours.org/problem-profiles/artificial-intelligence/");
+  await expect(analysis).toHaveAttribute("target", "_blank");
+});
+
+test("a problem we haven't broken down shows analysis elsewhere instead of an empty breakdown", async ({ page }) => {
+  await page.goto("/p/scientific-tools-and-data");
+  await expect(page.getByRole("heading", { name: "What would help" })).toHaveCount(0);
+  const section = page.getByTestId("analysis-elsewhere");
+  await expect(section.getByRole("heading", { name: "Analysis elsewhere" })).toBeVisible();
+  await expect(section.getByTestId("analysis")).toContainText("Fundamental Development Gap Map");
+});
+
 test("an unknown problem returns a 404 page", async ({ page }) => {
   const response = await page.goto("/p/does-not-exist");
   expect(response?.status()).toBe(404);

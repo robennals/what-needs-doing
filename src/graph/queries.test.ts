@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { createTestDb } from "@/src/db/client";
 import { problemOrganizations } from "@/src/db/schema";
 import { getAllOrganizationSlugs, getAllSlugs, getGoals, getOrganizationPage, getProblemPage, getSearchIndex, getUnderServed } from "@/src/graph/queries";
-import { addEffort, addLink, addOrganization, addPriority, addProblem } from "@/src/graph/testing";
+import { addAnalysis, addEffort, addLink, addOrganization, addPriority, addProblem } from "@/src/graph/testing";
 
 describe("getGoals", () => {
   it("returns only official goals, alphabetically", async () => {
@@ -180,6 +180,40 @@ describe("sub-problem organizations", () => {
       ["high", ["high-org"]],
       ["low", ["low-org"]],
     ]);
+  });
+});
+
+describe("outside analyses", () => {
+  it("lists a problem's outside analyses, official first, skipping rejected ones", async () => {
+    const db = await createTestDb();
+    const p = await addProblem(db, "p");
+    await addAnalysis(db, p.id, "zed");
+    await addAnalysis(db, p.id, "maybe", "suggested");
+    await addAnalysis(db, p.id, "acme");
+    await addAnalysis(db, p.id, "spam", "rejected");
+    const page = await getProblemPage(db, "p");
+    expect(page?.analyses.map((a) => [a.title, a.status])).toEqual([
+      ["acme", "official"],
+      ["zed", "official"],
+      ["maybe", "suggested"],
+    ]);
+    expect(page?.analyses[0]).toEqual({
+      title: "acme",
+      url: "https://example.org/acme",
+      publisher: "acme",
+      note: "acme note",
+      status: "official",
+    });
+  });
+
+  it("shows an analysis only on the problem it's attached to, not on its sub-problems", async () => {
+    const db = await createTestDb();
+    const broad = await addProblem(db, "broad");
+    const narrow = await addProblem(db, "narrow");
+    await addLink(db, broad.id, narrow.id, 3);
+    await addAnalysis(db, broad.id, "review");
+    expect((await getProblemPage(db, "broad"))?.analyses.map((a) => a.title)).toEqual(["review"]);
+    expect((await getProblemPage(db, "narrow"))?.analyses).toEqual([]);
   });
 });
 

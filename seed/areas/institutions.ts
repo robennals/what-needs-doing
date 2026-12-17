@@ -317,4 +317,5 @@ export const area: SeedGraph = {
       "UN Financing for Sustainable Development Report 2024: aid disbursements for domestic revenue mobilisation reached $437M in 2022.",
       L.unFsdr2024Drm),
   ],
+  analyses: [],
 };

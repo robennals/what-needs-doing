@@ -1,5 +1,6 @@
 import type { Source } from "@/src/db/schema";
 import type {
+  SeedAnalysis,
   SeedEffort,
   SeedGraph,
   SeedLink,
@@ -47,6 +48,11 @@ export const effort = (
   ...sources: Source[]
 ): SeedEffort => ({ problem, ...figures, justification, sources });
 
+/** Someone else's analysis of a problem: `analysis("ai-safety", "80,000 Hours", "Title", "https://…", "What it covers.")`. */
+export const analysis = (problem: string, publisher: string, title: string, url: string, note: string): SeedAnalysis => ({
+  problem, publisher, title, url, note,
+});
+
 /** Concatenate area files into one graph. */
 export function mergeAreas(areas: SeedGraph[]): SeedGraph {
   return {
@@ -55,15 +61,17 @@ export function mergeAreas(areas: SeedGraph[]): SeedGraph {
     organizations: areas.flatMap((a) => a.organizations),
     work: areas.flatMap((a) => a.work),
     efforts: areas.flatMap((a) => a.efforts),
+    analyses: areas.flatMap((a) => a.analyses),
   };
 }
 
-/** Every distinct URL in a graph: link and effort sources, and organization websites. */
+/** Every distinct URL in a graph: link and effort sources, organization websites and outside analyses. */
 export function seedUrls(graph: SeedGraph): string[] {
   const urls = [
     ...graph.links.flatMap((l) => l.priority.sources.map((s) => s.url)),
     ...graph.efforts.flatMap((e) => e.sources.map((s) => s.url)),
     ...graph.organizations.map((o) => o.url),
+    ...graph.analyses.map((a) => a.url),
   ];
   return [...new Set(urls)].sort();
 }

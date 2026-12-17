@@ -278,4 +278,5 @@ export const area: SeedGraph = {
       "Good Food Institute: $74 million of private investment in cultivated meat and seafood companies in 2025, far below the 2021 peak. Government grants are not counted.",
       L.gfiInvestment),
   ],
+  analyses: [],
 };

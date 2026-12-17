@@ -30,11 +30,12 @@ Everything you add locally disappears when the server restarts.
 
 The initial map lives in `seed/areas/`, one file per topic area
 (`meta.ts` holds the Improve How We Solve Problems goal): its problems, links with their stars, the organizations working
-on each problem, and rough effort estimates. It was drafted by Claude and
+on each problem, rough effort estimates, and links to other people's
+analyses of particular problems. It was drafted by Claude and
 needs checking before launch.
 
 ```bash
-pnpm check-links    # request every source and organization URL; lists broken ones
+pnpm check-links    # request every source, organization and analysis URL; lists broken ones
 ```
 
 ## Tests

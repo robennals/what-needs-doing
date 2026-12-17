@@ -529,4 +529,5 @@ export const area: SeedGraph = {
       "Seven multilateral development banks committed $3.6 billion to road safety in developing countries over 2018–2022, about $720 million a year. Countries' own spending and philanthropy, such as Bloomberg Philanthropies' $350 million for 2026–2030, are left out.",
       L.mdbRoadSafety, L.bloombergRoadSafety),
   ],
+  analyses: [],
 };

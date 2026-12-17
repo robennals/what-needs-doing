@@ -1,5 +1,5 @@
 import type { SeedGraph } from "@/src/graph/validate";
-import { effort, forProfit, funder, goal, government, link, nonprofit, problem, score, src, works } from "../helpers";
+import { analysis, effort, forProfit, funder, goal, government, link, nonprofit, problem, score, src, works } from "../helpers";
 import { S } from "../sources";
 
 /** Sources used only in this area. */
@@ -750,5 +750,22 @@ export const area: SeedGraph = {
     effort("remove-carbon-dioxide", { usdPerYear: 1.6e9, year: 2025 },
       "The State of Carbon Dioxide Removal: investors put $1.6 billion into carbon removal companies in 2025. That includes some tree-planting and soil-carbon companies, and leaves out government grants and what buyers pay for removal, so it is only a rough guide.",
       L.stateOfCdrScaleUp),
+  ],
+  analyses: [
+    analysis("ai-safety", "80,000 Hours", "Preventing an AI-related catastrophe",
+      "https://80000hours.org/problem-profiles/artificial-intelligence/",
+      "Why advanced AI could go catastrophically wrong, how neglected the problem is, and which kinds of work on it look most promising."),
+    analysis("ai-alignment-techniques", "LessWrong", "Shallow review of technical AI safety, 2024",
+      "https://www.lesswrong.com/posts/fAW6RXLKTLHC3WXkS/shallow-review-of-technical-ai-safety-2024",
+      "Sorts dozens of alignment research agendas into families, with the groups pursuing each and rough headcounts."),
+    analysis("pandemic-preparedness", "80,000 Hours", "Preventing catastrophic pandemics",
+      "https://80000hours.org/problem-profiles/preventing-catastrophic-pandemics/",
+      "How engineered and natural pandemics could become catastrophic, and the policy, technical and research work that could prevent them."),
+    analysis("nuclear-war", "80,000 Hours", "Nuclear weapons safety and security",
+      "https://80000hours.org/problem-profiles/nuclear-security/",
+      "How likely a nuclear war is, how bad it could get, and where extra people and money could reduce the risk."),
+    analysis("climate-change", "Project Drawdown", "Climate solutions",
+      "https://drawdown.org/solutions",
+      "Around a hundred ways to cut emissions or remove carbon, each with an estimate of how much warming it could prevent."),
   ],
 };

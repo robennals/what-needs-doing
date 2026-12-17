@@ -124,6 +124,28 @@ export const effortEstimates = pgTable(
   ],
 );
 
+/**
+ * Someone else's analysis of a problem, e.g. a research review or a
+ * problem profile. Shown alongside our own breakdown, never
+ * instead of it.
+ */
+export const externalAnalyses = pgTable(
+  "external_analyses",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    problemId: uuid("problem_id").notNull().references(() => problems.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    url: text("url").notNull(),
+    /** Who wrote it, e.g. "80,000 Hours". */
+    publisher: text("publisher").notNull(),
+    /** What it covers that our page doesn't, in a sentence. */
+    note: text("note").notNull(),
+    status: itemStatus("status").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique("external_analyses_problem_url").on(t.problemId, t.url)],
+);
+
 // ---- Accounts (Better Auth). Property names are the ones Better Auth expects. ----
 
 export const user = pgTable("user", {
