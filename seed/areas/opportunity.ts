@@ -251,4 +251,5 @@ export const area: SeedGraph = {
       "UNESCO's GEM Report: $5.8 trillion was spent on education worldwide in 2022, by governments, families and donors. This includes universities, which the source does not split out, so the amount aimed at children's schooling is somewhat lower.",
       L.gemFinance),
   ],
+  analyses: [],
 };

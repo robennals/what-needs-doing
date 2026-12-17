@@ -2,7 +2,7 @@ import { seedGraph } from "./graph";
 import { seedUrls } from "./helpers";
 
 /**
- * Request every source and organization URL in the seed and report the ones
+ * Request every source, organization and outside-analysis URL in the seed and report the ones
  * that fail. Run with `pnpm check-links`. Sites that refuse automated
  * requests (401/403/429) are listed separately: check those by hand.
  */

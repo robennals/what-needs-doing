@@ -254,4 +254,5 @@ export const area: SeedGraph = {
       "Forest Declaration Assessment: international public finance for forests reached an estimated $6.1 billion a year in 2022–25. Domestic budgets and private finance are not counted.",
       L.forestDeclaration),
   ],
+  analyses: [],
 };

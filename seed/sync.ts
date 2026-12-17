@@ -3,6 +3,7 @@ import type { Db } from "@/src/db/client";
 import {
   comments,
   effortEstimates,
+  externalAnalyses,
   follows,
   links,
   organizations,
@@ -24,7 +25,7 @@ export type SyncPlan = {
   removed: string[];
   /** Changes the sync refuses to make. Any of these stops it before it writes anything. */
   blocked: string[];
-  deletions: { problems: string[]; organizations: string[]; links: string[]; work: string[]; effortProblems: string[] };
+  deletions: { problems: string[]; organizations: string[]; links: string[]; work: string[]; effortProblems: string[]; analyses: string[] };
 };
 
 export const isEmptyPlan = (plan: SyncPlan) =>
@@ -98,7 +99,7 @@ export async function planSync(db: Db, graph: SeedGraph, renames: Renames = {}):
     changed: [],
     removed: [],
     blocked: [],
-    deletions: { problems: [], organizations: [], links: [], work: [], effortProblems: [] },
+    deletions: { problems: [], organizations: [], links: [], work: [], effortProblems: [], analyses: [] },
   };
 
   // Problems.
@@ -215,6 +216,25 @@ export async function planSync(db: Db, graph: SeedGraph, renames: Renames = {}):
     plan.deletions.effortProblems.push(row.problemId);
   }
 
+  // Analysis elsewhere: one row per problem and URL.
+  const analysisRows = await db.select().from(externalAnalyses).where(eq(externalAnalyses.status, "official"));
+  const analysisByKey = new Map(analysisRows.map((a) => [`${a.url} on ${slugOfProblem.get(a.problemId)}`, a]));
+  for (const { problem, ...a } of graph.analyses) {
+    const key = `${a.url} on ${problem}`;
+    const row = analysisByKey.get(key);
+    if (!row) plan.added.push(`analysis ${key}`);
+    else {
+      const changed = differences(row, a);
+      if (changed.length) plan.changed.push(`analysis ${key}: ${changed.join(", ")}`);
+    }
+  }
+  const seedAnalyses = new Set(graph.analyses.map((a) => `${a.url} on ${a.problem}`));
+  for (const [key, row] of analysisByKey) {
+    if (seedAnalyses.has(key)) continue;
+    plan.removed.push(`analysis ${key}`);
+    plan.deletions.analyses.push(row.id);
+  }
+
   return plan;
 }
 
@@ -249,6 +269,7 @@ export async function syncContent(db: Db, graph: SeedGraph, renames: Renames = {
   const { deletions } = plan;
   if (deletions.links.length) await db.delete(links).where(inArray(links.id, deletions.links));
   if (deletions.work.length) await db.delete(problemOrganizations).where(inArray(problemOrganizations.id, deletions.work));
+  if (deletions.analyses.length) await db.delete(externalAnalyses).where(inArray(externalAnalyses.id, deletions.analyses));
   if (deletions.effortProblems.length)
     await db
       .delete(effortEstimates)

@@ -1,5 +1,5 @@
 import type { Db } from "@/src/db/client";
-import { effortEstimates, links, organizations, priorityScores, problemOrganizations, problems } from "@/src/db/schema";
+import { effortEstimates, externalAnalyses, links, organizations, priorityScores, problemOrganizations, problems } from "@/src/db/schema";
 import type { ItemStatus } from "@/src/db/schema";
 
 /** Test helpers for building small graphs. */
@@ -67,4 +67,11 @@ export async function addOrganization(db: Db, slug: string, problemId: string, s
     .returning();
   await db.insert(problemOrganizations).values({ problemId, organizationId: org.id, note: `${slug} works here`, status: "official" });
   return org;
+}
+
+/** Adds an outside analysis of a problem, titled and published by "<title>", at https://example.org/<title>. */
+export async function addAnalysis(db: Db, problemId: string, title: string, status: ItemStatus = "official") {
+  await db
+    .insert(externalAnalyses)
+    .values({ problemId, title, url: `https://example.org/${title}`, publisher: title, note: `${title} note`, status });
 }

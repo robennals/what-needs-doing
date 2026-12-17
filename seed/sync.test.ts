@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createTestDb, type Db } from "@/src/db/client";
-import { comments, effortEstimates, follows, links, organizations, problemOrganizations, problems, user } from "@/src/db/schema";
+import { comments, effortEstimates, externalAnalyses, follows, links, organizations, problemOrganizations, problems, user } from "@/src/db/schema";
 import type { SeedGraph } from "@/src/graph/validate";
 import { seedGraph } from "./graph";
-import { effort, goal, link, nonprofit, problem, score, works } from "./helpers";
+import { analysis, effort, goal, link, nonprofit, problem, score, works } from "./helpers";
 import { seedDb } from "./seedDb";
 import { describePlan, isEmptyPlan, planSync, syncContent } from "./sync";
 import { runContentSync } from "./syncCli";
@@ -22,6 +22,7 @@ const base = (): SeedGraph => ({
   organizations: [nonprofit("org-x", "Org X", "https://x.example", "Does X.")],
   work: works("child-b", ["org-x", "Works on B."]),
   efforts: [effort("child-b", { usdPerYear: 1e6, year: 2025 }, "Counted B.")],
+  analyses: [analysis("child-b", "Pub", "Review of B", "https://b.example/review", "Covers B.")],
 });
 
 async function seeded(graph = base()): Promise<Db> {
@@ -52,6 +53,7 @@ describe("planSync", () => {
       "link goal-a → child-c",
       "work org-x on child-b",
       "effort for child-b",
+      "analysis https://b.example/review on child-b",
     ]);
     expect(plan.removed).toEqual([]);
   });
@@ -106,6 +108,17 @@ describe("syncContent", () => {
     expect(await db.select().from(problemOrganizations)).toHaveLength(0);
     expect(await db.select().from(effortEstimates)).toHaveLength(0);
     expect(isEmptyPlan(await planSync(db, graph))).toBe(true);
+  });
+
+  it("updates analysis elsewhere in place and removes what the seed files dropped", async () => {
+    const db = await seeded();
+    const graph = base();
+    graph.analyses = [{ ...graph.analyses[0], note: "Covers B well." }];
+    expect((await syncContent(db, graph)).changed).toEqual(["analysis https://b.example/review on child-b: note"]);
+    expect((await db.select().from(externalAnalyses)).map((a) => a.note)).toEqual(["Covers B well."]);
+    graph.analyses = [];
+    expect((await syncContent(db, graph)).removed).toEqual(["analysis https://b.example/review on child-b"]);
+    expect(await db.select().from(externalAnalyses)).toHaveLength(0);
   });
 
   it("refuses, before writing anything, to delete a problem people commented on", async () => {

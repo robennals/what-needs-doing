@@ -1,5 +1,5 @@
 import type { SeedGraph } from "@/src/graph/validate";
-import { effort, forProfit, funder, goal, government, link, nonprofit, problem, score, src, works } from "../helpers";
+import { analysis, effort, forProfit, funder, goal, government, link, nonprofit, problem, score, src, works } from "../helpers";
 import { S } from "../sources";
 
 const L = {
@@ -546,5 +546,13 @@ export const area: SeedGraph = {
     effort("keep-the-peace-after-ceasefires", { usdPerYear: 5.6e9, people: 6.8e4, year: 2024 },
       "The UN General Assembly approved $5.59 billion for peacekeeping for 2024/25; the UN's October 2024 fact sheet counts about 68,000 uniformed and civilian personnel. African Union and other regional missions are left out.",
       L.gaPeacekeepingBudget, L.peacekeepingFactSheet),
+  ],
+  analyses: [
+    analysis("end-extreme-poverty", "GiveWell", "Top charities",
+      "https://www.givewell.org/charities/top-charities",
+      "Detailed cost-effectiveness research on which programmes save or improve the most lives per dollar."),
+    analysis("eliminate-neglected-tropical-diseases", "Impact Global Health", "G-FINDER: neglected disease research funding",
+      "https://www.impactglobalhealth.org/data",
+      "Tracks research funding for each neglected disease, year by year, and who provides it."),
   ],
 };

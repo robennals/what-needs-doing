@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { createTestDb } from "@/src/db/client";
-import { effortEstimates, links, organizations, priorityScores, problemOrganizations, problems } from "@/src/db/schema";
+import { effortEstimates, externalAnalyses, links, organizations, priorityScores, problemOrganizations, problems } from "@/src/db/schema";
 import { getGoals, getProblemPage } from "@/src/graph/queries";
 import { validateGraph, type SeedGraph } from "@/src/graph/validate";
 import { seedGraph } from "@/seed/graph";
@@ -17,6 +17,7 @@ const tiny = (): SeedGraph => ({
   organizations: [{ slug: "o", name: "O", kind: "funder", url: "https://o.example.org", summary: "" }],
   work: [{ problem: "c", organization: "o", note: "n" }],
   efforts: [{ problem: "c", usdPerYear: 1_000_000, year: 2025, justification: "j", sources: [] }],
+  analyses: [{ problem: "c", publisher: "P", title: "T", url: "https://t.example.org", note: "n" }],
 });
 
 describe("validateGraph", () => {
@@ -68,6 +69,18 @@ describe("validateGraph", () => {
         "effort for g: needs money or people",
         "effort for c: figures must be positive",
         "effort for c: more than one estimate",
+      ]),
+    );
+  });
+
+  it("reports an analysis of an unknown problem, or the same analysis twice", () => {
+    const g = tiny();
+    g.analyses.push({ ...g.analyses[0] });
+    g.analyses.push({ ...g.analyses[0], problem: "missing" });
+    expect(validateGraph(g)).toEqual(
+      expect.arrayContaining([
+        "duplicate analysis https://t.example.org → c",
+        'analysis https://t.example.org → missing: unknown problem "missing"',
       ]),
     );
   });
@@ -153,11 +166,11 @@ describe("the seed content", () => {
 });
 
 describe("seedUrls", () => {
-  it("lists each source and organization URL once", () => {
+  it("lists each source, organization and analysis URL once", () => {
     const g = tiny();
     g.links[0].priority.sources = [{ title: "a", url: "https://a.example.org" }];
     g.efforts[0].sources = [{ title: "a again", url: "https://a.example.org" }];
-    expect(seedUrls(g)).toEqual(["https://a.example.org", "https://o.example.org"]);
+    expect(seedUrls(g)).toEqual(["https://a.example.org", "https://o.example.org", "https://t.example.org"]);
   });
 });
 
@@ -168,6 +181,18 @@ describe("seedDb", () => {
     expect((await getGoals(db)).map((g) => g.slug)).toEqual(["g"]);
     const page = await getProblemPage(db, "g");
     expect(page?.children.map((c) => [c.slug, c.priority?.score])).toEqual([["c", 4]]);
+  });
+
+  it("loads outside analyses, updating one in place when its note changes", async () => {
+    const db = await createTestDb();
+    await seedDb(db, tiny());
+    const changed = tiny();
+    changed.analyses[0].note = "better note";
+    await seedDb(db, changed);
+    expect(await db.select().from(externalAnalyses)).toHaveLength(1);
+    expect((await getProblemPage(db, "c"))?.analyses).toEqual([
+      { title: "T", url: "https://t.example.org", publisher: "P", note: "better note", status: "official" },
+    ]);
   });
 
   it("loads organizations, their work and effort estimates", async () => {
@@ -205,7 +230,7 @@ describe("seedDb", () => {
     const db = await createTestDb();
     await seedDb(db, seedGraph);
     const count = async () =>
-      Promise.all([problems, links, priorityScores, organizations, problemOrganizations, effortEstimates].map(async (t) => (await db.select().from(t)).length));
+      Promise.all([problems, links, priorityScores, organizations, problemOrganizations, effortEstimates, externalAnalyses].map(async (t) => (await db.select().from(t)).length));
     const first = await count();
     await seedDb(db, seedGraph);
     expect(await count()).toEqual(first);
