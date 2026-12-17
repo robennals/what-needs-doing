@@ -34,7 +34,7 @@ export default async function Home() {
                   <h2 className="relative text-xl font-semibold">
                     <MorphTitle morphKey={problemKey(goal.slug)}>{goal.title}</MorphTitle>
                   </h2>
-                  <p className="vt-arrive relative mt-2 text-sm opacity-90">{goal.summary}</p>
+                  <p className="vt-arrive relative mt-2 text-sm">{goal.summary}</p>
                 </MorphLink>
               </MorphSource>
             </li>
