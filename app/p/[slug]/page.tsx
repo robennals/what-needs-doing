@@ -57,7 +57,7 @@ export default async function ProblemPage({ params }: Props) {
                   <MorphTitle morphKey={problemKey(parent.slug)}>{parent.title}</MorphTitle>
                 </span>
                 {parent.priority && (
-                  <span className="vt-arrive relative ml-2 opacity-90">
+                  <span className="vt-arrive relative ml-2">
                     <Stars score={parent.priority.score} />
                   </span>
                 )}

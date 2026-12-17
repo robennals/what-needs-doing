@@ -106,7 +106,7 @@ test("a second-level problem breaks down into a third level, which links back up
   const pill = page.getByTestId("parent-pill");
   await expect(pill).toHaveText(/Make advanced AI safe/);
   // Reduce Existential Risk's rose, inherited through Make advanced AI safe.
-  await expect(pill.locator("[aria-hidden]")).toHaveClass(/bg-rose-600/);
+  await expect(pill.locator("[aria-hidden]")).toHaveClass(/bg-rose-700/);
 });
 
 test("a problem shows the money and people going into it, marked as cited, without hedging symbols", async ({ page }) => {

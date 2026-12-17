@@ -46,14 +46,34 @@ pnpm e2e            # browser tests (Playwright; builds and starts the app)
 
 ## Deploy with Neon
 
-The build reads the database, so migrate and seed before building:
+Merging to `main` publishes content changes as well as code. On a production
+build, Vercel runs `pnpm vercel-build`, which, before `next build`:
+
+1. **Applies new migrations** (`pnpm db:migrate`).
+2. **Syncs the content to the seed files** (`seed/sync.ts`): adds and updates
+   problems, links, organizations and effort estimates in place, and removes
+   the ones the seed files dropped. Pages keep their ids, so comments and
+   follows stay attached. Preview builds skip both steps.
+
+The sync refuses, and the build fails before anything is written, if it would
+delete a problem or organization that has comments or follows. Production
+keeps serving the previous deployment until that's fixed:
+
+- **Renamed a slug?** Add `old: "new"` to `seed/renames.ts`, so the sync renames
+  the existing page instead of deleting it.
+- **Really removing it?** Decide what happens to its discussion first; the sync
+  won't delete it for you.
+
+To see what the next deploy would change, without changing anything:
 
 ```bash
-export DATABASE_URL=postgres://...   # Neon connection string
-pnpm db:migrate
-pnpm seed           # bootstrap only: resets seeded content to seed/graph.ts
-pnpm build
+DATABASE_URL=postgres://... pnpm content:sync          # prints the plan
+DATABASE_URL=postgres://... pnpm content:sync --yes    # applies it by hand
 ```
+
+The sync only touches official content. Once people can edit the map on the
+site, the seed files stop being the whole truth, and structural changes
+should become one-off data migrations instead.
 
 In production (`VERCEL_ENV=production`) the app refuses to start without
 `DATABASE_URL`.
