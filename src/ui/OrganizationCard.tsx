@@ -61,11 +61,12 @@ export function OrganizationCard({ org, sourceId, isDefault }: OrganizationCardP
           />
           <OrganizationBadge name={org.name} className="vt-arrive relative size-10 text-sm" />
           <span className="relative min-w-0">
-            <span className={`block font-medium ${official ? "text-stone-900" : "text-stone-500"}`}>
+            <span className={`flex flex-wrap items-center gap-x-2 font-medium ${official ? "text-stone-900" : "text-stone-600"}`}>
               <MorphTitle morphKey={key}>{org.name}</MorphTitle>
-              <span data-testid="organization-kind" className="vt-arrive ml-2 inline-block rounded-full bg-white px-2 py-0.5 align-[0.1em] text-xs font-normal text-stone-500 ring-1 ring-stone-200">
+              <span data-testid="organization-kind" className="vt-arrive ml-2 inline-block rounded-full bg-white px-2 py-0.5 align-[0.1em] text-xs font-normal text-stone-600 ring-1 ring-stone-200">
                 {kindLabel(org.kind)}
               </span>
+              {!official && <span className="vt-arrive rounded-full bg-stone-200 px-2 py-0.5 text-xs font-normal text-stone-700">suggested</span>}
             </span>
             <span className="vt-arrive block text-sm text-stone-600">{org.note}</span>
           </span>

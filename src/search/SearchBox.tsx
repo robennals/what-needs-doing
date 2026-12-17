@@ -23,8 +23,13 @@ function loadIndex(): Promise<SearchEntry[]> {
 /**
  * The header search box. Fetches the list of problems and organizations the
  * first time it is focused, then filters it as you type. Up and down move
- * through the results, Enter opens one, Escape closes the list, and "/"
- * anywhere on the page jumps to the box.
+ * through the results, Enter opens one, Escape clears the box, and Ctrl+K
+ * (⌘K on a Mac) anywhere on the page jumps to it. A single-key shortcut such
+ * as "/" would fire by accident for people using speech input (WCAG 2.1.4).
+ *
+ * Built as an ARIA combobox: focus stays in the box while the arrow keys move
+ * the highlighted option, and a hidden status line tells screen-reader users
+ * how many results there are.
  */
 export function SearchBox() {
   const router = useRouter();
@@ -43,10 +48,7 @@ export function SearchBox() {
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.key !== "/" || e.metaKey || e.ctrlKey) return;
-      // Leave "/" alone while someone is typing in a field.
-      const target = e.target;
-      if (target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))) return;
+      if (e.key.toLowerCase() !== "k" || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return;
       e.preventDefault();
       inputRef.current?.focus();
     }
@@ -60,6 +62,7 @@ export function SearchBox() {
     loadIndex().then(setIndex, () => setFailed(true));
   }
 
+  /** After choosing a result: clear the box and let the new page take focus. */
   function close() {
     setOpen(false);
     setQuery("");
@@ -80,11 +83,22 @@ export function SearchBox() {
       close();
       router.push(chosen.href);
     } else if (e.key === "Escape") {
-      close();
+      // Clear but keep focus here, so keyboard users don't lose their place.
+      setOpen(false);
+      setQuery("");
     }
   }
 
   const optionId = (i: number) => `${listId}-option-${i}`;
+  const status = !showList
+    ? ""
+    : failed
+      ? "Search isn't available right now."
+      : !index
+        ? "Loading…"
+        : results.length === 0
+          ? `Nothing matches "${query.trim()}".`
+          : `${results.length} ${results.length === 1 ? "result" : "results"}. Use up and down to choose one.`;
 
   return (
     <div className="relative w-full sm:max-w-xs">
@@ -93,11 +107,12 @@ export function SearchBox() {
         type="search"
         role="combobox"
         aria-label="Search problems and organizations"
+        aria-keyshortcuts="Control+K Meta+K"
         aria-expanded={showList}
         aria-controls={listId}
         aria-autocomplete="list"
         aria-activedescendant={showList && results[active] ? optionId(active) : undefined}
-        placeholder="Search…  /"
+        placeholder="Search…"
         value={query}
         onFocus={() => {
           startLoading();
@@ -110,7 +125,7 @@ export function SearchBox() {
           setOpen(true);
         }}
         onKeyDown={onKeyDown}
-        className="w-full rounded-full border border-stone-300 bg-white px-4 py-1.5 text-sm placeholder:text-stone-400 focus:border-stone-500 focus:outline-none"
+        className="w-full rounded-full border border-stone-300 bg-white px-4 py-1.5 text-sm placeholder:text-stone-500 focus:border-stone-500"
       />
       {showList && (
         <div className="absolute inset-x-0 z-20 mt-2 sm:left-auto sm:w-[28rem] overflow-hidden rounded-xl bg-white shadow-lg ring-1 ring-stone-200">
@@ -124,15 +139,21 @@ export function SearchBox() {
               ([label, entries, offset]) =>
                 entries.length > 0 && (
                   <ul key={label} role="group" aria-label={label} data-testid={`search-${label.toLowerCase()}`}>
-                    <li role="presentation" className="px-4 pt-3 pb-1 text-xs font-semibold uppercase tracking-wide text-stone-400">
+                    {/* The group's aria-label already names it for screen readers. */}
+                    <li role="none" aria-hidden className="px-4 pt-3 pb-1 text-xs font-semibold uppercase tracking-wide text-stone-600">
                       {label}
                     </li>
                     {entries.map((entry, j) => {
                       const i = offset + j;
                       return (
-                        <li key={entry.href} id={optionId(i)} role="option" aria-selected={i === active} data-testid="search-result">
+                        <li key={entry.href} role="none">
+                          {/* The link itself is the option, so there's no control nested inside another. */}
                           <Link
                             href={entry.href}
+                            id={optionId(i)}
+                            role="option"
+                            aria-selected={i === active}
+                            data-testid="search-result"
                             tabIndex={-1}
                             // Navigate before the input's blur hides the list.
                             onMouseDown={(e) => e.preventDefault()}
@@ -143,7 +164,7 @@ export function SearchBox() {
                             <ResultIcon entry={entry} />
                             <span className="min-w-0">
                               <span className="block truncate text-sm font-semibold">{entry.title}</span>
-                              <span className="block truncate text-xs text-stone-500">{entry.summary}</span>
+                              <span className="block truncate text-xs text-stone-600">{entry.summary}</span>
                             </span>
                           </Link>
                         </li>
@@ -154,12 +175,16 @@ export function SearchBox() {
             )}
           </div>
           {results.length === 0 && (
-            <p className="px-4 py-3 text-sm text-stone-500">
-              {failed ? "Search isn't available right now." : index ? `Nothing matches "${query.trim()}".` : "Loading…"}
+            <p aria-hidden data-testid="search-empty" className="px-4 py-3 text-sm text-stone-600">
+              {status}
             </p>
           )}
         </div>
       )}
+      {/* Always rendered, so screen readers are already watching it when the text changes. */}
+      <p role="status" className="sr-only">
+        {status}
+      </p>
     </div>
   );
 }

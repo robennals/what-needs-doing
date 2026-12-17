@@ -5,6 +5,7 @@ import { getAllSlugs, getProblemPage } from "@/src/graph/queries";
 import { AnalysisLink } from "@/src/ui/AnalysisLink";
 import { META_THEME, themeFor } from "@/src/ui/colors";
 import { CitedMark, effortSummary, isCited, underServedSentence } from "@/src/ui/EffortText";
+import { ExternalLink } from "@/src/ui/ExternalLink";
 import { MorphBox, MorphLink, MorphSource, MorphTitle } from "@/src/ui/morph";
 import { problemKey } from "@/src/ui/morphKeys";
 import { OrganizationCard } from "@/src/ui/OrganizationCard";
@@ -93,23 +94,23 @@ export default async function ProblemPage({ params }: Props) {
                     Going into this: <span className={`font-semibold ${theme.text}`}>{effortSummary(problem.effort)}</span>
                   </span>
                   <CitedMark effort={problem.effort} />
-                  <span className="text-stone-400 underline underline-offset-2 group-open:hidden">How we know</span>
+                  <span className="underline underline-offset-2 group-open:hidden">How we know</span>
                 </summary>
                 <p className="mt-2">
-                  {problem.effort.justification} <span className="text-stone-400">Figures for {problem.effort.year}.</span>
+                  {problem.effort.justification} Figures for {problem.effort.year}.
                 </p>
                 {isCited(problem.effort) ? (
                   <ul className="mt-1 space-y-0.5">
                     {problem.effort.sources.map((source) => (
                       <li key={source.url}>
-                        <a href={source.url} target="_blank" rel="noreferrer" className="text-stone-500 underline underline-offset-2">
+                        <ExternalLink href={source.url} className="text-stone-700 underline underline-offset-2">
                           {source.title}
-                        </a>
+                        </ExternalLink>
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <p className="mt-1 text-stone-500">No source yet: this is our rough guess.</p>
+                  <p className="mt-1">No source yet: this is our rough guess.</p>
                 )}
               </details>
             )}
@@ -122,7 +123,7 @@ export default async function ProblemPage({ params }: Props) {
           <section>
             <div className="vt-arrive">
               <h2 className="text-xl font-semibold">What would help</h2>
-              <p className="mt-1 text-sm text-stone-500">Ranked by how much each would contribute to solving this.</p>
+              <p className="mt-1 text-sm text-stone-600">Ranked by how much each would contribute to solving this.</p>
             </div>
             {children.length === 0 ? (
               <p className="vt-arrive mt-4 rounded-2xl border-2 border-dashed border-stone-200 p-6 text-stone-500">
@@ -221,9 +222,9 @@ export default async function ProblemPage({ params }: Props) {
                         <ul className="vt-arrive relative mt-2 space-y-0.5 text-sm">
                           {parent.priority.sources.map((source) => (
                             <li key={source.url}>
-                              <a href={source.url} target="_blank" rel="noreferrer" className="text-stone-500 underline underline-offset-2">
+                              <ExternalLink href={source.url} className="text-stone-600 underline underline-offset-2">
                                 {source.title}
-                              </a>
+                              </ExternalLink>
                             </li>
                           ))}
                         </ul>

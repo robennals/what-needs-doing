@@ -38,7 +38,7 @@ export default async function OrganizationPage({ params }: Props) {
           <div className="flex items-center gap-4">
             <OrganizationBadge name={organization.name} className="vt-arrive size-14 text-xl" />
             <div>
-              <span data-testid="organization-kind" className="vt-arrive text-xs font-medium tracking-wide text-stone-500 uppercase">
+              <span data-testid="organization-kind" className="vt-arrive text-xs font-medium tracking-wide text-stone-600 uppercase">
                 {kindLabel(organization.kind)}
               </span>
               <h1 className="text-3xl font-bold tracking-tight text-stone-900 sm:text-4xl">
@@ -53,13 +53,14 @@ export default async function OrganizationPage({ params }: Props) {
               href={organization.url}
               target="_blank"
               rel="noreferrer"
+              aria-describedby="website-note"
               data-testid="website"
               className="mt-5 inline-flex items-center gap-2 rounded-full bg-stone-900 px-4 py-2 text-sm font-medium text-white hover:bg-stone-700"
             >
               Visit {host}
               <span aria-hidden>↗</span>
             </a>
-            <p className="mt-2 text-xs text-stone-500">Opens their own website in a new tab.</p>
+            <p id="website-note" className="mt-2 text-xs text-stone-600">Opens their own website in a new tab.</p>
           </div>
         </div>
       </header>
@@ -67,7 +68,7 @@ export default async function OrganizationPage({ params }: Props) {
       <section data-testid="works-on">
         <div className="vt-arrive">
           <h2 className="text-xl font-semibold">What they work on</h2>
-          <p className="mt-1 text-sm text-stone-500">We only list an organization on a problem that is one of its main focuses.</p>
+          <p className="mt-1 text-sm text-stone-600">We only list an organization on a problem that is one of its main focuses.</p>
         </div>
         <ul className="mt-4 grid gap-3 sm:grid-cols-2">
           {problems.map((problem) => {
