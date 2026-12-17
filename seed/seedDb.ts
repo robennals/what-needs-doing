@@ -40,6 +40,7 @@ export async function seedDb(db: Db, graph: SeedGraph): Promise<void> {
       isGoal: p.isGoal ?? false,
       isMeta: p.isMeta ?? false,
       priorityKey: p.priorityKey ?? null,
+      magnitude: p.magnitude ?? null,
       status: "official" as const,
     };
     const [row] = await db

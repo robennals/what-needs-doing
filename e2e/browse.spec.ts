@@ -23,6 +23,16 @@ test("a goal page lists its sub-problems in priority order", async ({ page }) =>
   await expect(page.getByText(/priority|severity/i)).toHaveCount(0);
 });
 
+test("problem cards tag how big each problem is, and the problem's own page links the figure's source", async ({ page }) => {
+  await page.goto("/p/reduce-existential-risk");
+  const card = page.getByTestId("sub-problem").filter({ hasText: "Make advanced AI safe" });
+  await expect(card.getByTestId("magnitude")).toHaveText("~1 in 10 risk of AI catastrophe by 2100 (Ord)");
+  await page.goto("/p/ai-safety");
+  const line = page.getByTestId("magnitude-line");
+  await expect(line).toContainText("~1 in 10 risk of AI catastrophe by 2100 (Ord)");
+  await expect(line.getByRole("link", { name: /The Precipice/ })).toHaveAttribute("href", "https://theprecipice.com/");
+});
+
 test("a meta problem shows every goal it helps solve", async ({ page }) => {
   await page.goto("/p/reduce-existential-risk");
   await page.getByRole("link", { name: /Better human cooperation/ }).click();

@@ -6,6 +6,7 @@ import { META_THEME, themeFor } from "@/src/ui/colors";
 import { CitedMark, effortSummary, isCited, underServedSentence } from "@/src/ui/EffortText";
 import { MorphBox, MorphLink, MorphSource, MorphTitle } from "@/src/ui/morph";
 import { problemKey } from "@/src/ui/morphKeys";
+import { MagnitudeWithSource } from "@/src/ui/MagnitudeTag";
 import { OrganizationCard } from "@/src/ui/OrganizationCard";
 import { Stars } from "@/src/ui/Stars";
 import { SubProblemCard } from "@/src/ui/SubProblemCard";
@@ -81,6 +82,7 @@ export default async function ProblemPage({ params }: Props) {
           </h1>
           <div className="vt-arrive">
             <p className="mt-3 text-lg text-stone-700">{problem.summary}</p>
+            {problem.magnitude && <MagnitudeWithSource magnitude={problem.magnitude} />}
             <p className="mt-4 max-w-3xl text-stone-600">{problem.description}</p>
             {problem.effort && (
               // A fact about the problem, so it's a line in the problem's own box rather than a card of its own.

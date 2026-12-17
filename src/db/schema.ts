@@ -22,6 +22,8 @@ export type ItemStatus = (typeof itemStatus.enumValues)[number];
 export type Source = { title: string; url: string };
 /** What each 1–5 level means for this problem's sub-problems, e.g. {5: "removes an extinction pathway"}. */
 export type PriorityKey = Partial<Record<number, string>>;
+/** How big a problem is, in one line ("~600,000 deaths a year"), and where that figure comes from. */
+export type Magnitude = { text: string; source?: Source };
 
 export const problems = pgTable("problems", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -33,6 +35,7 @@ export const problems = pgTable("problems", {
   isMeta: boolean("is_meta").notNull().default(false),
   status: itemStatus("status").notNull(),
   priorityKey: jsonb("priority_key").$type<PriorityKey>(),
+  magnitude: jsonb("magnitude").$type<Magnitude>(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
