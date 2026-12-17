@@ -25,6 +25,11 @@ export default function HowItWorksPage() {
         into more concrete ones.
       </p>
       <p>
+        Each problem&apos;s sub-problems include ways to fix <strong>why it happens</strong>, not only ways to relieve it for the people it
+        hurts today. Ending extreme poverty, for example, depends more on economic growth, good government and peace than on any outside
+        programme, so those are listed alongside cash transfers and aid.
+      </p>
+      <p>
         A problem can sit under more than one parent. Some problems, such as better human cooperation, help with many goals at once; these
         are marked <strong>&ldquo;Helps many problems&rdquo;</strong> and shown in their own color.
       </p>

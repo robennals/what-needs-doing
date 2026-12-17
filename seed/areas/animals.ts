@@ -109,6 +109,7 @@ export const area: SeedGraph = {
 
     link("factory-farming", "end-cages-for-hens", score(4, "Cage-free campaigns have a strong track record and affect billions of hens.", L.chickenWatch, S.owidAnimals)),
     link("factory-farming", "better-lives-for-meat-chickens", score(5, "Meat chickens are the most numerous farmed land animals and among the worst off.", L.betterChicken, S.owidAnimals)),
+    link("factory-farming", "alternative-proteins", score(4, "Welfare reforms improve conditions for animals already being farmed, but factory farming exists because of demand for cheap meat; alternatives that win on price and taste would shrink it at the source.", S.owidAnimals)),
     link("factory-farming", "end-male-chick-culling", score(3, "Billions of chicks a year, and in-ovo sexing already works at scale in Europe; each chick's suffering is brief.", L.iaaInOvo)),
     link("factory-farming", "farmed-fish-welfare", score(4, "Farmed fish outnumber farmed land animals but have almost no protections.", L.fishcount)),
     link("alternative-proteins", "better-plant-based-meat", score(4, "Plant-based meat is already on sale, so improving it is the nearest route to price and taste parity.", L.gfiInvestment)),

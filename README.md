@@ -37,6 +37,23 @@ needs checking before launch.
 pnpm check-links    # request every source and organization URL; lists broken ones
 ```
 
+### Fix causes, not just symptoms
+
+Every problem's sub-problems (shown as "What would help") must include ways
+to fix **why** the problem exists, not only ways to relieve it for the people
+it hurts now. Relief matters, but on its own it never ends a problem.
+
+- **Ask why the problem persists**, then link the sub-problems that change
+  that. End extreme poverty lists economic growth, good governance and ending
+  war, not only cash transfers and aid programmes; ending factory farming
+  lists cheaper alternatives to meat, not only welfare reforms.
+- **Link existing problems** where the cause is already on the map (growth,
+  governance, cooperation), rather than adding a near-duplicate.
+- **Rate them honestly.** Where fixing the cause would do more than relieving
+  the symptom, give it more stars, and say so in the explanation.
+- **Watch the limit**: second-level problems take at most 7 sub-problems
+  (`seed/graph.test.ts`), so a cause may need to replace a weaker item.
+
 ## Tests
 
 ```bash

@@ -137,6 +137,7 @@ export const area: SeedGraph = {
     link("democratic-resilience", "rule-of-law-and-courts", score(5, "Independent courts are the last line of defence against leaders who dismantle other checks.", L.wjp, S.vdem)),
     link("democratic-resilience", "election-integrity", score(4, "Trusted elections are what make governments removable.", L.idea)),
     link("democratic-resilience", "independent-media", score(4, "Voters cannot hold governments to account without reliable information.", L.rsf, S.vdem)),
+    link("democratic-resilience", "reduce-polarisation", score(3, "Leaders erode democratic rules most easily when voters see the other side as enemies and will tolerate almost anything to keep them out; reducing that hostility removes the cover.", S.vdem)),
     link("democratic-resilience", "protect-civic-space", score(3, "Civil society holds power to account between elections, and closing it is an early sign of backsliding.", L.civicusMonitor)),
 
     link("state-capacity", "raise-tax-revenue", score(5, "States cannot deliver services they cannot pay for.", L.ictd, L.addisTax)),
