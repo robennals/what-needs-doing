@@ -1,3 +1,11 @@
+## Writing map content
+
+When adding or changing a problem's sub-problems (the "What would help" list,
+in `seed/areas/`), follow the rules in the README's
+[Seed content](README.md#seed-content) section. Above all: every list must
+include sub-problems that fix the **cause** of the problem, not only ones that
+relieve its symptoms.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
