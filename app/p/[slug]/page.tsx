@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getDb } from "@/src/db/client";
 import { getAllSlugs, getProblemPage } from "@/src/graph/queries";
 import { AnalysisLink } from "@/src/ui/AnalysisLink";
+import { getPageSuggestions } from "@/src/suggestions/service";
 import { META_THEME, themeFor } from "@/src/ui/colors";
 import { CitedMark, effortSummary, isCited, underServedSentence } from "@/src/ui/EffortText";
 import { ExternalLink } from "@/src/ui/ExternalLink";
@@ -13,6 +14,7 @@ import { Stars } from "@/src/ui/Stars";
 import { SubProblemCard } from "@/src/ui/SubProblemCard";
 import { CommentPreview } from "@/src/ui/comments/CommentPreview";
 import { TopicHeartButton } from "@/src/ui/comments/HeartButton";
+import { Suggestions } from "@/src/ui/suggestions/Suggestions";
 
 export const revalidate = 60;
 export const dynamicParams = true;
@@ -29,7 +31,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ProblemPage({ params }: Props) {
-  const page = await getProblemPage(await getDb(), (await params).slug);
+  const db = await getDb();
+  const { slug } = await params;
+  const [page, suggestions] = await Promise.all([getProblemPage(db, slug), getPageSuggestions(db, slug)]);
   if (!page) notFound();
   const { problem, parents, children, organizations, subProblemOrganizations, analyses } = page;
   // With no sub-problems of our own but analysis elsewhere, the empty breakdown is left out so the page doesn't read as unfinished.
@@ -136,6 +140,7 @@ export default async function ProblemPage({ params }: Props) {
                 ))}
               </div>
             )}
+            <Suggestions problemSlug={problem.slug} kind="sub_problem" initial={suggestions.filter((s) => s.kind === "sub_problem")} />
           </section>
         )}
 
@@ -184,6 +189,7 @@ export default async function ProblemPage({ params }: Props) {
                 We haven&apos;t found an organization doing significant work on this yet.
               </p>
             )}
+            <Suggestions problemSlug={problem.slug} kind="organization" initial={suggestions.filter((s) => s.kind === "organization")} />
           </section>
         )}
 

@@ -13,7 +13,8 @@ export type Needs = "sign-in" | "name";
 export type Failure = { ok: false; error: string; needs?: Needs };
 export type PostResult = { ok: true; comment: CommentView } | Failure;
 
-const MODERATION: Record<Verdict["verdict"], CommentModeration> = { fine: "visible", mild: "collapsed", severe: "refused" };
+/** How each abuse-check verdict is stored, for comments and suggestions alike. */
+export const MODERATION: Record<Verdict["verdict"], CommentModeration> = { fine: "visible", mild: "collapsed", severe: "refused" };
 
 function gate(person: CurrentUser | null): Failure | null {
   if (!person) return { ok: false, error: "Sign in to comment.", needs: "sign-in" };
@@ -29,7 +30,8 @@ function cleanBody(body: string): string | Failure {
   return text;
 }
 
-async function check(input: Parameters<typeof checkComment>[0]): Promise<Verdict | Failure> {
+/** The abuse check, or a failure asking the person to try again if it couldn't run. */
+export async function check(input: Parameters<typeof checkComment>[0]): Promise<Verdict | Failure> {
   try {
     return await checkComment(input);
   } catch (error) {

@@ -10,6 +10,7 @@ import {
   priorityScores,
   problemOrganizations,
   problems,
+  suggestions,
 } from "@/src/db/schema";
 import { validateGraph, type SeedGraph } from "@/src/graph/validate";
 import { organizationFields, problemFields, sameEffort, sameScore, seedDb, type EffortRow } from "./seedDb";
@@ -71,15 +72,16 @@ function applyRenames<T extends { slug: string }>(
   return result;
 }
 
-/** How many comments and follows point at each problem or organization, by id. */
+/** How many comments, follows and (for problems) suggestions point at each problem or organization, by id. */
 async function discussionCounts(db: Db, column: "problemId" | "organizationId"): Promise<Map<string, number>> {
   const counts = new Map<string, number>();
-  for (const table of [comments, follows]) {
-    const rows = await db
-      .select({ id: table[column], n: count() })
-      .from(table)
-      .where(isNotNull(table[column]))
-      .groupBy(table[column]);
+  // Only problems take suggestions.
+  const counted =
+    column === "problemId"
+      ? [comments.problemId, follows.problemId, suggestions.problemId]
+      : [comments.organizationId, follows.organizationId];
+  for (const target of counted) {
+    const rows = await db.select({ id: target, n: count() }).from(target.table).where(isNotNull(target)).groupBy(target);
     for (const { id, n } of rows) if (id) counts.set(id, (counts.get(id) ?? 0) + n);
   }
   return counts;
@@ -238,9 +240,10 @@ export async function planSync(db: Db, graph: SeedGraph, renames: Renames = {}):
   return plan;
 }
 
-function removalBlocked(kind: string, slug: string, discussion: number, renameKey: string): string {
+function removalBlocked(kind: "problem" | "organization", slug: string, discussion: number, renameKey: string): string {
+  const what = kind === "problem" ? "comment(s), follow(s) or suggestion(s)" : "comment(s) or follow(s)";
   return (
-    `${kind} ${slug} is gone from the seed files but has ${discussion} comment(s) or follow(s), which deleting it would ` +
+    `${kind} ${slug} is gone from the seed files but has ${discussion} ${what}, which deleting it would ` +
     `delete too. If it was renamed, add it to ${renameKey} in seed/renames.ts; otherwise keep it in the seed files.`
   );
 }
@@ -248,7 +251,7 @@ function removalBlocked(kind: string, slug: string, discussion: number, renameKe
 /**
  * Make the database's official content match the seed files: rename, add,
  * update, then remove what the seed files dropped. Refuses (before writing
- * anything) if that would delete a page people have commented on or follow.
+ * anything) if that would delete a page people have commented on, follow or made suggestions on.
  * Not one transaction — Neon's HTTP driver has none — but every step is
  * idempotent, so re-running after a failure finishes the job.
  */
