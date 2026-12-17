@@ -41,11 +41,16 @@ export function SubProblemCard({ card, theme, parentTitle, priorityKey }: SubPro
         </div>
         <p className="vt-arrive relative mt-1 text-sm text-stone-600">{card.summary}</p>
         <SizeLine magnitude={card.magnitude} effort={card.effort} className="vt-arrive relative mt-2" />
-        <div className="vt-arrive relative mt-3 flex items-baseline gap-2 text-sm">
-          <span className={accent.text}>
+        <div data-testid="priority-line" className="vt-arrive relative mt-3 flex items-baseline gap-2 text-sm">
+          <span className={`shrink-0 ${accent.text}`}>
             <Stars score={card.priority?.score ?? null} priorityKey={priorityKey} />
           </span>
-          {card.priority && <span className="text-stone-500">{card.priority.justification}</span>}
+          {/* One line like the size line; the full explanation is on the sub-problem's own page, under "Why it matters". */}
+          {card.priority && (
+            <span title={card.priority.justification} className="min-w-0 truncate text-stone-500">
+              {card.priority.justification}
+            </span>
+          )}
         </div>
       </MorphLink>
     </MorphSource>

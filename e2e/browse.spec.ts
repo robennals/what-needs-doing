@@ -58,13 +58,13 @@ test("a card shows how big a problem is and what's going into it on one line, in
   await expect(full.getByRole("link", { name: /The Precipice/ })).toHaveAttribute("href", "https://theprecipice.com/");
 });
 
-test("magnitude chips stay on one line everywhere, cropping when they don't fit", async ({ page }) => {
+test("magnitude chips and star ratings stay on one line everywhere, cropping when they don't fit", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   for (const path of ["/", "/p/reduce-existential-risk", "/p/ai-safety"]) {
     await page.goto(path);
     // A one-line chip must crop rather than stretch its card past the screen.
     expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(360);
-    for (const chip of await page.getByTestId("magnitude").all()) {
+    for (const chip of await page.locator('[data-testid="magnitude"], [data-testid="priority-line"]').all()) {
       const { lineHeight, height } = await chip.evaluate((el) => ({ lineHeight: parseFloat(getComputedStyle(el).lineHeight), height: el.clientHeight }));
       expect(height, path).toBeLessThan(lineHeight * 2);
     }
