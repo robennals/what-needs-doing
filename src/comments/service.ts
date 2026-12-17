@@ -200,3 +200,37 @@ export async function replyNoticeFor(db: Db, replyId: string): Promise<ReplyNoti
     href: await commentHref(db, reply),
   };
 }
+
+/** What the editor's email about a new comment says. */
+export type NewCommentNotice = {
+  authorName: string;
+  authorEmail: string;
+  pageTitle: string;
+  body: string;
+  /** The comment it replies to, if it's a reply. */
+  parentBody: string | null;
+  /** Why the abuse check hid it from others, if it did. */
+  hiddenReason: string | null;
+  /** Site-relative link to the comment. */
+  href: string;
+};
+
+/** The editor's email about a just-posted comment; null if it was refused or is gone. */
+export async function newCommentNoticeFor(db: Db, commentId: string): Promise<NewCommentNotice | null> {
+  const [row] = await db.select().from(comments).where(eq(comments.id, commentId));
+  if (!row || row.deletedAt || row.moderation === "refused") return null;
+  const [[author], parent, target] = await Promise.all([
+    db.select().from(user).where(eq(user.id, row.authorId)),
+    row.parentId ? db.select({ body: comments.body }).from(comments).where(eq(comments.id, row.parentId)) : Promise.resolve([]),
+    targetRefOf(db, row).then((ref) => resolveTarget(db, ref)),
+  ]);
+  return {
+    authorName: author.name,
+    authorEmail: author.email,
+    pageTitle: target?.title ?? "",
+    body: row.body,
+    parentBody: parent[0]?.body ?? null,
+    hiddenReason: row.moderation === "collapsed" ? row.moderationReason : null,
+    href: await commentHref(db, row),
+  };
+}

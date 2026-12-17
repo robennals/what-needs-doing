@@ -4,7 +4,7 @@ import type { CurrentUser } from "@/src/auth/session";
 import { createTestDb } from "@/src/db/client";
 import { comments } from "@/src/db/schema";
 import { addProblem } from "@/src/graph/testing";
-import { deleteCommentFor, editCommentFor, postCommentFor, replyNoticeFor, RATE_LIMIT } from "./service";
+import { deleteCommentFor, editCommentFor, newCommentNoticeFor, postCommentFor, replyNoticeFor, RATE_LIMIT } from "./service";
 import { addComment, addUser } from "./testing";
 
 const target = { kind: "problem" as const, slug: "p" };
@@ -154,5 +154,33 @@ describe("replyNoticeFor", () => {
     }
     // chain[4] is at depth 4, so it lives on the thread page rooted at depth 3.
     expect((await replyNoticeFor(db, chain[4].id))?.href).toBe(`/p/p/comments/${chain[3].id}#c-${chain[4].id}`);
+  });
+});
+
+describe("newCommentNoticeFor", () => {
+  it("describes a reply for the editor, with who wrote it and what it answers", async () => {
+    const { db, ann, bob, problem } = await setup();
+    const parent = await addComment(db, ann.id, { problemId: problem.id }, { body: "Permits matter." });
+    const reply = await addComment(db, bob.id, { problemId: problem.id }, { parentId: parent.id, body: "Agreed." });
+    expect(await newCommentNoticeFor(db, reply.id)).toEqual({
+      authorName: "Bob",
+      authorEmail: "bob@example.com",
+      pageTitle: "Problem P",
+      body: "Agreed.",
+      parentBody: "Permits matter.",
+      hiddenReason: null,
+      href: `/p/p/comments#c-${reply.id}`,
+    });
+  });
+
+  it("includes hidden comments with the reason, but not refused or deleted ones", async () => {
+    const { db, ann, problem } = await setup();
+    const hidden = await addComment(db, ann.id, { problemId: problem.id }, { moderation: "collapsed" });
+    await db.update(comments).set({ moderationReason: "Rude." }).where(eq(comments.id, hidden.id));
+    expect(await newCommentNoticeFor(db, hidden.id)).toMatchObject({ parentBody: null, hiddenReason: "Rude." });
+    const refused = await addComment(db, ann.id, { problemId: problem.id }, { moderation: "refused" });
+    const deleted = await addComment(db, ann.id, { problemId: problem.id }, { deletedAt: new Date() });
+    expect(await newCommentNoticeFor(db, refused.id)).toBeNull();
+    expect(await newCommentNoticeFor(db, deleted.id)).toBeNull();
   });
 });

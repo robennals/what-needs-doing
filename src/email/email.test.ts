@@ -1,5 +1,11 @@
-import { describe, expect, it } from "vitest";
-import { digestEmail, excerpt, replyEmail } from "./templates";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { CurrentUser } from "@/src/auth/session";
+import { addComment, addUser } from "@/src/comments/testing";
+import { createTestDb } from "@/src/db/client";
+import { addProblem } from "@/src/graph/testing";
+import { suggestFor } from "@/src/suggestions/service";
+import { tellAdminAboutComment, tellAdminAboutSuggestion } from "./admin";
+import { digestEmail, excerpt, newCommentEmail, newSuggestionEmail, replyEmail } from "./templates";
 import { readUnsubscribeToken, unsubscribeToken } from "./unsubscribe";
 
 describe("unsubscribe tokens", () => {
@@ -52,5 +58,99 @@ describe("emails", () => {
 
   it("cuts excerpts at a word", () => {
     expect(excerpt("one two three four", 9)).toBe("one two…");
+  });
+});
+
+describe("emails to the editor", () => {
+  const comment = {
+    authorName: "Bob <b>",
+    authorEmail: "bob@example.com",
+    pageTitle: "Homelessness",
+    body: "Agreed.",
+    parentBody: "Permits matter.",
+    hiddenReason: "Rude.",
+    href: "/p/homelessness/comments#c-1",
+  };
+
+  it("show a new comment with what it replies to and why it was hidden", () => {
+    const email = newCommentEmail(comment, "editor@example.com", "https://site.org");
+    expect(email.to).toBe("editor@example.com");
+    expect(email.subject).toBe("Bob <b> replied to a comment on Homelessness");
+    expect(email.text).toContain("> Permits matter.");
+    expect(email.text).toContain("The abuse check hid this from others: Rude.");
+    expect(email.text).toContain("https://site.org/p/homelessness/comments#c-1");
+    expect(email.html).toContain("Bob &lt;b&gt;");
+    expect(newCommentEmail({ ...comment, parentBody: null }, "e", "s").subject).toBe("Bob <b> commented on Homelessness");
+  });
+
+  it("show a new suggestion with its website and how to review it", () => {
+    const email = newSuggestionEmail(
+      {
+        id: "s1",
+        kind: "organization",
+        title: "Shelter",
+        url: "https://shelter.org.uk/",
+        body: "Runs hostels.",
+        author: { id: "bob", name: "Bob", email: "bob@example.com", image: null },
+        createdAt: "",
+        status: "pending",
+        moderation: "visible",
+        moderationReason: null,
+        reviewNote: null,
+        reviewedAt: null,
+        problem: { slug: "homelessness", title: "Homelessness" },
+      },
+      "editor@example.com",
+      "https://site.org",
+    );
+    expect(email.subject).toBe("Bob suggested an organization for Homelessness: Shelter");
+    expect(email.text).toContain("https://shelter.org.uk/");
+    expect(email.text).toContain("https://site.org/p/homelessness");
+    expect(email.text).toContain("pnpm suggestions");
+    expect(email.text).not.toContain("abuse check");
+  });
+});
+
+// In local mode sendEmail prints the email instead of sending it, so these read the log.
+async function setup() {
+  const db = await createTestDb();
+  const problem = await addProblem(db, "p", { title: "Problem P" });
+  await addUser(db, "ann", { name: "Ann" });
+  const log = vi.spyOn(console, "info").mockImplementation(() => {});
+  return { db, problem, log };
+}
+
+afterEach(() => {
+  delete process.env.ADMIN_EMAIL;
+  vi.restoreAllMocks();
+});
+
+describe("sending emails to the editor", () => {
+  it("tell ADMIN_EMAIL about a new comment", async () => {
+    const { db, problem, log } = await setup();
+    process.env.ADMIN_EMAIL = "editor@example.com";
+    const comment = await addComment(db, "ann", { problemId: problem.id }, { body: "Permits matter." });
+    await tellAdminAboutComment(db, comment.id);
+    expect(log).toHaveBeenCalledOnce();
+    expect(log.mock.calls[0][0]).toContain("to editor@example.com: Ann commented on Problem P");
+  });
+
+  it("tell ADMIN_EMAIL about a new suggestion", async () => {
+    const { db, log } = await setup();
+    process.env.ADMIN_EMAIL = "editor@example.com";
+    const ann: CurrentUser = { id: "ann", name: "Ann", email: "ann@example.com", image: null, replyEmails: true, digestEmails: true };
+    const made = await suggestFor(db, ann, { problemSlug: "p", kind: "organization", title: "Shelter", body: "Runs hostels." });
+    if (!made.ok) throw new Error(made.error);
+    await tellAdminAboutSuggestion(db, made.suggestion.id);
+    expect(log.mock.calls[0][0]).toContain("to editor@example.com: Ann suggested an organization for Problem P: Shelter");
+  });
+
+  it("send nothing without ADMIN_EMAIL, or for the editor's own comments", async () => {
+    const { db, problem, log } = await setup();
+    const comment = await addComment(db, "ann", { problemId: problem.id });
+    await tellAdminAboutComment(db, comment.id);
+    process.env.ADMIN_EMAIL = " ANN@example.com ";
+    await tellAdminAboutComment(db, comment.id);
+    expect(log).not.toHaveBeenCalled();
   });
 });

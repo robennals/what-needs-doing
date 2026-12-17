@@ -114,4 +114,5 @@ one is missing:
 | `RESEND_API_KEY`, `EMAIL_FROM` | Sending PINs, reply emails and the daily email. `EMAIL_FROM` is e.g. `What Needs Doing <hello@whatneedsdoing.org>` on a domain verified in Resend. |
 | `ANTHROPIC_API_KEY` | The abuse check on comments, names and photos (Claude Haiku). Its wording is in `src/moderation/policy.ts`. |
 | `BLOB_READ_WRITE_TOKEN` | Profile photos (Vercel Blob; set automatically when a Blob store is connected). |
+| `ADMIN_EMAIL` | Optional. The site emails this address about every new comment and suggestion (except ones from that address). Unset, it sends none. Works in local mode too, printing them to the log. |
 | `CRON_SECRET` | Protects `/api/digest`, which the `daily-digest` schedule in `vercel.json` calls at 16:00 UTC. |

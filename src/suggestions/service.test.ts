@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { CurrentUser } from "@/src/auth/session";
 import { addUser } from "@/src/comments/testing";
@@ -12,6 +13,7 @@ import {
   reviewSuggestion,
   suggestFor,
   SUGGESTION_RATE_LIMIT,
+  suggestionForReview,
 } from "./service";
 
 const subProblem = { problemSlug: "p", kind: "sub_problem" as const, title: "Cheaper rent", body: "People could afford to stay." };
@@ -110,5 +112,21 @@ describe("normalizeUrl", () => {
     expect(normalizeUrl("javascript:alert(1)")).toBeNull();
     expect(normalizeUrl("ftp://a.org")).toBeNull();
     expect(normalizeUrl("localhost")).toBeNull();
+  });
+});
+
+describe("suggestionForReview", () => {
+  it("finds one suggestion with its author's email and problem, but not a refused one", async () => {
+    const { db, ann } = await setup();
+    const made = await suggestFor(db, ann, subProblem);
+    if (!made.ok) throw new Error(made.error);
+    expect(await suggestionForReview(db, made.suggestion.id)).toMatchObject({
+      title: "Cheaper rent",
+      author: { name: "Ann", email: "ann@example.com" },
+      problem: { slug: "p", title: "Problem P" },
+    });
+    await suggestFor(db, ann, { ...subProblem, body: "awful [[test:severe]]" });
+    const [refused] = await db.select().from(suggestions).where(eq(suggestions.moderation, "refused"));
+    expect(await suggestionForReview(db, refused.id)).toBeNull();
   });
 });
