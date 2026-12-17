@@ -1,6 +1,16 @@
 @import "tailwindcss";
 
 /*
+ * A clear, consistent ring on whatever has keyboard focus (WCAG 2.4.7, 2.4.11).
+ * Offset so it sits on the page background, where dark stone always shows,
+ * rather than on a coloured card.
+ */
+:focus-visible {
+  outline: 2px solid var(--color-stone-900);
+  outline-offset: 3px;
+}
+
+/*
  * Clicking a card or pill grows its box into the next page's header box
  * (.box-morph) while its title flies into the heading (.morph).
  */

@@ -143,7 +143,10 @@ test("under-served sub-problems are marked, explained and listed together", asyn
   await page.goto("/p/reduce-existential-risk");
   const ai = page.getByTestId("sub-problem").filter({ hasText: "Make advanced AI safe" });
   await expect(ai.getByTestId("under-served")).toHaveAttribute("title", /of the money going to Limit climate change/);
-  await expect(page.getByTestId("sub-problem").filter({ hasText: "Limit climate change" }).getByTestId("under-served")).toHaveCount(0);
+  await expect(page
+        .getByTestId("sub-problem")
+        .filter({ has: page.getByRole("heading", { name: "Limit climate change" }) })
+        .getByTestId("under-served")).toHaveCount(0);
 
   await page.goto("/p/ai-safety");
   await expect(page.getByTestId("why-card").filter({ hasText: "For Reduce Existential Risk" })).toContainText(
@@ -211,9 +214,9 @@ test("a why-it-matters card morphs into the header even though a pill shows the 
 });
 
 test("searching from the header finds a problem and opens it with the keyboard", async ({ page }) => {
-  // The "/" shortcut works once the page's scripts have loaded.
+  // The Ctrl+K shortcut works once the page's scripts have loaded.
   await page.goto("/", { waitUntil: "networkidle" });
-  await page.keyboard.press("/");
+  await page.keyboard.press("Control+K");
   const box = page.getByRole("combobox", { name: "Search problems and organizations" });
   await expect(box).toBeFocused();
   await box.fill("malaria");
@@ -251,7 +254,10 @@ test("search says when nothing matches", async ({ page }) => {
   await page.goto("/");
   const box = page.getByRole("combobox", { name: "Search problems and organizations" });
   await box.fill("xyzzy");
-  await expect(page.getByText('Nothing matches "xyzzy".')).toBeVisible();
+  await expect(page.getByTestId("search-empty")).toHaveText('Nothing matches "xyzzy".');
   await box.press("Escape");
   await expect(page.getByRole("listbox")).toHaveCount(0);
+  // Escape clears the box but leaves focus in it, so keyboard users keep their place.
+  await expect(box).toHaveValue("");
+  await expect(box).toBeFocused();
 });

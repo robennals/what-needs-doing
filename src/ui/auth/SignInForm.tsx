@@ -8,7 +8,7 @@ import { Avatar } from "@/src/ui/Avatar";
 import { useViewer, welcomeHref } from "./viewer";
 
 const field =
-  "w-full rounded-xl border-0 bg-white px-4 py-3 text-base shadow-sm ring-1 ring-stone-200 placeholder:text-stone-400 focus:ring-2 focus:ring-stone-900 focus:outline-none";
+  "w-full rounded-xl border-0 bg-white px-4 py-3 text-base shadow-sm ring-1 ring-stone-500 placeholder:text-stone-500 focus:ring-2 focus:ring-stone-900 focus:outline-none";
 const primary =
   "w-full rounded-full bg-stone-900 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-stone-700 disabled:cursor-wait disabled:opacity-60";
 const demoButton = "flex items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition hover:-translate-y-0.5 hover:shadow-md disabled:opacity-60";
@@ -136,7 +136,7 @@ export function SignInForm({ next, demoAccounts }: Props) {
               Development: your PIN is <strong className="font-mono tracking-widest">{devPin}</strong>
             </p>
           )}
-          <label htmlFor="pin" className="sr-only">
+          <label htmlFor="pin" className="block text-sm font-medium text-stone-700">
             PIN
           </label>
           <input
@@ -154,8 +154,12 @@ export function SignInForm({ next, demoAccounts }: Props) {
               if (code.length === 6) verify(undefined, code);
             }}
             placeholder="123456"
+            aria-describedby="pin-hint"
             className={`${field} text-center font-mono text-2xl tracking-[0.5em]`}
           />
+          <p id="pin-hint" className="text-xs text-stone-500">
+            We&apos;ll sign you in as soon as you&apos;ve entered all 6 digits.
+          </p>
           <button type="submit" disabled={pending || pin.length !== 6} className={primary}>
             {pending ? "Checking…" : "Sign in"}
           </button>

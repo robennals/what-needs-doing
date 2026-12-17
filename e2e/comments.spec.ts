@@ -1,13 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
+import { signInAs } from "./auth";
 import { recordTransitions } from "./transitions";
 
-/** Each test gets fresh cookies; demo accounts exist because e2e runs without DATABASE_URL. */
-async function signInAs(page: Page, name: string, next = "/") {
-  await page.goto(`/sign-in?next=${encodeURIComponent(next)}`);
-  await page.getByTestId("demo-accounts").getByRole("button", { name: new RegExp(name) }).click();
-  await page.waitForURL((url) => url.pathname === next.split("?")[0]);
-  await expect(page.getByRole("link", { name: "Your account" })).toBeVisible();
-}
 
 /** A comment by its text, excluding the replies nested inside it. */
 const commentWith = (page: Page, text: string) =>
@@ -50,7 +44,9 @@ test("signed out, the preview's comment box goes straight to sign-in", async ({ 
 
 test("signed out, a discussion opened to write in waits for you to click its box", async ({ page }) => {
   await page.goto("/p/loneliness/comments?compose=1", { waitUntil: "networkidle" });
-  await expect(page.getByRole("textbox", { name: "Write a comment…" })).not.toBeFocused();
+  const box = page.getByRole("link", { name: "Write a comment… (sign in first)" });
+  await expect(box).toBeVisible();
+  await expect(box).not.toBeFocused();
   await expect(page).toHaveURL(/\/p\/loneliness\/comments\?compose=1$/);
 });
 
@@ -62,8 +58,12 @@ test("the 'someone new' demo login goes through choosing a name", async ({ page 
 });
 
 test("signed out, writing a comment asks you to sign in and brings you back", async ({ page }) => {
-  await page.goto("/p/loneliness/comments");
-  await page.getByRole("textbox", { name: "Write a comment…" }).click();
+  await page.goto("/p/loneliness/comments", { waitUntil: "networkidle" });
+  // Signed out, the box is a link to sign in, so moving focus onto it never leaves the page by itself.
+  const box = page.getByRole("link", { name: "Write a comment… (sign in first)" });
+  await box.focus();
+  await expect(page).toHaveURL(/\/p\/loneliness\/comments$/);
+  await box.click();
   await expect(page).toHaveURL(/\/sign-in\?next=%2Fp%2Floneliness%2Fcomments/);
   await page.getByTestId("demo-accounts").getByRole("button", { name: /Tom Okafor/ }).click();
   await expect(page).toHaveURL(/\/p\/loneliness\/comments$/);
