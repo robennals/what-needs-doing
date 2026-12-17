@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getDb } from "@/src/db/client";
 import { getGoals } from "@/src/graph/queries";
 import { themeFor } from "@/src/ui/colors";
@@ -14,7 +15,7 @@ export default async function Home() {
         <h1 className="max-w-2xl text-4xl font-bold tracking-tight sm:text-5xl">What needs doing?</h1>
         <p className="mt-4 max-w-2xl text-lg text-stone-600">
           A map of the world&apos;s important problems — how they break down, how they connect, and who is working on them.
-          Pick a goal you care about and follow it down to something you could do.
+          Pick a goal you care about and follow it down to something you could work on, or someone you could fund.
         </p>
       </section>
       {/* Goals are deliberately unranked: people disagree about which matters most. */}
@@ -40,6 +41,41 @@ export default async function Home() {
           );
         })}
       </ul>
+      <section className="vt-arrive mt-16 border-t border-stone-200 pt-10">
+        <h2 className="text-sm font-semibold tracking-wider text-stone-500 uppercase">Reading the map</h2>
+        <ul className="mt-5 grid gap-8 sm:grid-cols-3">
+          {READING_TIPS.map((tip) => (
+            <li key={tip.title}>
+              <h3 className="font-semibold">{tip.title}</h3>
+              <p className="mt-1 text-sm text-stone-600">{tip.body}</p>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-8 text-sm">
+          <Link href="/how-it-works" className="font-medium underline decoration-stone-300 underline-offset-2 hover:decoration-stone-900">
+            How the map works
+          </Link>
+          <span className="text-stone-400"> · </span>
+          <Link href="/about" className="font-medium underline decoration-stone-300 underline-offset-2 hover:decoration-stone-900">
+            About the project
+          </Link>
+        </p>
+      </section>
     </>
   );
 }
+
+const READING_TIPS = [
+  {
+    title: "Follow a goal down",
+    body: "Each goal breaks into problems that would help achieve it, and those into concrete things someone could work on.",
+  },
+  {
+    title: "Stars show what helps most",
+    body: "One to five stars say how much solving a problem would help the one above it, always with a reason and sources.",
+  },
+  {
+    title: "See who's on it, and where effort is thin",
+    body: "Each problem lists organizations working on it, and flags problems that get far less money or people than they deserve.",
+  },
+];
