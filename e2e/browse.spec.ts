@@ -6,6 +6,23 @@ test("home shows the six goals", async ({ page }) => {
   await expect(page.getByTestId("goal-card")).toHaveCount(6);
 });
 
+test("every page's footer credits the creator and links to the about and policy pages", async ({ page }) => {
+  await page.goto("/p/ai-safety");
+  const footer = page.getByRole("contentinfo");
+  await expect(footer.getByRole("link", { name: "Rob Ennals" })).toHaveAttribute("href", "https://robennals.org");
+  for (const [name, heading] of [
+    ["How the map works", "How the map works"],
+    ["Community guidelines", "Community guidelines"],
+    ["Privacy", "Privacy"],
+    ["Terms of use", "Terms of use"],
+    ["About the project", "About What Needs Doing"],
+  ]) {
+    await page.getByRole("contentinfo").getByRole("link", { name }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
+  }
+  await expect(page.getByRole("main").getByRole("link", { name: "robennals.org" })).toHaveAttribute("href", "https://robennals.org");
+});
+
 test("a goal page lists its sub-problems in priority order", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: /Reduce Existential Risk/ }).click();
