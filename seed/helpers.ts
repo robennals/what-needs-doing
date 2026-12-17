@@ -28,7 +28,15 @@ export const problem = (slug: string, title: string, summary: string, descriptio
 
 export const link = (parent: string, child: string, priority: SeedScore): SeedLink => ({ parent, child, priority });
 
-export const org = (slug: string, name: string, url: string, summary: string): SeedOrganization => ({ slug, name, url, summary });
+const org =
+  (kind: SeedOrganization["kind"]) =>
+  (slug: string, name: string, url: string, summary: string): SeedOrganization => ({ slug, name, kind, url, summary });
+
+/** An organization, by kind: see `organizationKind` in the schema for which is which. */
+export const nonprofit = org("nonprofit");
+export const forProfit = org("for_profit");
+export const funder = org("funder");
+export const government = org("government");
 
 /** The organizations working on one problem: `works("ai-safety", ["redwood", "Runs alignment experiments."], ...)`. */
 export const works = (problem: string, ...entries: [organization: string, note: string][]): SeedWork[] =>

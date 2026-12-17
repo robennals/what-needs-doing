@@ -14,7 +14,7 @@ const tiny = (): SeedGraph => ({
     { slug: "c", title: "C", summary: "", description: "" },
   ],
   links: [{ parent: "g", child: "c", priority: score(4) }],
-  organizations: [{ slug: "o", name: "O", url: "https://o.example.org", summary: "" }],
+  organizations: [{ slug: "o", name: "O", kind: "funder", url: "https://o.example.org", summary: "" }],
   work: [{ problem: "c", organization: "o", note: "n" }],
   efforts: [{ problem: "c", usdPerYear: 1_000_000, year: 2025, justification: "j", sources: [] }],
 });
@@ -80,17 +80,15 @@ describe("validateGraph", () => {
 });
 
 describe("the seed content", () => {
-  it("has the eight goals from the design, each with 4–7 sub-problems", () => {
+  it("has the six goals, each with 4–7 sub-problems", () => {
     const goals = seedGraph.problems.filter((p) => p.isGoal).map((p) => p.title).sort();
     expect(goals).toEqual([
-      "Advance Knowledge",
-      "Expand Opportunity",
+      "Improve How We Solve Problems",
       "Improve Human Flourishing",
       "Prevent Human Suffering",
       "Protect the Natural World",
       "Reduce Animal Suffering",
       "Reduce Existential Risk",
-      "Strengthen Institutions & Governance",
     ]);
     for (const goal of seedGraph.problems.filter((p) => p.isGoal)) {
       const n = seedGraph.links.filter((l) => l.parent === goal.slug).length;
@@ -100,7 +98,7 @@ describe("the seed content", () => {
   });
 
   it("has at least two meta problems, each linked to at least three goals", () => {
-    const metas = seedGraph.problems.filter((p) => p.isMeta);
+    const metas = seedGraph.problems.filter((p) => p.isMeta && !p.isGoal);
     expect(metas.length).toBeGreaterThanOrEqual(2);
     for (const m of metas) expect(seedGraph.links.filter((l) => l.child === m.slug).length, m.slug).toBeGreaterThanOrEqual(3);
   });
@@ -207,7 +205,7 @@ describe("seedDb", () => {
     await seedDb(db, tiny());
     const page = await getProblemPage(db, "c");
     expect(page?.organizations).toEqual([
-      { slug: "o", name: "O", url: "https://o.example.org", summary: "", note: "n", status: "official" },
+      { slug: "o", name: "O", kind: "funder", url: "https://o.example.org", summary: "", note: "n", status: "official" },
     ]);
     expect(page?.problem.effort).toEqual({ usdPerYear: 1_000_000, people: null, year: 2025, justification: "j", sources: [] });
   });

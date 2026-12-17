@@ -28,8 +28,8 @@ Everything you add locally disappears when the server restarts.
 
 ## Seed content
 
-The initial map lives in `seed/areas/`, one file per goal (plus
-`meta.ts`): its problems, links with their stars, the organizations working
+The initial map lives in `seed/areas/`, one file per topic area
+(`meta.ts` holds the Improve How We Solve Problems goal): its problems, links with their stars, the organizations working
 on each problem, and rough effort estimates. It was drafted by Claude and
 needs checking before launch.
 

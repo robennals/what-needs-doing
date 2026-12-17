@@ -1,5 +1,5 @@
 {
-  "id": "a6be7896-8b11-4b6c-9a4a-32dbe13ae4c0",
+  "id": "4e9477c1-1791-49c6-a257-1820b66e6abb",
   "prevId": "67b8aa1f-8f13-4b3f-a9b0-711c0491bdb9",
   "version": "7",
   "dialect": "postgresql",
@@ -657,6 +657,13 @@
           "primaryKey": false,
           "notNull": true
         },
+        "kind": {
+          "name": "kind",
+          "type": "organization_kind",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
         "status": {
           "name": "status",
           "type": "item_status",
@@ -912,12 +919,6 @@
         },
         "priority_key": {
           "name": "priority_key",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "magnitude": {
-          "name": "magnitude",
           "type": "jsonb",
           "primaryKey": false,
           "notNull": false
@@ -1263,6 +1264,16 @@
         "official",
         "suggested",
         "rejected"
+      ]
+    },
+    "public.organization_kind": {
+      "name": "organization_kind",
+      "schema": "public",
+      "values": [
+        "nonprofit",
+        "for_profit",
+        "funder",
+        "government"
       ]
     }
   },

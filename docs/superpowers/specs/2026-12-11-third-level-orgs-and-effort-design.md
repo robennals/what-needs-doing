@@ -122,8 +122,19 @@ Approaches considered for "under-served given magnitude":
   sub-problems,** grouped under each one.
 - **A specific problem may list no organizations.** Its page then says that we haven't
   found an organization working on it yet, which is useful to know too.
-- **Stored:** name, website and a one-line summary of the organization. Per
+- **Stored:** name, kind, website and a one-line summary of the organization. Per
   problem, a one-line note on what it does for that problem.
+- **Each organization is a non-profit, a for-profit, a funder or government,**
+  shown as a tag on its card and above its name on its page.
+  - **Government** is any government agency or intergovernmental body: UN
+    agencies, development banks, and public funders such as the NIH.
+  - **Funder** goes by what it does, not its legal form: its main way of
+    working on the problem is paying others to. Foundations and pooled funds
+    such as the Global Fund are funders.
+  - **For-profit** is any company, including public benefit companies and
+    social enterprises that sell things.
+  - **Non-profit** is everything else, including charities, universities and
+    research institutes.
 - **On a problem page,** a "Who's working on this" section sits under the
   effort figure.
 - **Organization cards look deliberately unlike problem cards:** a grey tile

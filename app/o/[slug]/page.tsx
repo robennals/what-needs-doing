@@ -5,7 +5,7 @@ import { getAllOrganizationSlugs, getOrganizationPage } from "@/src/graph/querie
 import { themeFor } from "@/src/ui/colors";
 import { MorphBox, MorphLink, MorphSource, MorphTitle } from "@/src/ui/morph";
 import { organizationKey, problemKey } from "@/src/ui/morphKeys";
-import { OrganizationBadge } from "@/src/ui/OrganizationCard";
+import { kindLabel, OrganizationBadge } from "@/src/ui/OrganizationCard";
 import { CommentPreview } from "@/src/ui/comments/CommentPreview";
 import { TopicHeartButton } from "@/src/ui/comments/HeartButton";
 
@@ -38,7 +38,9 @@ export default async function OrganizationPage({ params }: Props) {
           <div className="flex items-center gap-4">
             <OrganizationBadge name={organization.name} className="vt-arrive size-14 text-xl" />
             <div>
-              <span className="vt-arrive text-xs font-medium tracking-wide text-stone-500 uppercase">Organization</span>
+              <span data-testid="organization-kind" className="vt-arrive text-xs font-medium tracking-wide text-stone-500 uppercase">
+                {kindLabel(organization.kind)}
+              </span>
               <h1 className="text-3xl font-bold tracking-tight text-stone-900 sm:text-4xl">
                 <MorphTitle morphKey={key}>{organization.name}</MorphTitle>
               </h1>

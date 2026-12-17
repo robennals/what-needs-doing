@@ -3,8 +3,8 @@ import { META_THEME, themeFor } from "@/src/ui/colors";
 
 describe("themeFor", () => {
   it("gives each goal its own colour", () => {
-    expect(themeFor("advance-knowledge").fill).toBe("bg-sky-600");
-    expect(themeFor("expand-opportunity").fill).toBe("bg-teal-500");
+    expect(themeFor("reduce-existential-risk").fill).toBe("bg-rose-600");
+    expect(themeFor("improve-human-flourishing").fill).toBe("bg-amber-400");
   });
 
   it("makes meta purple", () => {

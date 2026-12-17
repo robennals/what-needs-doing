@@ -1,9 +1,26 @@
 import { expect, test } from "@playwright/test";
 import { recordTransitions } from "./transitions";
 
-test("home shows the eight goals", async ({ page }) => {
+test("home shows the six goals", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByTestId("goal-card")).toHaveCount(8);
+  await expect(page.getByTestId("goal-card")).toHaveCount(6);
+});
+
+test("every page's footer credits the creator and links to the about and policy pages", async ({ page }) => {
+  await page.goto("/p/ai-safety");
+  const footer = page.getByRole("contentinfo");
+  await expect(footer.getByRole("link", { name: "Rob Ennals" })).toHaveAttribute("href", "https://robennals.org");
+  for (const [name, heading] of [
+    ["How the map works", "How the map works"],
+    ["Community guidelines", "Community guidelines"],
+    ["Privacy", "Privacy"],
+    ["Terms of use", "Terms of use"],
+    ["About the project", "About What Needs Doing"],
+  ]) {
+    await page.getByRole("contentinfo").getByRole("link", { name }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
+  }
+  await expect(page.getByRole("main").getByRole("link", { name: "robennals.org" })).toHaveAttribute("href", "https://robennals.org");
 });
 
 test("a goal page lists its sub-problems in priority order", async ({ page }) => {
@@ -43,7 +60,8 @@ test("a meta problem shows every goal it helps solve", async ({ page }) => {
   await page.goto("/p/reduce-existential-risk");
   await page.getByRole("link", { name: /Better human cooperation/ }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Better human cooperation");
-  await expect(page.getByTestId("parent-pill")).toHaveCount(4);
+  // Four goals that depend on it, plus Improve How We Solve Problems, the goal that collects the meta problems.
+  await expect(page.getByTestId("parent-pill")).toHaveCount(5);
   await expect(page.getByText("Helps many problems")).toBeVisible();
 });
 
@@ -107,6 +125,7 @@ test("a broad problem shows the organizations working on each of its sub-problem
   const goodfire = group.getByTestId("organization").filter({ hasText: "Goodfire" });
   // Organization cards stay on the site: they open the organization's own page here.
   await expect(goodfire).toHaveAttribute("href", "/o/goodfire");
+  await expect(goodfire.getByTestId("organization-kind")).toHaveText("For-profit");
 });
 
 test("an organization page says what it works on and clearly marks its website as leaving the site", async ({ page }) => {
@@ -116,6 +135,7 @@ test("an organization page says what it works on and clearly marks its website a
   await page.getByTestId("organization").filter({ hasText: "Goodfire" }).click();
   await expect(page).toHaveURL(/\/o\/goodfire$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Goodfire");
+  await expect(page.getByTestId("organization-kind")).toHaveText("For-profit");
   await expect.poll(seen).toContain("::view-transition-group(org-goodfire-box)");
 
   const website = page.getByTestId("website");
@@ -125,6 +145,11 @@ test("an organization page says what it works on and clearly marks its website a
 
   await page.getByTestId("works-on-problem").filter({ hasText: "Make AI systems interpretable" }).click();
   await expect(page).toHaveURL(/\/p\/ai-interpretability$/);
+});
+
+test("a government body is tagged as government", async ({ page }) => {
+  await page.goto("/o/world-health-organization");
+  await expect(page.getByTestId("organization-kind")).toHaveText("Government");
 });
 
 test("a specific problem with no organization working on it says so", async ({ page }) => {

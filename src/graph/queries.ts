@@ -9,6 +9,7 @@ import {
   problems,
   type ItemStatus,
   type Magnitude,
+  type OrganizationKind,
   type PriorityKey,
   type Source,
 } from "@/src/db/schema";
@@ -54,7 +55,7 @@ export type LinkedCard = ProblemCard & {
   underServed: UnderServed | null;
 };
 
-export type Organization = { slug: string; name: string; url: string; summary: string; status: ItemStatus };
+export type Organization = { slug: string; name: string; kind: OrganizationKind; url: string; summary: string; status: ItemStatus };
 
 /** An organization working on a problem, with what it does there. */
 export type OrganizationWork = Organization & { note: string };
@@ -135,12 +136,19 @@ function isOfficialLink(graph: Graph, link: GraphLink): boolean {
 
 const stars = (link: GraphLink) => link.priority?.score ?? 0;
 
-/** A goal's own colour; meta for meta problems; otherwise the colour of the highest-starred official parent (ties by title). */
+/** The colour a problem has in its own right: meta for meta problems (including the meta goal), else a goal's own colour. */
+function ownColorKey(problem: Pick<ProblemRow, "slug" | "isGoal" | "isMeta">): ColorKey {
+  if (problem.isMeta) return "meta";
+  if (problem.isGoal) return problem.slug;
+  return null;
+}
+
+/** A problem's own colour if it has one; otherwise the colour of its highest-starred official parent (ties by title). */
 function colorKeyOf(graph: Graph, id: string, seen = new Set<string>()): ColorKey {
   const problem = graph.problems.get(id);
   if (!problem) return null;
-  if (problem.isGoal) return problem.slug;
-  if (problem.isMeta) return "meta";
+  const own = ownColorKey(problem);
+  if (own) return own;
   if (seen.has(id)) return null;
   const titleOf = (l: GraphLink) => graph.problems.get(l.parentId)?.title ?? "";
   const [top] = graph.links
@@ -191,14 +199,17 @@ function compareLinked(a: LinkedCard, b: LinkedCard): number {
   );
 }
 
-/** Official top-level goals in alphabetical order: the home page shows them unranked. */
+/**
+ * Official top-level goals in alphabetical order, so the home page shows them unranked — except that the meta
+ * goal, which people care about for what it helps with rather than for itself, comes last.
+ */
 export async function getGoals(db: Db): Promise<ProblemCard[]> {
   const rows = await db
     .select()
     .from(problems)
     .where(and(eq(problems.isGoal, true), eq(problems.status, "official")))
-    .orderBy(asc(problems.title));
-  return rows.map((row) => toCard(row, row.slug));
+    .orderBy(asc(problems.isMeta), asc(problems.title));
+  return rows.map((row) => toCard(row, ownColorKey(row)));
 }
 
 /** Organizations working on each of some problems, by problem id: official first, then by name; rejected ones left out. */
@@ -221,6 +232,7 @@ async function organizationsFor(db: Db, problemIds: string[]): Promise<Map<strin
     const entry: OrganizationWork = {
       slug: organization.slug,
       name: organization.name,
+      kind: organization.kind,
       url: organization.url,
       summary: organization.summary,
       note: work.note,
@@ -305,7 +317,7 @@ export async function getOrganizationPage(db: Db, slug: string): Promise<Organiz
     return problem ? [{ ...toCard(problem, colorKeyOf(graph, problem.id)), note: w.note }] : [];
   });
   return {
-    organization: { slug: org.slug, name: org.name, url: org.url, summary: org.summary, status: org.status },
+    organization: { slug: org.slug, name: org.name, kind: org.kind, url: org.url, summary: org.summary, status: org.status },
     problems: problemCards.sort((a, b) => a.title.localeCompare(b.title)),
   };
 }

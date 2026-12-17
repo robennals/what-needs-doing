@@ -13,6 +13,13 @@ describe("getGoals", () => {
     await addProblem(db, "suggested-goal", { isGoal: true, status: "suggested" });
     expect((await getGoals(db)).map((g) => g.slug)).toEqual(["alpha", "zeta"]);
   });
+
+  it("puts the meta goal last, in the meta colour", async () => {
+    const db = await createTestDb();
+    await addProblem(db, "aaa-meta", { isGoal: true, isMeta: true, title: "Aaa meta" });
+    await addProblem(db, "zeta", { isGoal: true, title: "Zeta" });
+    expect((await getGoals(db)).map((g) => [g.slug, g.colorKey])).toEqual([["zeta", "zeta"], ["aaa-meta", "meta"]]);
+  });
 });
 
 describe("getProblemPage", () => {
@@ -187,7 +194,7 @@ describe("getOrganizationPage", () => {
     const org = await addOrganization(db, "acme", b.id);
     await db.insert(problemOrganizations).values({ problemId: a.id, organizationId: org.id, note: "alpha work", status: "official" });
     const page = await getOrganizationPage(db, "acme");
-    expect(page?.organization).toEqual({ slug: "acme", name: "acme", url: "https://acme.example.org", summary: "acme summary", status: "official" });
+    expect(page?.organization).toEqual({ slug: "acme", name: "acme", kind: "nonprofit", url: "https://acme.example.org", summary: "acme summary", status: "official" });
     expect(page?.problems.map((p) => [p.slug, p.note, p.colorKey])).toEqual([
       ["a", "alpha work", "goal"],
       ["b", "acme works here", "goal"],

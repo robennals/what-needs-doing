@@ -1,5 +1,5 @@
 import type { SeedGraph } from "@/src/graph/validate";
-import { effort, link, magnitude, org, problem, score, src, works } from "../helpers";
+import { effort, forProfit, funder, goal, link, magnitude, nonprofit, problem, score, src, works } from "../helpers";
 import { S } from "../sources";
 
 const L = {
@@ -25,9 +25,18 @@ const L = {
   ukElection2024: src("Wikipedia: 2024 United Kingdom general election", "https://en.wikipedia.org/wiki/2024_United_Kingdom_general_election"),
 };
 
-/** Meta problems: ones that help solve many others. Their links from goals live in each goal's area. */
+/**
+ * Meta problems: ones people care about mostly because they help solve many others. They sit under a goal of
+ * their own (which also holds Advance knowledge and Strengthen institutions, from their own area files), and
+ * other goals link to the ones they depend on from their own area files.
+ */
 export const area: SeedGraph = {
   problems: [
+    goal("improve-how-we-solve-problems", "Improve How We Solve Problems",
+      "Knowledge, institutions, cooperation and good decisions: the tools behind progress on every other goal.",
+      "Few people care about better science, stronger institutions or wiser group decisions purely for their own sake. They matter because almost every other problem gets easier to solve when humanity understands more, governs itself better, decides well and works together.",
+      { isMeta: true }),
+
     problem("better-human-cooperation", "Better human cooperation",
       "Help people, groups and nations work together on shared problems.",
       "Many of the world's biggest problems — climate change, arms races, pandemics — are coordination failures: everyone would be better off cooperating, but no one can act alone. By the UN's own tracking, only a small fraction of the Sustainable Development Goal targets are on track.",
@@ -78,6 +87,11 @@ export const area: SeedGraph = {
   ],
 
   links: [
+    link("improve-how-we-solve-problems", "advance-knowledge", score(5, "Almost every other kind of progress depends on new knowledge.", S.nsf)),
+    link("improve-how-we-solve-problems", "strengthen-institutions-and-governance", score(5, "Institutions decide how societies tackle every other problem.", S.wgi)),
+    link("improve-how-we-solve-problems", "better-collective-decision-making", score(4, "Institutional decisions steer many of the highest-stakes choices humanity makes.", S.eightyKDecisions)),
+    link("improve-how-we-solve-problems", "better-human-cooperation", score(4, "Many of the biggest problems are coordination failures no one can fix alone.", S.sdgReport)),
+
     link("better-human-cooperation", "strengthen-international-institutions", score(5, "Most global coordination problems run through international institutions.", L.unCommonAgenda, L.globalChallenges)),
     link("better-human-cooperation", "reduce-polarisation", score(3, "Groups that see each other as enemies cannot cooperate, even on shared problems.", L.polarisation, L.moreInCommon)),
     link("better-human-cooperation", "citizen-deliberation", score(2, "Deliberation helps divided publics find common ground, but so far only at small scale.", L.citizensAssemblies)),
@@ -96,33 +110,33 @@ export const area: SeedGraph = {
   ],
 
   organizations: [
-    org("united-nations-foundation", "United Nations Foundation", "https://unfoundation.org/", "Charity that supports the UN and builds partnerships around its work."),
-    org("stimson-center", "Stimson Center", "https://www.stimson.org/", "Think tank on international security and global governance."),
-    org("global-challenges-foundation", "Global Challenges Foundation", "https://globalchallenges.org/", "Foundation promoting better global governance of catastrophic risks."),
-    org("more-in-common", "More in Common", "https://www.moreincommon.com/", "Researches social divisions and how to bridge them."),
-    org("allsides", "AllSides", "https://www.allsides.com/", "Public benefit company that rates media bias and shows news from the left, centre and right side by side."),
-    org("braver-angels", "Braver Angels", "https://braverangels.org/", "Brings US Republicans and Democrats together for structured dialogue."),
-    org("stanford-deliberative-democracy-lab", "Stanford Deliberative Democracy Lab", "https://deliberation.stanford.edu/", "Researches and runs deliberative polls around the world."),
-    org("newdemocracy-foundation", "newDemocracy Foundation", "https://www.newdemocracy.com.au/", "Designs and runs citizens' juries and assemblies."),
-    org("computational-democracy-project", "The Computational Democracy Project", "https://compdemocracy.org/", "Develops Pol.is, an open-source tool for large-scale online deliberation."),
-    org("mass-lbp", "MASS LBP", "https://www.masslbp.com/", "Canadian company that designs and runs citizens' assemblies and reference panels for governments."),
-    org("go-vocal", "Go Vocal", "https://www.govocal.com/", "Company (formerly CitizenLab) that makes an online public participation platform for governments."),
-    org("jigsaw", "Jigsaw", "https://jigsaw.google/", "Unit of Google that builds technology for civil society, including AI tools for large-scale public deliberation."),
-    org("collective-intelligence-project", "Collective Intelligence Project", "https://www.cip.org/", "Builds ways for the public to steer transformative technology."),
-    org("good-judgment", "Good Judgment", "https://goodjudgment.com/", "Superforecasting company founded on the Good Judgment Project research."),
-    org("metaculus", "Metaculus", "https://www.metaculus.com/", "Public benefit company that runs an online forecasting platform and community."),
-    org("futuresearch", "FutureSearch", "https://futuresearch.ai/", "Startup building AI systems that forecast outcomes of business and policy decisions."),
-    org("mantic", "Mantic", "https://www.mantic.com/", "UK startup building AI systems that forecast world events."),
-    org("kalshi", "Kalshi", "https://kalshi.com/", "US prediction market exchange regulated by the Commodity Futures Trading Commission."),
-    org("polymarket", "Polymarket", "https://polymarket.com/", "Prediction market company, the largest built on cryptocurrency."),
-    org("forecasting-research-institute", "Forecasting Research Institute", "https://forecastingresearch.org/", "Researches forecasting methods for high-stakes questions."),
-    org("international-initiative-for-impact-evaluation", "International Initiative for Impact Evaluation", "https://www.3ieimpact.org/", "Funds and synthesises impact evaluations of development programmes."),
-    org("mathematica", "Mathematica", "https://www.mathematica.org/", "Employee-owned company that evaluates public policies and programmes."),
-    org("abt-global", "Abt Global", "https://www.abtglobal.com/", "Consulting and research company whose main lines include evaluating government programmes."),
-    org("center-for-election-science", "The Center for Election Science", "https://electionscience.org/", "Campaigns for approval voting in the United States."),
-    org("fairvote", "FairVote", "https://fairvote.org/", "Campaigns for ranked-choice voting and proportional representation in the United States."),
-    org("electoral-reform-society", "Electoral Reform Society", "https://electoral-reform.org.uk/", "Campaigns for proportional representation in the UK."),
-    org("arnold-ventures", "Arnold Ventures", "https://www.arnoldventures.org/", "Philanthropy that funds US policy reform in health, criminal justice, education and public finance."),
+    nonprofit("united-nations-foundation", "United Nations Foundation", "https://unfoundation.org/", "Charity that supports the UN and builds partnerships around its work."),
+    nonprofit("stimson-center", "Stimson Center", "https://www.stimson.org/", "Think tank on international security and global governance."),
+    nonprofit("global-challenges-foundation", "Global Challenges Foundation", "https://globalchallenges.org/", "Foundation promoting better global governance of catastrophic risks."),
+    nonprofit("more-in-common", "More in Common", "https://www.moreincommon.com/", "Researches social divisions and how to bridge them."),
+    forProfit("allsides", "AllSides", "https://www.allsides.com/", "Public benefit company that rates media bias and shows news from the left, centre and right side by side."),
+    nonprofit("braver-angels", "Braver Angels", "https://braverangels.org/", "Brings US Republicans and Democrats together for structured dialogue."),
+    nonprofit("stanford-deliberative-democracy-lab", "Stanford Deliberative Democracy Lab", "https://deliberation.stanford.edu/", "Researches and runs deliberative polls around the world."),
+    nonprofit("newdemocracy-foundation", "newDemocracy Foundation", "https://www.newdemocracy.com.au/", "Designs and runs citizens' juries and assemblies."),
+    nonprofit("computational-democracy-project", "The Computational Democracy Project", "https://compdemocracy.org/", "Develops Pol.is, an open-source tool for large-scale online deliberation."),
+    forProfit("mass-lbp", "MASS LBP", "https://www.masslbp.com/", "Canadian company that designs and runs citizens' assemblies and reference panels for governments."),
+    forProfit("go-vocal", "Go Vocal", "https://www.govocal.com/", "Company (formerly CitizenLab) that makes an online public participation platform for governments."),
+    forProfit("jigsaw", "Jigsaw", "https://jigsaw.google/", "Unit of Google that builds technology for civil society, including AI tools for large-scale public deliberation."),
+    nonprofit("collective-intelligence-project", "Collective Intelligence Project", "https://www.cip.org/", "Builds ways for the public to steer transformative technology."),
+    forProfit("good-judgment", "Good Judgment", "https://goodjudgment.com/", "Superforecasting company founded on the Good Judgment Project research."),
+    forProfit("metaculus", "Metaculus", "https://www.metaculus.com/", "Public benefit company that runs an online forecasting platform and community."),
+    forProfit("futuresearch", "FutureSearch", "https://futuresearch.ai/", "Startup building AI systems that forecast outcomes of business and policy decisions."),
+    forProfit("mantic", "Mantic", "https://www.mantic.com/", "UK startup building AI systems that forecast world events."),
+    forProfit("kalshi", "Kalshi", "https://kalshi.com/", "US prediction market exchange regulated by the Commodity Futures Trading Commission."),
+    forProfit("polymarket", "Polymarket", "https://polymarket.com/", "Prediction market company, the largest built on cryptocurrency."),
+    nonprofit("forecasting-research-institute", "Forecasting Research Institute", "https://forecastingresearch.org/", "Researches forecasting methods for high-stakes questions."),
+    funder("international-initiative-for-impact-evaluation", "International Initiative for Impact Evaluation", "https://www.3ieimpact.org/", "Funds and synthesises impact evaluations of development programmes."),
+    forProfit("mathematica", "Mathematica", "https://www.mathematica.org/", "Employee-owned company that evaluates public policies and programmes."),
+    forProfit("abt-global", "Abt Global", "https://www.abtglobal.com/", "Consulting and research company whose main lines include evaluating government programmes."),
+    nonprofit("center-for-election-science", "The Center for Election Science", "https://electionscience.org/", "Campaigns for approval voting in the United States."),
+    nonprofit("fairvote", "FairVote", "https://fairvote.org/", "Campaigns for ranked-choice voting and proportional representation in the United States."),
+    nonprofit("electoral-reform-society", "Electoral Reform Society", "https://electoral-reform.org.uk/", "Campaigns for proportional representation in the UK."),
+    funder("arnold-ventures", "Arnold Ventures", "https://www.arnoldventures.org/", "Philanthropy that funds US policy reform in health, criminal justice, education and public finance."),
   ],
 
   work: [
