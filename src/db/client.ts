@@ -41,7 +41,7 @@ async function openSeededMemoryDb(): Promise<Db> {
  * The app's database: Neon when DATABASE_URL is set. Otherwise each server
  * process gets its own in-memory PGlite copy of the seed graph — an on-disk
  * PGlite can't be shared by the several processes `next build` runs.
- * Neon is migrated with `pnpm db:migrate` and loaded with `pnpm seed`.
+ * Production builds migrate Neon and sync it to the seed files (`seed/deployBuild.ts`).
  */
 export function getDb(): Promise<Db> {
   const url = process.env.DATABASE_URL;

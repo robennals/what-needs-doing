@@ -11,7 +11,8 @@
     "e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "seed": "node --import tsx seed/run.ts",
+    "vercel-build": "node --import tsx seed/deployBuild.ts && next build",
+    "content:sync": "node --import tsx seed/syncCli.ts",
     "check-links": "node --import tsx seed/checkLinks.ts"
   },
   "dependencies": {
