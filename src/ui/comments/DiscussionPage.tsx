@@ -49,7 +49,7 @@ export async function DiscussionPage({ target: ref, threadRootId, compose = fals
                 ←
               </span>
               <span className="min-w-0">
-                <span className="vt-arrive block text-xs font-medium text-stone-500">{target.kind === "problem" ? "Problem" : "Organization"}</span>
+                <span className="vt-arrive block text-xs font-medium text-stone-600">{target.kind === "problem" ? "Problem" : "Organization"}</span>
                 <span className={`block font-semibold leading-snug ${theme?.text ?? "text-stone-900"}`}>
                   <MorphTitle morphKey={key}>{target.title}</MorphTitle>
                 </span>

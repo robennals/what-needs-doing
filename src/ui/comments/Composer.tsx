@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { MAX_COMMENT_LENGTH } from "@/src/comments/limits";
@@ -27,7 +28,9 @@ type Props = {
 
 /**
  * A comment box. Grows as you type; Ctrl/Cmd+Enter posts. Signed-out people
- * are sent to sign in (and back) when they try to write.
+ * (and people who haven't chosen a name) see a link styled like the box,
+ * which takes them to sign in and back. It's a link rather than a box that
+ * redirects when focused, so tabbing past it never leaves the page (WCAG 3.2.1).
  */
 export function Composer({ placeholder, submitLabel, pendingLabel = "Posting…", initialText = "", autoFocus, withAvatar, morphKey, onSubmit, onDone, onCancel }: Props) {
   const router = useRouter();
@@ -55,15 +58,10 @@ export function Composer({ placeholder, submitLabel, pendingLabel = "Posting…"
     box.current?.setSelectionRange(text.length, text.length);
   }, [autoFocus, loaded, viewer]);
 
-  // Someone who focused the box before we knew they were signed out is sent to sign in once we know.
-  useEffect(() => {
-    if (focused && loaded && !requireAccount()) {
-      setFocused(false);
-      box.current?.blur();
-    }
-  }, [focused, loaded]);
+  /** What someone must do before they can write here, once we know who they are. */
+  const accountStep = !loaded ? null : !viewer ? "sign-in" : !viewer.name.trim() ? "name" : null;
 
-  /** Whether the viewer can write. While the session is loading we assume so; the effect above catches up. */
+  /** Whether the viewer can write. While the session is loading we assume so. */
   function requireAccount(): boolean {
     if (!loaded) return true;
     if (!viewer) {
@@ -92,7 +90,7 @@ export function Composer({ placeholder, submitLabel, pendingLabel = "Posting…"
     });
   }
 
-  const open = focused || text.length > 0 || !!onCancel;
+  const open = !accountStep && (focused || text.length > 0 || !!onCancel);
   return (
     <form
       onSubmit={(e) => {
@@ -111,34 +109,41 @@ export function Composer({ placeholder, submitLabel, pendingLabel = "Posting…"
           {/* The box is drawn behind the text so it can morph without stretching the words. */}
           <MorphBox
             morphKey={morphKey}
-            className={`rounded-2xl bg-white ring-1 transition ${open ? "shadow-sm ring-stone-300" : "ring-stone-200"} group-focus-within:ring-2 group-focus-within:ring-stone-900`}
+            className={`rounded-2xl bg-white ring-1 ring-stone-500 transition ${open ? "shadow-sm" : ""} group-focus-within:ring-2 group-focus-within:ring-stone-900`}
           />
           <div className="relative">
-            <textarea
-              ref={box}
-              value={text}
-              rows={open ? 3 : 1}
-              maxLength={MAX_COMMENT_LENGTH}
-              placeholder={placeholder}
-              aria-label={placeholder}
-              onFocus={() => {
-                if (requireAccount()) setFocused(true);
-                else box.current?.blur();
-              }}
-              onChange={(e) => setText(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) submit();
-                if (e.key === "Escape" && onCancel) onCancel();
-              }}
-              className="block w-full resize-none rounded-2xl bg-transparent px-4 py-3 text-[15px] leading-relaxed placeholder:text-stone-400 focus:outline-none"
-            />
+            {accountStep ? (
+              <Link
+                href={accountStep === "sign-in" ? signInHref(currentPath()) : welcomeHref(currentPath())}
+                className="block rounded-2xl px-4 py-3 text-[15px] leading-relaxed text-stone-500 focus-visible:outline-none"
+              >
+                {placeholder}
+                <span className="sr-only">{accountStep === "sign-in" ? " (sign in first)" : " (choose a name first)"}</span>
+              </Link>
+            ) : (
+              <textarea
+                ref={box}
+                value={text}
+                rows={open ? 3 : 1}
+                maxLength={MAX_COMMENT_LENGTH}
+                placeholder={placeholder}
+                aria-label={placeholder}
+                onFocus={() => setFocused(true)}
+                onChange={(e) => setText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) submit();
+                  if (e.key === "Escape" && onCancel) onCancel();
+                }}
+                className="block w-full resize-none rounded-2xl bg-transparent px-4 py-3 text-[15px] leading-relaxed placeholder:text-stone-500 focus:outline-none"
+              />
+            )}
             {open && (
               <div className="flex items-center justify-end gap-2 px-3 pb-3">
                 {text.length > MAX_COMMENT_LENGTH - 500 && (
-                  <span className="mr-auto pl-1 text-xs text-stone-400">{MAX_COMMENT_LENGTH - text.length} left</span>
+                  <span className="mr-auto pl-1 text-xs text-stone-600">{MAX_COMMENT_LENGTH - text.length} left</span>
                 )}
                 {onCancel && (
-                  <button type="button" onClick={onCancel} className="rounded-full px-3 py-1.5 text-sm font-medium text-stone-500 hover:text-stone-900">
+                  <button type="button" onClick={onCancel} className="rounded-full px-3 py-1.5 text-sm font-medium text-stone-600 hover:text-stone-900">
                     Cancel
                   </button>
                 )}

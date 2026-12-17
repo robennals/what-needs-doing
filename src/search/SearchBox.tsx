@@ -125,7 +125,7 @@ export function SearchBox() {
           setOpen(true);
         }}
         onKeyDown={onKeyDown}
-        className="w-full rounded-full border border-stone-300 bg-white px-4 py-1.5 text-sm placeholder:text-stone-500 focus:border-stone-500"
+        className="w-full rounded-full border border-stone-500 bg-white px-4 py-1.5 text-sm placeholder:text-stone-500 focus:border-stone-500"
       />
       {showList && (
         <div className="absolute inset-x-0 z-20 mt-2 sm:left-auto sm:w-[28rem] overflow-hidden rounded-xl bg-white shadow-lg ring-1 ring-stone-200">

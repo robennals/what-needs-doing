@@ -19,7 +19,10 @@ export function relativeTime(iso: string, now: Date): string {
   });
 }
 
-/** A short "how long ago", kept current, with the full date on hover. */
+/**
+ * A short "how long ago", kept current, with the full date on hover. Screen
+ * readers hear the full date instead, since "5m" would be read as "5 metres".
+ */
 export function RelativeTime({ iso, className = "" }: { iso: string; className?: string }) {
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
@@ -30,7 +33,14 @@ export function RelativeTime({ iso, className = "" }: { iso: string; className?:
   return (
     <time dateTime={iso} title={new Date(iso).toLocaleString()} className={className}>
       {/* Rendered after mount so the server and browser agree. */}
-      {now ? relativeTime(iso, now) : " "}
+      {now ? (
+        <>
+          <span aria-hidden>{relativeTime(iso, now)}</span>
+          <span className="sr-only">{new Date(iso).toLocaleString(undefined, { dateStyle: "long", timeStyle: "short" })}</span>
+        </>
+      ) : (
+        " "
+      )}
     </time>
   );
 }

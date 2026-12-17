@@ -36,14 +36,13 @@ function HeartToggle({ target, title, initial, className = "" }: Props & { initi
       type="button"
       onClick={toggle}
       disabled={loaded && viewer !== null && following === null}
-      aria-pressed={on}
       data-testid="heart"
       title={on ? `You get a daily email about new comments on ${title}` : `Follow: get a daily email about new comments on ${title}`}
-      className={`group inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium ring-1 transition active:scale-95 ${
-        on ? "bg-rose-50 text-rose-600 ring-rose-200" : "bg-white/70 text-stone-600 ring-stone-200 hover:text-rose-600 hover:ring-rose-200"
+      className={`group inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium ring-1 transition active:scale-95 motion-reduce:active:scale-100 ${
+        on ? "bg-rose-50 text-rose-700 ring-rose-200" : "bg-white/70 text-stone-600 ring-stone-200 hover:text-rose-700 hover:ring-rose-200"
       } ${className}`}
     >
-      <HeartIcon filled={on} className={`size-4 transition-transform ${popped ? "animate-[heart-pop_350ms_ease-out]" : ""}`} />
+      <HeartIcon filled={on} className={`size-4 transition-transform ${popped ? "animate-[heart-pop_350ms_ease-out] motion-reduce:animate-none" : ""}`} />
       {on ? "Following" : "Follow"}
     </button>
   );

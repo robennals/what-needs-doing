@@ -75,7 +75,7 @@ export function CommentPreview({ target }: { target: TargetRef }) {
                       <MorphPart morphKey={commentKey(comment.id, "meta")}>
                         <p className="flex items-baseline gap-2 text-sm">
                           <span className="font-semibold text-stone-900">{comment.author?.name}</span>
-                          <RelativeTime iso={comment.createdAt} className="text-stone-400" />
+                          <RelativeTime iso={comment.createdAt} className="text-stone-500" />
                         </p>
                       </MorphPart>
                       <MorphPart morphKey={commentKey(comment.id, "body")}>

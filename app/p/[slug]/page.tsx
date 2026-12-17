@@ -100,7 +100,7 @@ export default async function ProblemPage({ params }: Props) {
                   {problem.effort.justification} Figures for {problem.effort.year}.
                 </p>
                 {isCited(problem.effort) ? (
-                  <ul className="mt-1 space-y-0.5">
+                  <ul className="mt-1 space-y-1">
                     {problem.effort.sources.map((source) => (
                       <li key={source.url}>
                         <ExternalLink href={source.url} className="text-stone-700 underline underline-offset-2">
@@ -219,7 +219,7 @@ export default async function ProblemPage({ params }: Props) {
                     {parent.priority && (
                       <>
                         <p className="vt-arrive mt-1 text-stone-700">{parent.priority.justification}</p>
-                        <ul className="vt-arrive relative mt-2 space-y-0.5 text-sm">
+                        <ul className="vt-arrive relative mt-2 space-y-1 text-sm">
                           {parent.priority.sources.map((source) => (
                             <li key={source.url}>
                               <ExternalLink href={source.url} className="text-stone-600 underline underline-offset-2">
