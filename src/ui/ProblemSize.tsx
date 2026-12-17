@@ -12,13 +12,13 @@ import { CitedMark, effortSummary, isCited } from "./EffortText";
 /** `onFill` is for tags on a solid coloured card, where the outline takes the card's text colour instead of grey. */
 type MagnitudeTagProps = { magnitude: Magnitude; onFill?: boolean; className?: string };
 
-/** "~600,000 deaths a year" as an outline pill. Cards are links, so the tag itself never links. */
+/** "~600,000 deaths a year" as a one-line outline pill, cropped with "…" when it doesn't fit. Cards are links, so the tag itself never links. */
 export function MagnitudeTag({ magnitude, onFill = false, className = "" }: MagnitudeTagProps) {
   return (
     <span
       data-testid="magnitude"
       title={magnitude.text}
-      className={`inline-block rounded-full px-2 py-0.5 font-medium ring-1 ring-inset ${onFill ? "ring-current/50" : "text-stone-600 ring-stone-300"} ${className}`}
+      className={`inline-block max-w-full min-w-0 truncate rounded-full px-2 py-0.5 font-medium ring-1 ring-inset ${onFill ? "ring-current/50" : "text-stone-600 ring-stone-300"} ${className}`}
     >
       {magnitude.text}
     </span>
@@ -46,7 +46,7 @@ export function SizeLine({ magnitude, effort, className }: SizeLineProps) {
   if (!magnitude && !effort) return null;
   return (
     <p data-testid="size-line" className={`flex items-center gap-x-2 text-xs whitespace-nowrap text-stone-600 ${className}`}>
-      {magnitude && <MagnitudeTag magnitude={magnitude} className="min-w-0 truncate" />}
+      {magnitude && <MagnitudeTag magnitude={magnitude} />}
       {effort && <EffortFigures effort={effort} emphasis="" />}
     </p>
   );
@@ -69,34 +69,27 @@ function SourceLinks({ sources }: { sources: Source[] }) {
 
 type ProblemSizeProps = { magnitude: Magnitude | null; effort: Effort | null; theme: Theme };
 
-/** The size line in full on a problem's own page; "How we know" opens each figure's sources. */
+/** The size line on a problem's own page; "How we know" opens the full magnitude and each figure's sources. */
 export function ProblemSize({ magnitude, effort, theme }: ProblemSizeProps) {
   if (!magnitude && !effort) return null;
-  const line = (
-    <>
-      {magnitude && <MagnitudeTag magnitude={magnitude} />}
-      {effort && <EffortFigures effort={effort} emphasis={`font-semibold ${theme.text}`} />}
-    </>
-  );
-  // A magnitude with no source and no effort has nothing to explain, so it isn't expandable.
-  if (!effort && !magnitude?.source)
-    return (
-      <p data-testid="problem-size" className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-stone-600">
-        {line}
-      </p>
-    );
   return (
     <details data-testid="problem-size" className="group mt-4 max-w-3xl text-sm text-stone-600">
       <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1">
-        {line}
+        {magnitude && <MagnitudeTag magnitude={magnitude} />}
+        {effort && <EffortFigures effort={effort} emphasis={`font-semibold ${theme.text}`} />}
         <span className="text-stone-400 underline underline-offset-2 group-open:hidden">How we know</span>
       </summary>
-      {magnitude?.source && (
+      {/* The chip may be cropped, so the full magnitude is always here. */}
+      {magnitude && (
         <p data-testid="magnitude-source" className="mt-2">
-          <span className="font-medium text-stone-700">Size:</span>{" "}
-          <a href={magnitude.source.url} target="_blank" rel="noreferrer" className="text-stone-500 underline underline-offset-2">
-            {magnitude.source.title}
-          </a>
+          <span className="font-medium text-stone-700">Size:</span> {magnitude.text}.{" "}
+          {magnitude.source ? (
+            <a href={magnitude.source.url} target="_blank" rel="noreferrer" className="text-stone-500 underline underline-offset-2">
+              {magnitude.source.title}
+            </a>
+          ) : (
+            <span className="text-stone-500">No source yet.</span>
+          )}
         </p>
       )}
       {effort && (

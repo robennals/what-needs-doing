@@ -20,7 +20,7 @@ export default async function Home() {
         </p>
       </section>
       {/* Goals are deliberately unranked: people disagree about which matters most. */}
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {goals.map((goal) => {
           const theme = themeFor(goal.colorKey);
           return (

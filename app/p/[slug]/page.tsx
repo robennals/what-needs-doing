@@ -100,7 +100,7 @@ export default async function ProblemPage({ params }: Props) {
               No sub-problems mapped yet.
             </p>
           ) : (
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
               {children.map((card) => (
                 <SubProblemCard key={card.slug} card={card} theme={theme} parentTitle={problem.title} priorityKey={problem.priorityKey} />
               ))}

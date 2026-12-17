@@ -53,7 +53,22 @@ test("a card shows how big a problem is and what's going into it on one line, in
   const size = page.locator("header").getByTestId("problem-size");
   await expect(size.getByTestId("magnitude")).toHaveText("~1 in 10 risk of AI catastrophe by 2100 (Ord)");
   await size.getByText("How we know").click();
-  await expect(size.getByTestId("magnitude-source").getByRole("link", { name: /The Precipice/ })).toHaveAttribute("href", "https://theprecipice.com/");
+  const full = size.getByTestId("magnitude-source");
+  await expect(full).toContainText("Size: ~1 in 10 risk of AI catastrophe by 2100 (Ord).");
+  await expect(full.getByRole("link", { name: /The Precipice/ })).toHaveAttribute("href", "https://theprecipice.com/");
+});
+
+test("magnitude chips stay on one line everywhere, cropping when they don't fit", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  for (const path of ["/", "/p/reduce-existential-risk", "/p/ai-safety"]) {
+    await page.goto(path);
+    // A one-line chip must crop rather than stretch its card past the screen.
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(360);
+    for (const chip of await page.getByTestId("magnitude").all()) {
+      const { lineHeight, height } = await chip.evaluate((el) => ({ lineHeight: parseFloat(getComputedStyle(el).lineHeight), height: el.clientHeight }));
+      expect(height, path).toBeLessThan(lineHeight * 2);
+    }
+  }
 });
 
 test("a meta problem shows every goal it helps solve", async ({ page }) => {
