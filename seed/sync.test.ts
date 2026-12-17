@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createTestDb, type Db } from "@/src/db/client";
-import { comments, effortEstimates, externalAnalyses, follows, links, organizations, problemOrganizations, problems, user } from "@/src/db/schema";
+import { comments, effortEstimates, externalAnalyses, follows, links, organizations, problemOrganizations, problems, suggestions, user } from "@/src/db/schema";
 import type { SeedGraph } from "@/src/graph/validate";
 import { seedGraph } from "./graph";
 import { analysis, effort, goal, link, nonprofit, problem, score, works } from "./helpers";
@@ -132,6 +132,20 @@ describe("syncContent", () => {
     expect(await problemId(db, "child-c")).toBeDefined();
     const [row] = await db.select().from(problems).where(eq(problems.slug, "goal-a"));
     expect(row.title).toBe("Goal A");
+  });
+
+  it("refuses to delete a problem with members' suggestions on it", async () => {
+    const db = await seeded();
+    await db.insert(user).values({ id: "u1", name: "Someone", email: "someone@example.com" });
+    const childC = await problemId(db, "child-c");
+    if (!childC) throw new Error("child-c should be seeded");
+    await db
+      .insert(suggestions)
+      .values({ problemId: childC, kind: "sub_problem", authorId: "u1", title: "T", body: "B", moderation: "visible" });
+    const graph = base();
+    graph.problems = graph.problems.filter((p) => p.slug !== "child-c");
+    graph.links = graph.links.filter((l) => l.child !== "child-c");
+    await expect(syncContent(db, graph)).rejects.toThrow(/child-c is gone from the seed files but has 1 comment\(s\), follow\(s\) or suggestion\(s\)/);
   });
 
   it("counts follows as well as comments", async () => {

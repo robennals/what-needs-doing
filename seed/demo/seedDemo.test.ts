@@ -5,6 +5,7 @@ import { createTestDb } from "@/src/db/client";
 import { seedGraph } from "@/seed/graph";
 import { seedDb } from "@/seed/seedDb";
 import { DEMO_THREADS, type DemoComment } from "./comments";
+import { getPageSuggestions } from "@/src/suggestions/service";
 import { seedDemo } from "./seedDemo";
 
 function repliesAreNewer(comment: DemoComment): boolean {
@@ -20,6 +21,7 @@ describe("demo comments", () => {
     const tree = await getDiscussion(db, target!, null);
     expect(tree.length).toBeGreaterThan(2);
     expect(tree.some((c) => c.deleted)).toBe(true);
+    expect((await getPageSuggestions(db, "loneliness")).map((s) => s.kind)).toEqual(["sub_problem", "organization"]);
   });
 
   it("only reply after the comment they reply to", () => {
