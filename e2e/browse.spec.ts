@@ -23,14 +23,20 @@ test("a goal page lists its sub-problems in priority order", async ({ page }) =>
   await expect(page.getByText(/priority|severity/i)).toHaveCount(0);
 });
 
-test("problem cards tag how big each problem is, and the problem's own page links the figure's source", async ({ page }) => {
+test("a card shows how big a problem is and what's going into it on one line, in full on its own page", async ({ page }) => {
   await page.goto("/p/reduce-existential-risk");
-  const card = page.getByTestId("sub-problem").filter({ hasText: "Make advanced AI safe" });
-  await expect(card.getByTestId("magnitude")).toHaveText("~1 in 10 risk of AI catastrophe by 2100 (Ord)");
+  const line = page.getByTestId("sub-problem").filter({ hasText: "Make advanced AI safe" }).getByTestId("size-line");
+  await expect(line.getByTestId("magnitude")).toHaveText("~1 in 10 risk of AI catastrophe by 2100 (Ord)");
+  await expect(line.getByTestId("effort")).toContainText(/^Going in: \$[\d.]+[KMBT]? a year/);
+  // One line, however long: the magnitude is clipped rather than wrapped.
+  const box = await line.boundingBox();
+  expect(box?.height).toBeLessThan(30);
+
   await page.goto("/p/ai-safety");
-  const line = page.getByTestId("magnitude-line");
-  await expect(line).toContainText("~1 in 10 risk of AI catastrophe by 2100 (Ord)");
-  await expect(line.getByRole("link", { name: /The Precipice/ })).toHaveAttribute("href", "https://theprecipice.com/");
+  const size = page.locator("header").getByTestId("problem-size");
+  await expect(size.getByTestId("magnitude")).toHaveText("~1 in 10 risk of AI catastrophe by 2100 (Ord)");
+  await size.getByText("How we know").click();
+  await expect(size.getByTestId("magnitude-source").getByRole("link", { name: /The Precipice/ })).toHaveAttribute("href", "https://theprecipice.com/");
 });
 
 test("a meta problem shows every goal it helps solve", async ({ page }) => {
@@ -72,25 +78,27 @@ test("a second-level problem breaks down into a third level, which links back up
 
 test("a problem shows the money and people going into it, marked as cited, without hedging symbols", async ({ page }) => {
   await page.goto("/p/ai-safety");
-  const effort = page.getByTestId("current-effort");
-  await expect(effort).toHaveAttribute("data-cited", "true");
-  await expect(effort).toContainText(/^Going into this: \$[\d.]+[KMBT]? a year · [\d,]+ people\s*cited/);
-  await expect(effort).not.toContainText("≈");
   // The figures describe the problem itself, so they're a line in its header, not a card of their own.
-  await expect(page.locator("header").getByTestId("current-effort")).toBeVisible();
+  const size = page.locator("header").getByTestId("problem-size");
+  const effort = size.getByTestId("effort");
+  await expect(effort).toHaveAttribute("data-cited", "true");
+  await expect(effort).toContainText(/^Going in: \$[\d.]+[KMBT]? a year · [\d,]+ people\s*cited/);
+  await expect(effort).not.toContainText("≈");
   await expect(page.getByRole("heading", { name: "Money and people going into this" })).toHaveCount(0);
   // The explanation and sources open from the line.
-  await effort.getByText("How we know").click();
-  await expect(effort.getByRole("link").first()).toBeVisible();
-  await expect(effort.getByRole("link").first()).toHaveAttribute("href", /^https:\/\//);
+  await size.getByText("How we know").click();
+  const explanation = size.getByTestId("effort-explanation");
+  await expect(explanation.getByRole("link").first()).toBeVisible();
+  await expect(explanation.getByRole("link").first()).toHaveAttribute("href", /^https:\/\//);
 });
 
 test("an estimate without a source is shown as our rough guess", async ({ page }) => {
   await page.goto("/p/wild-animal-welfare");
-  const effort = page.getByTestId("current-effort");
-  await expect(effort).toHaveAttribute("data-cited", "false");
-  await expect(effort).toContainText("rough guess");
-  await expect(effort).toContainText("No source yet: this is our rough guess.");
+  const size = page.locator("header").getByTestId("problem-size");
+  await expect(size.getByTestId("effort")).toHaveAttribute("data-cited", "false");
+  await expect(size.getByTestId("effort")).toContainText("rough guess");
+  await size.getByText("How we know").click();
+  await expect(size.getByTestId("effort-explanation")).toContainText("No source yet: this is our rough guess.");
 });
 
 test("a broad problem shows the organizations working on each of its sub-problems", async ({ page }) => {

@@ -1,7 +1,7 @@
 import { getDb } from "@/src/db/client";
 import { getGoals } from "@/src/graph/queries";
 import { themeFor } from "@/src/ui/colors";
-import { MagnitudeTag } from "@/src/ui/MagnitudeTag";
+import { MagnitudeTag } from "@/src/ui/ProblemSize";
 import { MorphBox, MorphLink, MorphSource, MorphTitle } from "@/src/ui/morph";
 import { problemKey } from "@/src/ui/morphKeys";
 
@@ -35,7 +35,7 @@ export default async function Home() {
                     <MorphTitle morphKey={problemKey(goal.slug)}>{goal.title}</MorphTitle>
                   </h2>
                   <p className="vt-arrive relative mt-2 text-sm opacity-90">{goal.summary}</p>
-                  {goal.magnitude && <MagnitudeTag magnitude={goal.magnitude} onFill className="vt-arrive relative mt-3 self-start" />}
+                  {goal.magnitude && <MagnitudeTag magnitude={goal.magnitude} onFill className="vt-arrive relative mt-3 self-start text-xs" />}
                 </MorphLink>
               </MorphSource>
             </li>
