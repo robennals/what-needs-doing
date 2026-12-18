@@ -14,6 +14,18 @@ const primary =
 const demoButton = "flex items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition hover:-translate-y-0.5 hover:shadow-md disabled:opacity-60";
 
 type DemoAccount = { email: string; name: string };
+
+/**
+ * What to tell someone when a sign-in step fails: too many tries, our own
+ * failure (a 5xx, or no response at all), or else `theirs` — a problem with
+ * what they typed. Blaming their input for our failure sends them hunting for
+ * a typo that isn't there.
+ */
+function failureMessage(status: number | undefined, theirs: string): string {
+  if (status === 429) return "Too many tries. Please wait a minute.";
+  if (!status || status >= 500) return "Sign-in isn't working on our side right now. Please try again in a few minutes.";
+  return theirs;
+}
 type Props = { next: string; demoAccounts: DemoAccount[] };
 
 /**
@@ -41,7 +53,7 @@ export function SignInForm({ next, demoAccounts }: Props) {
     setError(null);
     startTransition(async () => {
       const { error } = await authClient.emailOtp.sendVerificationOtp({ email: email.trim(), type: "sign-in" });
-      if (error) return setError(error.status === 429 ? "Too many tries. Please wait a minute." : "Check that email address and try again.");
+      if (error) return setError(failureMessage(error.status, "Check that email address and try again."));
       setDevPin(await devPinFor(email.trim()));
       setStep("pin");
       requestAnimationFrame(() => pinInput.current?.focus());
@@ -53,7 +65,7 @@ export function SignInForm({ next, demoAccounts }: Props) {
     setError(null);
     startTransition(async () => {
       const { data, error } = await authClient.signIn.emailOtp({ email: email.trim(), otp: code });
-      if (error || !data) return setError(error?.status === 429 ? "Too many tries. Please wait a minute." : "That PIN didn't work. Check it, or send a new one.");
+      if (error || !data) return setError(failureMessage(error?.status, "That PIN didn't work. Check it, or send a new one."));
       await finish(data.user.name);
     });
   }
