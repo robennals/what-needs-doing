@@ -20,7 +20,9 @@ export function AccountChip() {
       </Link>
     );
   return (
-    <Link href="/account" aria-label="Your account" title={viewer.name || "Your account"} className="block rounded-full ring-stone-300 transition hover:ring-2">
+    // Not prefetched: the account page is personal, so it can't be cached, and prefetching it from
+    // every page would run it on the server for every page view.
+    <Link href="/account" prefetch={false} aria-label="Your account" title={viewer.name || "Your account"} className="block rounded-full ring-stone-300 transition hover:ring-2">
       <Avatar name={viewer.name} image={viewer.image} />
     </Link>
   );
