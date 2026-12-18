@@ -83,8 +83,10 @@ describe("reviewing", () => {
   it("lists pending suggestions with their page and author, and hides reviewed ones from the page", async () => {
     const { db, ann } = await setup();
     const first = await suggestFor(db, ann, subProblem);
-    await suggestFor(db, ann, { ...subProblem, title: "Second" });
-    if (!first.ok) throw new Error("expected ok");
+    const second = await suggestFor(db, ann, { ...subProblem, title: "Second" });
+    if (!first.ok || !second.ok) throw new Error("expected ok");
+    // Both can land in the same millisecond, which would leave their order to chance.
+    await db.update(suggestions).set({ createdAt: new Date(Date.now() + 1000) }).where(eq(suggestions.id, second.suggestion.id));
 
     const queue = await listForReview(db);
     expect(queue.map((s) => s.title)).toEqual(["Second", "Cheaper rent"]);
