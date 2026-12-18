@@ -36,9 +36,12 @@ export default async function ProblemPage({ params }: Props) {
   const { slug } = await params;
   const [page, suggestions] = await Promise.all([getProblemPage(db, slug), getPageSuggestions(db, slug)]);
   if (!page) notFound();
-  const { problem, parents, children, organizations, subProblemOrganizations, analyses } = page;
+  const { problem, parents, children, organizations, subProblemOrganizations, hasDeeperOrganizations, analyses } = page;
   // With no sub-problems of our own but analysis elsewhere, the empty breakdown is left out so the page doesn't read as unfinished.
   const showBreakdown = children.length > 0 || analyses.length === 0;
+  const listsNoOrganizations = organizations.length === 0 && subProblemOrganizations.length === 0;
+  // A broad problem whose organizations all sit further down shows none here, but saying nobody works on it would be wrong.
+  const showsWho = !problem.isGoal && !(listsNoOrganizations && hasDeeperOrganizations);
   // An organization can be listed more than once; only its first card morphs by default.
   const firstCard = new Set<string>();
   const isFirstCard = (slug: string) => {
@@ -132,7 +135,7 @@ export default async function ProblemPage({ params }: Props) {
           </section>
         )}
 
-        {!problem.isGoal && (
+        {showsWho && (
           <section data-testid="who">
             <h2 className="vt-arrive text-xl font-semibold">Who&apos;s working on this</h2>
             {organizations.length > 0 && (
@@ -159,7 +162,7 @@ export default async function ProblemPage({ params }: Props) {
                 </ul>
               </div>
             ))}
-            {organizations.length === 0 && subProblemOrganizations.length === 0 && (
+            {listsNoOrganizations && (
               <p className="vt-arrive mt-3 rounded-2xl border-2 border-dashed border-stone-200 p-4 text-stone-500">
                 We haven&apos;t found an organization doing significant work on this yet.
               </p>
