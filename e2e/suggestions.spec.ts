@@ -20,7 +20,11 @@ test("signed out, suggesting goes to sign-in first", async ({ page }) => {
   await expect(page).toHaveURL(/\/sign-in\?next=%2Fp%2Floneliness/);
 });
 
-test("a member's suggestion shows straight away as theirs, waiting for review", async ({ page }) => {
+test("a member's suggestion shows straight away as theirs, and to others on their next load", async ({ page, browser }) => {
+  const visitor = await browser.newPage();
+  await visitor.goto("/p/ai-safety"); // Caches the page before the suggestion exists.
+  await expect(visitor.getByTestId("suggestions-sub_problem").getByRole("button", { name: /suggestions? from members/ })).toHaveCount(0);
+
   await signInAs(page, "Tom Okafor", "/p/ai-safety");
   const helps = page.getByTestId("suggestions-sub_problem");
   await helps.getByRole("button", { name: "+ Suggest something that would help" }).click();
@@ -31,4 +35,11 @@ test("a member's suggestion shows straight away as theirs, waiting for review", 
   await expect(helps.getByRole("status")).toContainText("An editor will review it");
   await expect(helps.getByTestId("suggestion")).toContainText(["Train more AI safety researchers"]);
   await expect(helps.getByTestId("suggestion")).toContainText(["Yours, waiting for review"]);
+
+  // The cached page was refreshed by the suggestion, so someone else sees it on reload.
+  await visitor.reload();
+  const theirs = visitor.getByTestId("suggestions-sub_problem");
+  await theirs.getByRole("button", { name: "Show 1 suggestion from members" }).click();
+  await expect(theirs.getByTestId("suggestion")).toContainText(["Train more AI safety researchers"]);
+  await visitor.close();
 });

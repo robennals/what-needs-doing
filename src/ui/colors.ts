@@ -1,4 +1,4 @@
-import type { ColorKey } from "@/src/graph/queries";
+import type { ColorKey } from "@/src/graph/colors";
 
 /** Colour themes. Each goal owns one, meta problems (and the meta goal) share one; the queries decide which a problem uses. */
 export type Theme = {

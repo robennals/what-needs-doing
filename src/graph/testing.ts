@@ -1,12 +1,14 @@
 import type { Db } from "@/src/db/client";
 import { effortEstimates, externalAnalyses, links, organizations, priorityScores, problemOrganizations, problems } from "@/src/db/schema";
 import type { ItemStatus } from "@/src/db/schema";
+import type { ColorKey } from "./colors";
 
 /** Test helpers for building small graphs. */
 export async function addProblem(
   db: Db,
   slug: string,
-  opts: { isGoal?: boolean; isMeta?: boolean; status?: ItemStatus; title?: string } = {},
+  /** `colorKey` is stored as given: the content sync works it out, not these helpers. */
+  opts: { isGoal?: boolean; isMeta?: boolean; status?: ItemStatus; title?: string; colorKey?: ColorKey } = {},
 ) {
   const [row] = await db
     .insert(problems)
@@ -18,6 +20,7 @@ export async function addProblem(
       isGoal: opts.isGoal ?? false,
       isMeta: opts.isMeta ?? false,
       status: opts.status ?? "official",
+      colorKey: opts.colorKey ?? null,
     })
     .returning();
   return row;

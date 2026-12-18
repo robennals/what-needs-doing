@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import { getDb } from "@/src/db/client";
-import { getAllOrganizationSlugs, getOrganizationPage } from "@/src/graph/queries";
+import { getOrganizationPage } from "@/src/graph/queries";
 import { themeFor } from "@/src/ui/colors";
 import { MorphBox, MorphLink, MorphSource, MorphTitle } from "@/src/ui/morph";
 import { organizationKey, problemKey } from "@/src/ui/morphKeys";
@@ -9,22 +10,27 @@ import { kindLabel, OrganizationBadge } from "@/src/ui/OrganizationCard";
 import { CommentPreview } from "@/src/ui/comments/CommentPreview";
 import { TopicHeartButton } from "@/src/ui/comments/HeartButton";
 
-export const revalidate = 60;
+/** Cached until the next deploy (map content only changes then). Comments load separately, per visitor. */
+export const revalidate = false;
 export const dynamicParams = true;
 
 type Props = { params: Promise<{ slug: string }> };
 
+/** None at build time: each page is rendered on its first visit, then cached. */
 export async function generateStaticParams() {
-  return (await getAllOrganizationSlugs(await getDb())).map((slug) => ({ slug }));
+  return [];
 }
 
+/** One database read per render, shared by the page and its metadata. */
+const loadPage = cache(async (slug: string) => getOrganizationPage(await getDb(), slug));
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const page = await getOrganizationPage(await getDb(), (await params).slug);
+  const page = await loadPage((await params).slug);
   return page ? { title: page.organization.name, description: page.organization.summary } : {};
 }
 
 export default async function OrganizationPage({ params }: Props) {
-  const page = await getOrganizationPage(await getDb(), (await params).slug);
+  const page = await loadPage((await params).slug);
   if (!page) notFound();
   const { organization, problems } = page;
   const key = organizationKey(organization.slug);

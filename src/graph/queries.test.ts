@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { createTestDb } from "@/src/db/client";
 import { problemOrganizations } from "@/src/db/schema";
-import { getAllOrganizationSlugs, getAllSlugs, getGoals, getOrganizationPage, getProblemPage, getSearchIndex, getUnderServed } from "@/src/graph/queries";
+import { getGoals, getOrganizationPage, getProblemPage, getSearchIndex, getUnderServed } from "@/src/graph/queries";
 import { addAnalysis, addEffort, addLink, addOrganization, addPriority, addProblem } from "@/src/graph/testing";
 
 describe("getGoals", () => {
@@ -16,8 +16,8 @@ describe("getGoals", () => {
 
   it("puts the meta goal last, in the meta colour", async () => {
     const db = await createTestDb();
-    await addProblem(db, "aaa-meta", { isGoal: true, isMeta: true, title: "Aaa meta" });
-    await addProblem(db, "zeta", { isGoal: true, title: "Zeta" });
+    await addProblem(db, "aaa-meta", { isGoal: true, isMeta: true, title: "Aaa meta", colorKey: "meta" });
+    await addProblem(db, "zeta", { isGoal: true, title: "Zeta", colorKey: "zeta" });
     expect((await getGoals(db)).map((g) => [g.slug, g.colorKey])).toEqual([["zeta", "zeta"], ["aaa-meta", "meta"]]);
   });
 });
@@ -96,38 +96,19 @@ describe("getProblemPage", () => {
 });
 
 describe("colours", () => {
-  it("colours a deep problem by the goal its highest-starred parent serves", async () => {
+  // Working colours out is `colorKeys`' job (see colors.test.ts); pages show the stored colour.
+  it("shows each problem's stored colour, on its own page and on its parents' and children's cards", async () => {
     const db = await createTestDb();
-    const a = await addProblem(db, "a", { isGoal: true });
-    const b = await addProblem(db, "b", { isGoal: true });
-    const mid = await addProblem(db, "mid");
-    const leaf = await addProblem(db, "leaf");
-    await addLink(db, a.id, mid.id, 3);
-    await addLink(db, b.id, mid.id, 5);
+    const goal = await addProblem(db, "goal", { isGoal: true, colorKey: "goal" });
+    const mid = await addProblem(db, "mid", { colorKey: "goal" });
+    const leaf = await addProblem(db, "leaf", { colorKey: "meta" });
+    await addLink(db, goal.id, mid.id, 3);
     await addLink(db, mid.id, leaf.id, 4);
-    const page = await getProblemPage(db, "leaf");
-    expect(page?.problem.colorKey).toBe("b");
-    expect(page?.parents.map((p) => p.colorKey)).toEqual(["b"]);
-    expect((await getGoals(db)).map((g) => g.colorKey)).toEqual(["a", "b"]);
-  });
-
-  it("colours meta problems, and problems that mainly serve one, as meta", async () => {
-    const db = await createTestDb();
-    const goal = await addProblem(db, "goal", { isGoal: true });
-    const meta = await addProblem(db, "meta", { isMeta: true });
-    const leaf = await addProblem(db, "leaf");
-    await addLink(db, goal.id, meta.id, 5);
-    await addLink(db, meta.id, leaf.id, 4);
-    expect((await getProblemPage(db, "leaf"))?.problem.colorKey).toBe("meta");
-    expect((await getProblemPage(db, "goal"))?.children[0].colorKey).toBe("meta");
-  });
-
-  it("has no colour for a problem with no official parent", async () => {
-    const db = await createTestDb();
-    const goal = await addProblem(db, "goal", { isGoal: true });
-    const orphan = await addProblem(db, "orphan");
-    await addLink(db, goal.id, orphan.id, 5, "suggested");
-    expect((await getProblemPage(db, "orphan"))?.problem.colorKey).toBeNull();
+    const page = await getProblemPage(db, "mid");
+    expect(page?.problem.colorKey).toBe("goal");
+    expect(page?.parents.map((p) => p.colorKey)).toEqual(["goal"]);
+    expect(page?.children.map((c) => c.colorKey)).toEqual(["meta"]);
+    expect((await getGoals(db)).map((g) => g.colorKey)).toEqual(["goal"]);
   });
 });
 
@@ -220,9 +201,9 @@ describe("outside analyses", () => {
 describe("getOrganizationPage", () => {
   it("lists the problems an organization works on, with its note and each problem's colour", async () => {
     const db = await createTestDb();
-    const goal = await addProblem(db, "goal", { isGoal: true, title: "Goal" });
-    const b = await addProblem(db, "b", { title: "Beta" });
-    const a = await addProblem(db, "a", { title: "Alpha" });
+    const goal = await addProblem(db, "goal", { isGoal: true, title: "Goal", colorKey: "goal" });
+    const b = await addProblem(db, "b", { title: "Beta", colorKey: "goal" });
+    const a = await addProblem(db, "a", { title: "Alpha", colorKey: "goal" });
     await addLink(db, goal.id, a.id, 3);
     await addLink(db, goal.id, b.id, 3);
     const org = await addOrganization(db, "acme", b.id);
@@ -235,14 +216,14 @@ describe("getOrganizationPage", () => {
     ]);
   });
 
-  it("returns null for an unknown or rejected organization, and leaves rejected ones out of the slugs", async () => {
+  it("returns null for an unknown or rejected organization", async () => {
     const db = await createTestDb();
     const p = await addProblem(db, "p");
     await addOrganization(db, "ok", p.id);
     await addOrganization(db, "spam", p.id, "rejected");
     expect(await getOrganizationPage(db, "nope")).toBeNull();
     expect(await getOrganizationPage(db, "spam")).toBeNull();
-    expect(await getAllOrganizationSlugs(db)).toEqual(["ok"]);
+    expect((await getOrganizationPage(db, "ok"))?.organization.slug).toBe("ok");
   });
 });
 
@@ -294,20 +275,11 @@ describe("under-served", () => {
   });
 });
 
-describe("getAllSlugs", () => {
-  it("excludes rejected problems", async () => {
-    const db = await createTestDb();
-    await addProblem(db, "ok");
-    await addProblem(db, "gone", { status: "rejected" });
-    expect(await getAllSlugs(db)).toEqual(["ok"]);
-  });
-});
-
 describe("getSearchIndex", () => {
   it("lists problems with their colour and organizations, leaving rejected ones out", async () => {
     const db = await createTestDb();
-    const goal = await addProblem(db, "goal", { isGoal: true, title: "Goal" });
-    const child = await addProblem(db, "child", { title: "Child" });
+    const goal = await addProblem(db, "goal", { isGoal: true, title: "Goal", colorKey: "goal" });
+    const child = await addProblem(db, "child", { title: "Child", colorKey: "goal" });
     await addProblem(db, "spam", { status: "rejected" });
     await addLink(db, goal.id, child.id, 3);
     await addOrganization(db, "acme", child.id);

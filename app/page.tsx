@@ -6,7 +6,8 @@ import { MagnitudeTag } from "@/src/ui/ProblemSize";
 import { MorphBox, MorphLink, MorphSource, MorphTitle } from "@/src/ui/morph";
 import { problemKey } from "@/src/ui/morphKeys";
 
-export const revalidate = 60;
+/** Cached until the next deploy (map content only changes then). Comments load separately, per visitor. */
+export const revalidate = false;
 
 export default async function Home() {
   const goals = await getGoals(await getDb());

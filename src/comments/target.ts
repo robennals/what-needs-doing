@@ -1,7 +1,8 @@
 import { and, eq, ne } from "drizzle-orm";
 import type { Db } from "@/src/db/client";
 import { organizations } from "@/src/db/schema";
-import { getProblemHeader, type ColorKey } from "@/src/graph/queries";
+import type { ColorKey } from "@/src/graph/colors";
+import { getProblemHeader } from "@/src/graph/queries";
 
 /** A page people can comment on and follow, as named in URLs. */
 export type TargetRef = { kind: "problem" | "organization"; slug: string };

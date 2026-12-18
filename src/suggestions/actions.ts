@@ -14,7 +14,7 @@ export async function suggest(input: SuggestionInput): Promise<SuggestResult> {
   const id = result.suggestion.id;
   // Sent after the response, so suggesting doesn't wait on the email service.
   after(() => tellAdminAboutSuggestion(db, id));
-  // The page is pre-built; rebuild it so others see the suggestion without waiting for the next revalidation.
+  // The page is cached until something changes it; this is that change, so others see the suggestion on their next load.
   if (!result.hiddenReason) revalidatePath(`/p/${input.problemSlug}`);
   return result;
 }

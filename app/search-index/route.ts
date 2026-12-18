@@ -1,9 +1,9 @@
 import { getDb } from "@/src/db/client";
 import { getSearchIndex } from "@/src/graph/queries";
 
-/** Built once and refreshed at most once a minute, like the pages. */
+/** Built once per deploy, like the pages: problems and organizations only change then. */
 export const dynamic = "force-static";
-export const revalidate = 60;
+export const revalidate = false;
 
 /** Every problem and organization, for the search box to filter in the browser. */
 export async function GET() {

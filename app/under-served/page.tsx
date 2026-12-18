@@ -7,7 +7,8 @@ import { MorphBox, MorphLink, MorphSource, MorphTitle } from "@/src/ui/morph";
 import { problemKey } from "@/src/ui/morphKeys";
 import { Stars } from "@/src/ui/Stars";
 
-export const revalidate = 60;
+/** Cached until the next deploy (map content only changes then). Comments load separately, per visitor. */
+export const revalidate = false;
 
 export const metadata: Metadata = {
   title: "Under-served problems",

@@ -47,6 +47,8 @@ export const problems = pgTable("problems", {
   status: itemStatus("status").notNull(),
   priorityKey: jsonb("priority_key").$type<PriorityKey>(),
   magnitude: jsonb("magnitude").$type<Magnitude>(),
+  /** Its colour: a goal's slug, "meta", or null. Worked out from the seed files by `colorKeys`, so pages needn't load the graph. */
+  colorKey: text("color_key"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -60,7 +62,11 @@ export const links = pgTable(
     status: itemStatus("status").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [unique("links_parent_child").on(t.parentId, t.childId), check("links_not_self", sql`${t.parentId} <> ${t.childId}`)],
+  (t) => [
+    unique("links_parent_child").on(t.parentId, t.childId),
+    index("links_child").on(t.childId),
+    check("links_not_self", sql`${t.parentId} <> ${t.childId}`),
+  ],
 );
 
 /** How much a link's child would help solve its parent. The newest official row is the current score. */
@@ -75,7 +81,11 @@ export const priorityScores = pgTable(
     status: itemStatus("status").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [check("priority_score_range", sql`${t.score} between 1 and 5`)],
+  (t) => [
+    check("priority_score_range", sql`${t.score} between 1 and 5`),
+    // Finds a link's newest score.
+    index("priority_scores_link_time").on(t.linkId, t.createdAt),
+  ],
 );
 
 /** An organization doing work on problems. Organizations have no logins; we or members add them. */
@@ -101,7 +111,7 @@ export const problemOrganizations = pgTable(
     status: itemStatus("status").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [unique("problem_organizations_pair").on(t.problemId, t.organizationId)],
+  (t) => [unique("problem_organizations_pair").on(t.problemId, t.organizationId), index("problem_organizations_organization").on(t.organizationId)],
 );
 
 /**
@@ -124,6 +134,8 @@ export const effortEstimates = pgTable(
   (t) => [
     check("effort_has_a_figure", sql`${t.usdPerYear} is not null or ${t.people} is not null`),
     check("effort_figures_positive", sql`coalesce(${t.usdPerYear}, 1) > 0 and coalesce(${t.people}, 1) > 0`),
+    // Finds a problem's newest estimate.
+    index("effort_estimates_problem_time").on(t.problemId, t.createdAt),
   ],
 );
 

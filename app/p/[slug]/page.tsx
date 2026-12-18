@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import { getDb } from "@/src/db/client";
-import { getAllSlugs, getProblemPage } from "@/src/graph/queries";
+import { getProblemPage } from "@/src/graph/queries";
 import { AnalysisLink } from "@/src/ui/AnalysisLink";
 import { getPageSuggestions } from "@/src/suggestions/service";
 import { META_THEME, themeFor } from "@/src/ui/colors";
@@ -17,24 +18,32 @@ import { CommentPreview } from "@/src/ui/comments/CommentPreview";
 import { TopicHeartButton } from "@/src/ui/comments/HeartButton";
 import { Suggestions } from "@/src/ui/suggestions/Suggestions";
 
-export const revalidate = 60;
+/**
+ * Cached until the next deploy (map content only changes then), or until a member's suggestion
+ * refreshes it (see `suggest`). Comments load separately, per visitor.
+ */
+export const revalidate = false;
 export const dynamicParams = true;
 
 type Props = { params: Promise<{ slug: string }> };
 
+/** None at build time: each page is rendered on its first visit, then cached. */
 export async function generateStaticParams() {
-  return (await getAllSlugs(await getDb())).map((slug) => ({ slug }));
+  return [];
 }
 
+/** One database read per render, shared by the page and its metadata. */
+const loadPage = cache(async (slug: string) => getProblemPage(await getDb(), slug));
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const page = await getProblemPage(await getDb(), (await params).slug);
+  const page = await loadPage((await params).slug);
   return page ? { title: page.problem.title, description: page.problem.summary } : {};
 }
 
 export default async function ProblemPage({ params }: Props) {
   const db = await getDb();
   const { slug } = await params;
-  const [page, suggestions] = await Promise.all([getProblemPage(db, slug), getPageSuggestions(db, slug)]);
+  const [page, suggestions] = await Promise.all([loadPage(slug), getPageSuggestions(db, slug)]);
   if (!page) notFound();
   const { problem, parents, children, organizations, subProblemOrganizations, analyses } = page;
   // With no sub-problems of our own but analysis elsewhere, the empty breakdown is left out so the page doesn't read as unfinished.

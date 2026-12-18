@@ -12,6 +12,7 @@ import {
   problems,
   suggestions,
 } from "@/src/db/schema";
+import { colorKeys } from "@/src/graph/colors";
 import { validateGraph, type SeedGraph } from "@/src/graph/validate";
 import { organizationFields, problemFields, sameEffort, sameScore, seedDb, type EffortRow } from "./seedDb";
 
@@ -108,11 +109,12 @@ export async function planSync(db: Db, graph: SeedGraph, renames: Renames = {}):
   const problemRows = await db.select().from(problems).where(eq(problems.status, "official"));
   const seedProblems = new Set(graph.problems.map((p) => p.slug));
   const problemBySlug = applyRenames("problem", problemRows, renames.problems ?? {}, seedProblems, plan);
+  const colors = colorKeys(graph);
   for (const p of graph.problems) {
     const row = problemBySlug.get(p.slug);
     if (!row) plan.added.push(`problem ${p.slug}`);
     else {
-      const changed = differences(row, problemFields(p));
+      const changed = differences(row, problemFields(p, colors.get(p.slug) ?? null));
       if (changed.length) plan.changed.push(`problem ${p.slug}: ${changed.join(", ")}`);
     }
   }
