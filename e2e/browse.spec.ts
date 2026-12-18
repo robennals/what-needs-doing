@@ -172,6 +172,12 @@ test("a specific problem with no organization working on it says so", async ({ p
   await expect(page.getByTestId("who")).toContainText("We haven't found an organization doing significant work on this yet.");
 });
 
+test("a broad problem whose organizations all work further down doesn't claim nobody is on it", async ({ page }) => {
+  await page.goto("/p/expand-opportunity");
+  await expect(page.getByTestId("sub-problem").first()).toBeVisible();
+  await expect(page.getByTestId("who")).toHaveCount(0);
+});
+
 test("under-served sub-problems are marked, explained and listed together", async ({ page }) => {
   await page.goto("/p/reduce-existential-risk");
   const ai = page.getByTestId("sub-problem").filter({ hasText: "Make advanced AI safe" });

@@ -72,6 +72,8 @@ export type ProblemPage = {
   organizations: OrganizationWork[];
   /** Organizations working on each sub-problem, in the sub-problems' order; sub-problems with none are left out. */
   subProblemOrganizations: { problem: LinkedCard; organizations: OrganizationWork[] }[];
+  /** Whether any organization works on a problem below the sub-problems, so an empty list above doesn't mean nobody is on it. */
+  hasDeeperOrganizations: boolean;
   /** Outside analyses of this problem itself, official first; not inherited from parents. */
   analyses: ExternalAnalysis[];
 };
@@ -138,6 +140,20 @@ function isOfficialLink(graph: Graph, link: GraphLink): boolean {
     graph.problems.get(link.parentId)?.status === "official" &&
     graph.problems.get(link.childId)?.status === "official"
   );
+}
+
+/** Every problem below this one, at any depth, not counting the problem itself. */
+function descendantIds(graph: Graph, id: string): Set<string> {
+  const found = new Set<string>();
+  const visit = (parentId: string) => {
+    for (const link of graph.links) {
+      if (link.parentId !== parentId || found.has(link.childId) || link.childId === id) continue;
+      found.add(link.childId);
+      visit(link.childId);
+    }
+  };
+  visit(id);
+  return found;
 }
 
 const stars = (link: GraphLink) => link.priority?.score ?? 0;
@@ -286,10 +302,9 @@ export async function getProblemPage(db: Db, slug: string): Promise<ProblemPage 
     });
   const sortedChildren = children.sort(compareLinked);
   const childIdBySlug = new Map(childLinks.map((l) => [graph.problems.get(l.childId)?.slug, l.childId]));
-  const [orgs, analyses] = await Promise.all([
-    organizationsFor(db, [row.id, ...childLinks.map((l) => l.childId)]),
-    analysesFor(db, row.id),
-  ]);
+  const childIds = new Set(childLinks.map((l) => l.childId));
+  const deeperIds = [...descendantIds(graph, row.id)].filter((id) => !childIds.has(id));
+  const [orgs, analyses] = await Promise.all([organizationsFor(db, [row.id, ...childIds, ...deeperIds]), analysesFor(db, row.id)]);
 
   return {
     problem: {
@@ -305,6 +320,7 @@ export async function getProblemPage(db: Db, slug: string): Promise<ProblemPage 
       const list = orgs.get(childIdBySlug.get(child.slug) ?? "") ?? [];
       return list.length ? [{ problem: child, organizations: list }] : [];
     }),
+    hasDeeperOrganizations: deeperIds.some((id) => orgs.has(id)),
     analyses,
   };
 }

@@ -180,6 +180,22 @@ describe("sub-problem organizations", () => {
       ["high", ["high-org"]],
       ["low", ["low-org"]],
     ]);
+    expect(page?.hasDeeperOrganizations).toBe(false);
+  });
+
+  it("says whether organizations work further down than the sub-problems", async () => {
+    const db = await createTestDb();
+    const broad = await addProblem(db, "broad");
+    const mid = await addProblem(db, "mid");
+    const deep = await addProblem(db, "deep");
+    await addLink(db, broad.id, mid.id, 3);
+    await addLink(db, mid.id, deep.id, 3);
+    await addOrganization(db, "deep-org", deep.id);
+    const page = await getProblemPage(db, "broad");
+    expect(page?.organizations).toEqual([]);
+    expect(page?.subProblemOrganizations).toEqual([]);
+    expect(page?.hasDeeperOrganizations).toBe(true);
+    expect((await getProblemPage(db, "deep"))?.hasDeeperOrganizations).toBe(false);
   });
 });
 
