@@ -26,7 +26,12 @@ export function createAuth(db: Db) {
     secret: authSecret(),
     trustedOrigins: [siteUrl(), ...(process.env.VERCEL_BRANCH_URL ? [`https://${process.env.VERCEL_BRANCH_URL}`] : [])],
     database: drizzleAdapter(db, { provider: "pg", schema: { user, session, account, verification, rateLimit } }),
-    rateLimit: { storage: "database" },
+    rateLimit: {
+      storage: "database",
+      // Every page load and tab focus asks who is signed in. Limiting that costs a database
+      // read and write per page view, even for signed-out visitors, and guards nothing.
+      customRules: { "/get-session": false },
+    },
     user: {
       additionalFields: {
         replyEmails: { type: "boolean", defaultValue: true, input: false },
