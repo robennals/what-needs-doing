@@ -1,4 +1,4 @@
-import type { ColorKey } from "@/src/graph/queries";
+import type { ColorKey } from "@/src/graph/colors";
 
 /** One searchable thing: a problem or an organization. */
 export type SearchEntry = {

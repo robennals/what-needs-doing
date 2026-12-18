@@ -69,7 +69,8 @@ describe("planSync", () => {
     graph.problems[1] = { ...graph.problems[1], title: "Child B, renamed", isGoal: true };
     graph.links[0] = link("goal-a", "child-b", score(5, "B helps A a lot."));
     const plan = await planSync(await seeded(), graph);
-    expect(plan.changed).toEqual(["problem child-b: title, isGoal", "link goal-a → child-b: score"]);
+    // Becoming a goal gives child-b its own colour.
+    expect(plan.changed).toEqual(["problem child-b: title, isGoal, colorKey", "link goal-a → child-b: score"]);
   });
 
   it("does not write anything", async () => {
@@ -83,6 +84,21 @@ describe("planSync", () => {
 });
 
 describe("syncContent", () => {
+  it("stores each problem's colour, and recolours a problem when a higher-starred parent arrives", async () => {
+    const db = await createTestDb();
+    await syncContent(db, base());
+    const colors = async () =>
+      Object.fromEntries((await db.select({ slug: problems.slug, colorKey: problems.colorKey }).from(problems)).map((r) => [r.slug, r.colorKey]));
+    expect(await colors()).toEqual({ "goal-a": "goal-a", "child-b": "goal-a", "child-c": "goal-a" });
+
+    const graph = base();
+    graph.problems.push(goal("goal-z", "Goal Z", "Z summary.", "Z description."));
+    graph.links.push(link("goal-z", "child-c", score(5, "C helps Z most.")));
+    expect((await planSync(db, graph)).changed).toEqual(["problem child-c: colorKey"]);
+    await syncContent(db, graph);
+    expect(await colors()).toEqual({ "goal-a": "goal-a", "child-b": "goal-a", "child-c": "goal-z", "goal-z": "goal-z" });
+  });
+
   it("adds, updates and then has nothing left to do", async () => {
     const db = await createTestDb();
     await syncContent(db, base());

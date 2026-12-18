@@ -1,11 +1,10 @@
-import { and, asc, desc, eq, inArray, ne } from "drizzle-orm";
+import { and, asc, eq, getTableName, inArray, ne, or, sql, type SQL } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import type { Db } from "@/src/db/client";
 import {
-  effortEstimates,
   externalAnalyses,
   links,
   organizations,
-  priorityScores,
   problemOrganizations,
   problems,
   type ItemStatus,
@@ -14,11 +13,18 @@ import {
   type PriorityKey,
   type Source,
 } from "@/src/db/schema";
-import { underServedAmong, type UnderServed } from "./effort";
+import type { ColorKey } from "./colors";
+import { underServedAmong, type EffortFigures, type Sibling, type UnderServed } from "./effort";
 import type { SearchEntry } from "@/src/search/search";
 
-/** Which colour a problem is drawn in: a goal's slug, "meta", or null for none. */
-export type ColorKey = string | null;
+/*
+ * Each page loads only the rows it shows. Two things on a page depend on
+ * problems further away: a card's colour, which is stored on each problem
+ * (see `colorKeys`), and the under-served flags, which compare a problem with
+ * its siblings, so a problem page also loads its parents' other sub-problems
+ * (just their stars and effort figures). The newest official score and effort
+ * estimate are picked inside each query, using their (id, created_at) indexes.
+ */
 
 export type ProblemCard = {
   slug: string;
@@ -85,110 +91,63 @@ export type OrganizationPage = {
 /** A sub-problem that gets far less than a less important sibling. */
 export type UnderServedEntry = { parent: ProblemCard; child: LinkedCard };
 
-type ProblemRow = typeof problems.$inferSelect;
-type GraphLink = { id: string; parentId: string; childId: string; status: ItemStatus; priority: Priority | null };
+// ---- Pieces of queries ----
+
+const parentProblem = alias(problems, "parent_problem");
+const childProblem = alias(problems, "child_problem");
+type ProblemsTable = typeof problems | typeof parentProblem | typeof childProblem;
 
 /**
- * Every non-rejected problem and link, with current priorities and effort.
- * Colours and under-served flags depend on problems far from the one being
- * shown, so pages work from the whole graph. It's a few hundred rows; pages
- * are statically generated, so this runs once per page per revalidation.
+ * `problems.id` or an alias's id, always qualified by its table name. The
+ * subqueries below need that: in a one-table query Drizzle leaves column names
+ * unqualified, and a bare "id" inside a subquery means the subquery's own id.
  */
-type Graph = {
-  problems: Map<string, ProblemRow>;
-  links: GraphLink[];
-  efforts: Map<string, Effort>;
-};
+const idOf = (t: ProblemsTable) => sql`${sql.identifier(getTableName(t))}."id"`;
+/** A second copy of `links`, for subqueries that look at links other than the one a row is about. */
+const otherLinks = alias(links, "other_links");
 
-/** The newest official row per key, from rows sorted newest first. */
-function newestBy<T, K>(rows: T[], key: (row: T) => K): Map<K, T> {
-  const newest = new Map<K, T>();
-  for (const row of rows) if (!newest.has(key(row))) newest.set(key(row), row);
-  return newest;
-}
+/** The columns a card needs, from `problems` or an alias of it. */
+const cardColumns = (t: ProblemsTable) => ({
+  id: t.id,
+  slug: t.slug,
+  title: t.title,
+  summary: t.summary,
+  isGoal: t.isGoal,
+  isMeta: t.isMeta,
+  status: t.status,
+  colorKey: t.colorKey,
+  magnitude: t.magnitude,
+});
 
-async function loadGraph(db: Db): Promise<Graph> {
-  const [problemRows, linkRows, priorityRows, effortRows] = await Promise.all([
-    db.select().from(problems).where(ne(problems.status, "rejected")),
-    db.select().from(links).where(ne(links.status, "rejected")),
-    db.select().from(priorityScores).where(eq(priorityScores.status, "official")).orderBy(desc(priorityScores.createdAt)),
-    db.select().from(effortEstimates).where(eq(effortEstimates.status, "official")).orderBy(desc(effortEstimates.createdAt)),
-  ]);
-  const byId = new Map(problemRows.map((p) => [p.id, p]));
-  const priorities = newestBy(priorityRows, (r) => r.linkId);
-  const efforts = newestBy(effortRows, (r) => r.problemId);
-  return {
-    problems: byId,
-    links: linkRows
-      .filter((l) => byId.has(l.parentId) && byId.has(l.childId))
-      .map((l) => {
-        const p = priorities.get(l.id);
-        return { ...l, priority: p ? { score: p.score, justification: p.justification, sources: p.sources } : null };
-      }),
-    efforts: new Map(
-      [...efforts].map(([id, e]) => [id, { usdPerYear: e.usdPerYear, people: e.people, year: e.year, justification: e.justification, sources: e.sources }]),
-    ),
-  };
-}
+/** The newest official priority of the link in `links` (which these queries never alias). */
+const currentPriority = sql<Priority | null>`(
+  select jsonb_build_object('score', ps.score, 'justification', ps.justification, 'sources', ps.sources)
+  from priority_scores ps
+  where ps.link_id = "links"."id" and ps.status = 'official'
+  order by ps.created_at desc limit 1)`;
 
-/** Official links between official problems: the ones colours and comparisons are based on. */
-function isOfficialLink(graph: Graph, link: GraphLink): boolean {
-  return (
-    link.status === "official" &&
-    graph.problems.get(link.parentId)?.status === "official" &&
-    graph.problems.get(link.childId)?.status === "official"
-  );
-}
+/** The newest official score of the link in `links`, without its explanation. */
+const currentScore = sql<number | null>`(
+  select ps.score from priority_scores ps
+  where ps.link_id = "links"."id" and ps.status = 'official'
+  order by ps.created_at desc limit 1)`;
 
-const stars = (link: GraphLink) => link.priority?.score ?? 0;
+/** A problem's newest official effort estimate. */
+const currentEffort = (t: ProblemsTable) => sql<Effort | null>`(
+  select jsonb_build_object('usdPerYear', e.usd_per_year, 'people', e.people, 'year', e.year, 'justification', e.justification, 'sources', e.sources)
+  from effort_estimates e
+  where e.problem_id = ${idOf(t)} and e.status = 'official'
+  order by e.created_at desc limit 1)`;
 
-/** The colour a problem has in its own right: meta for meta problems (including the meta goal), else a goal's own colour. */
-function ownColorKey(problem: Pick<ProblemRow, "slug" | "isGoal" | "isMeta">): ColorKey {
-  if (problem.isMeta) return "meta";
-  if (problem.isGoal) return problem.slug;
-  return null;
-}
+/** A problem's newest official effort figures, without their explanation. */
+const currentFigures = (t: ProblemsTable) => sql<EffortFigures | null>`(
+  select jsonb_build_object('usdPerYear', e.usd_per_year, 'people', e.people)
+  from effort_estimates e
+  where e.problem_id = ${idOf(t)} and e.status = 'official'
+  order by e.created_at desc limit 1)`;
 
-/** A problem's own colour if it has one; otherwise the colour of its highest-starred official parent (ties by title). */
-function colorKeyOf(graph: Graph, id: string, seen = new Set<string>()): ColorKey {
-  const problem = graph.problems.get(id);
-  if (!problem) return null;
-  const own = ownColorKey(problem);
-  if (own) return own;
-  if (seen.has(id)) return null;
-  const titleOf = (l: GraphLink) => graph.problems.get(l.parentId)?.title ?? "";
-  const [top] = graph.links
-    .filter((l) => l.childId === id && isOfficialLink(graph, l))
-    .sort((a, b) => stars(b) - stars(a) || titleOf(a).localeCompare(titleOf(b)));
-  return top ? colorKeyOf(graph, top.parentId, seen.add(id)) : null;
-}
-
-/** Which of a parent's official sub-problems are under-served, by child slug. */
-function underServedUnder(graph: Graph, parentId: string): Map<string, UnderServed> {
-  return underServedAmong(
-    graph.links
-      .filter((l) => l.parentId === parentId && isOfficialLink(graph, l))
-      .flatMap((l) => {
-        const child = graph.problems.get(l.childId);
-        if (!child) return [];
-        const effort = graph.efforts.get(l.childId);
-        return [{ slug: child.slug, title: child.title, stars: l.priority?.score ?? null, effort: effort ?? null }];
-      }),
-  );
-}
-
-function toCard(row: ProblemRow, colorKey: ColorKey): ProblemCard {
-  return { slug: row.slug, title: row.title, summary: row.summary, isGoal: row.isGoal, isMeta: row.isMeta, status: row.status, colorKey, magnitude: row.magnitude };
-}
-
-function toLinkedCard(graph: Graph, link: GraphLink, shown: ProblemRow, underServed: Map<string, UnderServed>): LinkedCard {
-  return {
-    ...toCard(shown, colorKeyOf(graph, shown.id)),
-    priority: link.priority,
-    linkStatus: link.status,
-    effort: graph.efforts.get(shown.id) ?? null,
-    underServed: underServed.get(graph.problems.get(link.childId)?.slug ?? "") ?? null,
-  };
+function toCard({ id: _, ...card }: ProblemCard & { id: string }): ProblemCard {
+  return card;
 }
 
 /** Not yet approved: either the problem itself or the link to it is only suggested. */
@@ -205,46 +164,43 @@ function compareLinked(a: LinkedCard, b: LinkedCard): number {
   );
 }
 
-/**
- * Official top-level goals in alphabetical order, so the home page shows them unranked — except that the meta
- * goal, which people care about for what it helps with rather than for itself, comes last.
- */
-export async function getGoals(db: Db): Promise<ProblemCard[]> {
-  const rows = await db
-    .select()
-    .from(problems)
-    .where(and(eq(problems.isGoal, true), eq(problems.status, "official")))
-    .orderBy(asc(problems.isMeta), asc(problems.title));
-  return rows.map((row) => toCard(row, ownColorKey(row)));
+/** Links to or from the problem `problemId`, with the card at the far end (`end`), its effort and the link's priority. */
+function linksWith(db: Db, problemId: string, end: "child" | "parent") {
+  const shown = end === "child" ? childProblem : parentProblem;
+  const [shownEnd, thisEnd] = end === "child" ? [links.childId, links.parentId] : [links.parentId, links.childId];
+  return db
+    .select({ linkStatus: links.status, card: cardColumns(shown), priority: currentPriority, effort: currentEffort(shown) })
+    .from(links)
+    .innerJoin(shown, eq(shown.id, shownEnd))
+    .where(and(eq(thisEnd, problemId), ne(links.status, "rejected"), ne(shown.status, "rejected")));
 }
 
-/** Organizations working on each of some problems, by problem id: official first, then by name; rejected ones left out. */
-async function organizationsFor(db: Db, problemIds: string[]): Promise<Map<string, OrganizationWork[]>> {
-  const byProblem = new Map<string, OrganizationWork[]>();
-  if (problemIds.length === 0) return byProblem;
+type LinkRow = Awaited<ReturnType<typeof linksWith>>[number];
+
+function toLinkedCard(row: LinkRow, underServed: UnderServed | null): LinkedCard {
+  return { ...toCard(row.card), priority: row.priority, linkStatus: row.linkStatus, effort: row.effort, underServed };
+}
+
+/** Organizations working on the matching problems, by problem id: official first, then by name; rejected ones left out. */
+async function organizationsWhere(db: Db, problemMatches: SQL | undefined): Promise<Map<string, OrganizationWork[]>> {
   const rows = await db
-    .select({ organization: organizations, work: problemOrganizations })
+    .select({ organization: organizations, problemId: problemOrganizations.problemId, note: problemOrganizations.note, workStatus: problemOrganizations.status })
     .from(problemOrganizations)
     .innerJoin(organizations, eq(organizations.id, problemOrganizations.organizationId))
-    .where(
-      and(
-        inArray(problemOrganizations.problemId, problemIds),
-        ne(problemOrganizations.status, "rejected"),
-        ne(organizations.status, "rejected"),
-      ),
-    );
-  for (const { organization, work } of rows) {
-    const official = work.status === "official" && organization.status === "official";
+    .where(and(problemMatches, ne(problemOrganizations.status, "rejected"), ne(organizations.status, "rejected")));
+  const byProblem = new Map<string, OrganizationWork[]>();
+  for (const { organization, problemId, note, workStatus } of rows) {
+    const official = workStatus === "official" && organization.status === "official";
     const entry: OrganizationWork = {
       slug: organization.slug,
       name: organization.name,
       kind: organization.kind,
       url: organization.url,
       summary: organization.summary,
-      note: work.note,
+      note,
       status: official ? "official" : "suggested",
     };
-    byProblem.set(work.problemId, [...(byProblem.get(work.problemId) ?? []), entry]);
+    byProblem.set(problemId, [...(byProblem.get(problemId) ?? []), entry]);
   }
   for (const list of byProblem.values())
     list.sort((a, b) => Number(b.status === "official") - Number(a.status === "official") || a.name.localeCompare(b.name));
@@ -254,128 +210,168 @@ async function organizationsFor(db: Db, problemIds: string[]): Promise<Map<strin
 /** A problem's outside analyses: official first, then by publisher and title; rejected ones left out. */
 async function analysesFor(db: Db, problemId: string): Promise<ExternalAnalysis[]> {
   const rows = await db
-    .select()
+    .select({ title: externalAnalyses.title, url: externalAnalyses.url, publisher: externalAnalyses.publisher, note: externalAnalyses.note, status: externalAnalyses.status })
     .from(externalAnalyses)
     .where(and(eq(externalAnalyses.problemId, problemId), ne(externalAnalyses.status, "rejected")));
-  return rows
-    .map(({ title, url, publisher, note, status }) => ({ title, url, publisher, note, status }))
-    .sort(
-      (a, b) =>
-        Number(b.status === "official") - Number(a.status === "official") ||
-        a.publisher.localeCompare(b.publisher) ||
-        a.title.localeCompare(b.title),
-    );
+  return rows.sort(
+    (a, b) =>
+      Number(b.status === "official") - Number(a.status === "official") ||
+      a.publisher.localeCompare(b.publisher) ||
+      a.title.localeCompare(b.title),
+  );
+}
+
+/** Which of some official siblings are under-served, by slug, grouped by their parent's id. */
+function underServedByParent(siblings: (Sibling & { parentId: string })[]): Map<string, Map<string, UnderServed>> {
+  const byParent = new Map<string, Sibling[]>();
+  for (const { parentId, ...s } of siblings) byParent.set(parentId, [...(byParent.get(parentId) ?? []), s]);
+  return new Map([...byParent].map(([parentId, list]) => [parentId, underServedAmong(list)]));
+}
+
+// ---- Page queries ----
+
+/**
+ * Official top-level goals in alphabetical order, so the home page shows them unranked — except that the meta
+ * goal, which people care about for what it helps with rather than for itself, comes last.
+ */
+export async function getGoals(db: Db): Promise<ProblemCard[]> {
+  const rows = await db
+    .select(cardColumns(problems))
+    .from(problems)
+    .where(and(eq(problems.isGoal, true), eq(problems.status, "official")))
+    .orderBy(asc(problems.isMeta), asc(problems.title));
+  return rows.map(toCard);
 }
 
 export async function getProblemPage(db: Db, slug: string): Promise<ProblemPage | null> {
-  const graph = await loadGraph(db);
-  const row = [...graph.problems.values()].find((p) => p.slug === slug);
+  const [row] = await db
+    .select({ card: cardColumns(problems), description: problems.description, priorityKey: problems.priorityKey, effort: currentEffort(problems) })
+    .from(problems)
+    .where(and(eq(problems.slug, slug), ne(problems.status, "rejected")));
   if (!row) return null;
+  const id = row.card.id;
 
-  const underMe = underServedUnder(graph, row.id);
-  const childLinks = graph.links.filter((l) => l.parentId === row.id);
-  const children = childLinks.flatMap((l) => {
-    const child = graph.problems.get(l.childId);
-    return child ? [toLinkedCard(graph, l, child, underMe)] : [];
-  });
-  const parents = graph.links
-    .filter((l) => l.childId === row.id)
-    .flatMap((l) => {
-      const parent = graph.problems.get(l.parentId);
-      return parent ? [toLinkedCard(graph, l, parent, underServedUnder(graph, parent.id))] : [];
-    });
-  const sortedChildren = children.sort(compareLinked);
-  const childIdBySlug = new Map(childLinks.map((l) => [graph.problems.get(l.childId)?.slug, l.childId]));
-  const [orgs, analyses] = await Promise.all([
-    organizationsFor(db, [row.id, ...childLinks.map((l) => l.childId)]),
-    analysesFor(db, row.id),
+  const parentIds = db.select({ id: otherLinks.parentId }).from(otherLinks).where(and(eq(otherLinks.childId, id), ne(otherLinks.status, "rejected")));
+  const childIds = db.select({ id: otherLinks.childId }).from(otherLinks).where(and(eq(otherLinks.parentId, id), ne(otherLinks.status, "rejected")));
+  const [childRows, parentRows, siblingRows, orgs, analyses] = await Promise.all([
+    linksWith(db, id, "child"),
+    linksWith(db, id, "parent"),
+    // Every official sub-problem of this problem's parents (this one included), to judge whether it's under-served under each.
+    db
+      .select({ parentId: links.parentId, slug: childProblem.slug, title: childProblem.title, stars: currentScore, effort: currentFigures(childProblem) })
+      .from(links)
+      .innerJoin(childProblem, eq(childProblem.id, links.childId))
+      .where(and(inArray(links.parentId, parentIds), eq(links.status, "official"), eq(childProblem.status, "official"))),
+    organizationsWhere(db, or(eq(problemOrganizations.problemId, id), inArray(problemOrganizations.problemId, childIds))),
+    analysesFor(db, id),
   ]);
 
+  const isOfficial = row.card.status === "official";
+  const underMe = isOfficial
+    ? underServedAmong(
+        childRows
+          .filter((c) => c.linkStatus === "official" && c.card.status === "official")
+          .map((c) => ({ slug: c.card.slug, title: c.card.title, stars: c.priority?.score ?? null, effort: c.effort })),
+      )
+    : new Map<string, UnderServed>();
+  const underParents = underServedByParent(siblingRows);
+
+  const children = childRows.map((c) => ({ id: c.card.id, card: toLinkedCard(c, underMe.get(c.card.slug) ?? null) }));
+  children.sort((a, b) => compareLinked(a.card, b.card));
+  const parents = parentRows.map((p) =>
+    toLinkedCard(p, isOfficial && p.card.status === "official" && p.linkStatus === "official" ? (underParents.get(p.card.id)?.get(slug) ?? null) : null),
+  );
+
   return {
-    problem: {
-      ...toCard(row, colorKeyOf(graph, row.id)),
-      description: row.description,
-      priorityKey: row.priorityKey,
-      effort: graph.efforts.get(row.id) ?? null,
-    },
+    problem: { ...toCard(row.card), description: row.description, priorityKey: row.priorityKey, effort: row.effort },
     parents: parents.sort(compareLinked),
-    children: sortedChildren,
-    organizations: orgs.get(row.id) ?? [],
-    subProblemOrganizations: sortedChildren.flatMap((child) => {
-      const list = orgs.get(childIdBySlug.get(child.slug) ?? "") ?? [];
-      return list.length ? [{ problem: child, organizations: list }] : [];
+    children: children.map((c) => c.card),
+    organizations: orgs.get(id) ?? [],
+    subProblemOrganizations: children.flatMap((c) => {
+      const list = orgs.get(c.id) ?? [];
+      return list.length ? [{ problem: c.card, organizations: list }] : [];
     }),
     analyses,
   };
 }
 
-/** Every under-served (parent, sub-problem) pair in the graph, starkest gap first. */
+/** Every under-served (parent, sub-problem) pair, starkest gap first. */
 export async function getUnderServed(db: Db): Promise<UnderServedEntry[]> {
-  const graph = await loadGraph(db);
-  const entries: UnderServedEntry[] = [];
-  for (const parent of graph.problems.values()) {
-    const flagged = underServedUnder(graph, parent.id);
-    if (flagged.size === 0) continue;
-    const parentCard = toCard(parent, colorKeyOf(graph, parent.id));
-    for (const link of graph.links.filter((l) => l.parentId === parent.id)) {
-      const child = graph.problems.get(link.childId);
-      if (child && flagged.has(child.slug)) entries.push({ parent: parentCard, child: toLinkedCard(graph, link, child, flagged) });
-    }
-  }
-  return entries.sort((a, b) => (b.child.underServed?.ratio ?? 0) - (a.child.underServed?.ratio ?? 0));
+  // First just the figures the comparison needs, for every official link between official problems…
+  const officialLinks = await db
+    .select({ parentId: links.parentId, slug: childProblem.slug, title: childProblem.title, stars: currentScore, effort: currentFigures(childProblem) })
+    .from(links)
+    .innerJoin(childProblem, eq(childProblem.id, links.childId))
+    .innerJoin(parentProblem, eq(parentProblem.id, links.parentId))
+    .where(and(eq(links.status, "official"), eq(childProblem.status, "official"), eq(parentProblem.status, "official")));
+  const flagged = [...underServedByParent(officialLinks)].filter(([, found]) => found.size > 0);
+  if (flagged.length === 0) return [];
+
+  // …then the cards for just the flagged pairs.
+  const flaggedParents = flagged.map(([parentId]) => parentId);
+  const [parentRows, childRows] = await Promise.all([
+    db.select(cardColumns(problems)).from(problems).where(inArray(problems.id, flaggedParents)),
+    db
+      .select({ parentId: links.parentId, linkStatus: links.status, card: cardColumns(childProblem), priority: currentPriority, effort: currentEffort(childProblem) })
+      .from(links)
+      .innerJoin(childProblem, eq(childProblem.id, links.childId))
+      .where(and(inArray(links.parentId, flaggedParents), eq(links.status, "official"), eq(childProblem.status, "official"))),
+  ]);
+  const parentById = new Map(parentRows.map((p) => [p.id, toCard(p)]));
+  const found = new Map(flagged);
+  return childRows
+    .flatMap((c) => {
+      const underServed = found.get(c.parentId)?.get(c.card.slug);
+      const parent = parentById.get(c.parentId);
+      return underServed && parent ? [{ parent, child: toLinkedCard(c, underServed) }] : [];
+    })
+    .sort((a, b) => (b.child.underServed?.ratio ?? 0) - (a.child.underServed?.ratio ?? 0));
 }
 
 export async function getOrganizationPage(db: Db, slug: string): Promise<OrganizationPage | null> {
-  const [org] = await db
-    .select()
-    .from(organizations)
-    .where(and(eq(organizations.slug, slug), ne(organizations.status, "rejected")));
-  if (!org) return null;
-  const [graph, work] = await Promise.all([
-    loadGraph(db),
+  const isThisOrganization = and(eq(organizations.slug, slug), ne(organizations.status, "rejected"));
+  const [[org], work] = await Promise.all([
     db
-      .select()
+      .select({ slug: organizations.slug, name: organizations.name, kind: organizations.kind, url: organizations.url, summary: organizations.summary, status: organizations.status })
+      .from(organizations)
+      .where(isThisOrganization),
+    db
+      .select({ note: problemOrganizations.note, card: cardColumns(problems) })
       .from(problemOrganizations)
-      .where(and(eq(problemOrganizations.organizationId, org.id), ne(problemOrganizations.status, "rejected"))),
+      .innerJoin(organizations, eq(organizations.id, problemOrganizations.organizationId))
+      .innerJoin(problems, eq(problems.id, problemOrganizations.problemId))
+      .where(and(isThisOrganization, ne(problemOrganizations.status, "rejected"), ne(problems.status, "rejected"))),
   ]);
-  const problemCards = work.flatMap((w) => {
-    const problem = graph.problems.get(w.problemId);
-    return problem ? [{ ...toCard(problem, colorKeyOf(graph, problem.id)), note: w.note }] : [];
-  });
+  if (!org) return null;
   return {
-    organization: { slug: org.slug, name: org.name, kind: org.kind, url: org.url, summary: org.summary, status: org.status },
-    problems: problemCards.sort((a, b) => a.title.localeCompare(b.title)),
+    organization: org,
+    problems: work.map((w) => ({ ...toCard(w.card), note: w.note })).sort((a, b) => a.title.localeCompare(b.title)),
   };
-}
-
-export async function getAllOrganizationSlugs(db: Db): Promise<string[]> {
-  const rows = await db.select({ slug: organizations.slug }).from(organizations).where(ne(organizations.status, "rejected"));
-  return rows.map((r) => r.slug);
-}
-
-export async function getAllSlugs(db: Db): Promise<string[]> {
-  const rows = await db.select({ slug: problems.slug }).from(problems).where(ne(problems.status, "rejected"));
-  return rows.map((r) => r.slug);
 }
 
 /** Everything the search box can find: every problem and organization that hasn't been rejected. */
 export async function getSearchIndex(db: Db): Promise<SearchEntry[]> {
-  const [graph, orgRows] = await Promise.all([
-    loadGraph(db),
-    db.select().from(organizations).where(ne(organizations.status, "rejected")),
+  const [problemRows, orgRows] = await Promise.all([
+    db
+      .select({ slug: problems.slug, title: problems.title, summary: problems.summary, colorKey: problems.colorKey })
+      .from(problems)
+      .where(ne(problems.status, "rejected")),
+    db
+      .select({ slug: organizations.slug, name: organizations.name, summary: organizations.summary })
+      .from(organizations)
+      .where(ne(organizations.status, "rejected")),
   ]);
-  const problemEntries = [...graph.problems.values()].map(
-    (p): SearchEntry => ({ kind: "problem", slug: p.slug, title: p.title, summary: p.summary, href: `/p/${p.slug}`, colorKey: colorKeyOf(graph, p.id) }),
-  );
-  const orgEntries = orgRows.map(
-    (o): SearchEntry => ({ kind: "organization", slug: o.slug, title: o.name, summary: o.summary, href: `/o/${o.slug}`, colorKey: null }),
-  );
-  return [...problemEntries, ...orgEntries];
+  return [
+    ...problemRows.map((p): SearchEntry => ({ kind: "problem", ...p, href: `/p/${p.slug}` })),
+    ...orgRows.map((o): SearchEntry => ({ kind: "organization", slug: o.slug, title: o.name, summary: o.summary, href: `/o/${o.slug}`, colorKey: null })),
+  ];
 }
 
 /** Just enough about a problem to head another page about it (such as its discussion). */
 export async function getProblemHeader(db: Db, slug: string): Promise<{ id: string; slug: string; title: string; colorKey: ColorKey } | null> {
-  const graph = await loadGraph(db);
-  const row = [...graph.problems.values()].find((p) => p.slug === slug && p.status !== "rejected");
-  return row ? { id: row.id, slug: row.slug, title: row.title, colorKey: colorKeyOf(graph, row.id) } : null;
+  const [row] = await db
+    .select({ id: problems.id, slug: problems.slug, title: problems.title, colorKey: problems.colorKey })
+    .from(problems)
+    .where(and(eq(problems.slug, slug), ne(problems.status, "rejected")));
+  return row ?? null;
 }

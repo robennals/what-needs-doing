@@ -1,6 +1,7 @@
 import { and, desc, eq } from "drizzle-orm";
 import type { Db } from "@/src/db/client";
 import { effortEstimates, externalAnalyses, links, organizations, priorityScores, problemOrganizations, problems, type Source } from "@/src/db/schema";
+import { colorKeys, type ColorKey } from "@/src/graph/colors";
 import {
   validateGraph,
   type SeedEffort,
@@ -25,8 +26,8 @@ export const sameEffort = (a: EffortRow | undefined, b: Omit<SeedEffort, "proble
   a.justification === b.justification &&
   sameSources(a.sources, b.sources);
 
-/** The columns a seed problem sets, apart from its slug and status. */
-export const problemFields = (p: SeedProblem) => ({
+/** The columns a seed problem sets, apart from its slug and status; `colorKey` comes from `colorKeys` on the whole graph. */
+export const problemFields = (p: SeedProblem, colorKey: ColorKey) => ({
   title: p.title,
   summary: p.summary,
   description: p.description,
@@ -34,6 +35,7 @@ export const problemFields = (p: SeedProblem) => ({
   isMeta: p.isMeta ?? false,
   priorityKey: p.priorityKey ?? null,
   magnitude: p.magnitude ?? null,
+  colorKey,
 });
 
 /** The columns a seed organization sets, apart from its slug and status. */
@@ -54,9 +56,10 @@ export async function seedDb(db: Db, graph: SeedGraph): Promise<void> {
   const errors = validateGraph(graph);
   if (errors.length) throw new Error(`Invalid seed graph:\n${errors.join("\n")}`);
 
+  const colors = colorKeys(graph);
   const ids = new Map<string, string>();
   for (const p of graph.problems) {
-    const values = { slug: p.slug, ...problemFields(p), status: "official" as const };
+    const values = { slug: p.slug, ...problemFields(p, colors.get(p.slug) ?? null), status: "official" as const };
     const [row] = await db
       .insert(problems)
       .values(values)
