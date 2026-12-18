@@ -30,12 +30,16 @@ export type SeedEffort = {
   sources: Source[];
 };
 
+/** Someone else's analysis of a problem, and what it covers that we don't. */
+export type SeedAnalysis = { problem: string; publisher: string; title: string; url: string; note: string };
+
 export type SeedGraph = {
   problems: SeedProblem[];
   links: SeedLink[];
   organizations: SeedOrganization[];
   work: SeedWork[];
   efforts: SeedEffort[];
+  analyses: SeedAnalysis[];
 };
 
 const isValidScore = (n: number) => Number.isInteger(n) && n >= 1 && n <= 5;
@@ -97,6 +101,13 @@ export function validateGraph(graph: SeedGraph): string[] {
     if (figures.some((n) => n <= 0)) errors.push(`${name}: figures must be positive`);
     if (estimated.has(e.problem)) errors.push(`${name}: more than one estimate`);
     estimated.add(e.problem);
+  }
+  const analysed = new Set<string>();
+  for (const a of graph.analyses) {
+    const name = `analysis ${a.url} → ${a.problem}`;
+    if (!slugs.has(a.problem)) errors.push(`${name}: unknown problem "${a.problem}"`);
+    if (analysed.has(name)) errors.push(`duplicate ${name}`);
+    analysed.add(name);
   }
   const cycle = findCycle(graph);
   if (cycle) errors.push(`cycle: ${cycle.join(" → ")}`);

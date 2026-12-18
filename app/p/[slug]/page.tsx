@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getDb } from "@/src/db/client";
 import { getAllSlugs, getProblemPage } from "@/src/graph/queries";
+import { AnalysisLink } from "@/src/ui/AnalysisLink";
+import { getPageSuggestions } from "@/src/suggestions/service";
 import { META_THEME, themeFor } from "@/src/ui/colors";
+import { ExternalLink } from "@/src/ui/ExternalLink";
 import { MorphBox, MorphLink, MorphSource, MorphTitle } from "@/src/ui/morph";
 import { problemKey } from "@/src/ui/morphKeys";
 import { underServedSentence } from "@/src/ui/EffortText";
@@ -12,6 +15,7 @@ import { Stars } from "@/src/ui/Stars";
 import { SubProblemCard } from "@/src/ui/SubProblemCard";
 import { CommentPreview } from "@/src/ui/comments/CommentPreview";
 import { TopicHeartButton } from "@/src/ui/comments/HeartButton";
+import { Suggestions } from "@/src/ui/suggestions/Suggestions";
 
 export const revalidate = 60;
 export const dynamicParams = true;
@@ -28,9 +32,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ProblemPage({ params }: Props) {
-  const page = await getProblemPage(await getDb(), (await params).slug);
+  const db = await getDb();
+  const { slug } = await params;
+  const [page, suggestions] = await Promise.all([getProblemPage(db, slug), getPageSuggestions(db, slug)]);
   if (!page) notFound();
-  const { problem, parents, children, organizations, subProblemOrganizations } = page;
+  const { problem, parents, children, organizations, subProblemOrganizations, analyses } = page;
+  // With no sub-problems of our own but analysis elsewhere, the empty breakdown is left out so the page doesn't read as unfinished.
+  const showBreakdown = children.length > 0 || analyses.length === 0;
   // An organization can be listed more than once; only its first card morphs by default.
   const firstCard = new Set<string>();
   const isFirstCard = (slug: string) => {
@@ -90,23 +98,39 @@ export default async function ProblemPage({ params }: Props) {
       </header>
 
       <div className="space-y-10">
-        <section>
-          <div className="vt-arrive">
-            <h2 className="text-xl font-semibold">What would help</h2>
-            <p className="mt-1 text-sm text-stone-500">Ranked by how much each would contribute to solving this.</p>
-          </div>
-          {children.length === 0 ? (
-            <p className="vt-arrive mt-4 rounded-2xl border-2 border-dashed border-stone-200 p-6 text-stone-500">
-              No sub-problems mapped yet.
-            </p>
-          ) : (
-            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {children.map((card) => (
-                <SubProblemCard key={card.slug} card={card} theme={theme} parentTitle={problem.title} priorityKey={problem.priorityKey} />
-              ))}
+        {showBreakdown && (
+          <section>
+            <div className="vt-arrive">
+              <h2 className="text-xl font-semibold">What would help</h2>
+              <p className="mt-1 text-sm text-stone-600">Ranked by how much each would contribute to solving this.</p>
             </div>
-          )}
-        </section>
+            {children.length === 0 ? (
+              <p className="vt-arrive mt-4 rounded-2xl border-2 border-dashed border-stone-200 p-6 text-stone-500">
+                No sub-problems mapped yet.
+              </p>
+            ) : (
+              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {children.map((card) => (
+                  <SubProblemCard key={card.slug} card={card} theme={theme} parentTitle={problem.title} priorityKey={problem.priorityKey} />
+                ))}
+              </div>
+            )}
+            <Suggestions problemSlug={problem.slug} kind="sub_problem" initial={suggestions.filter((s) => s.kind === "sub_problem")} />
+          </section>
+        )}
+
+        {analyses.length > 0 && (
+          <section data-testid="analysis-elsewhere" className="vt-arrive max-w-3xl rounded-2xl border border-stone-300 p-5">
+            {/* Outline only: links that leave the site, not part of our map. */}
+            <h2 className="font-semibold">Analysis elsewhere</h2>
+            <ul className="mt-2 space-y-1.5 text-sm">
+              {analyses.map((analysis) => (
+                <AnalysisLink key={analysis.url} analysis={analysis} />
+              ))}
+            </ul>
+            <p className="mt-3 text-xs text-stone-500">Each opens the publisher&apos;s own website in a new tab.</p>
+          </section>
+        )}
 
         {!problem.isGoal && (
           <section data-testid="who">
@@ -140,6 +164,7 @@ export default async function ProblemPage({ params }: Props) {
                 We haven&apos;t found an organization doing significant work on this yet.
               </p>
             )}
+            <Suggestions problemSlug={problem.slug} kind="organization" initial={suggestions.filter((s) => s.kind === "organization")} />
           </section>
         )}
 
@@ -175,12 +200,12 @@ export default async function ProblemPage({ params }: Props) {
                     {parent.priority && (
                       <>
                         <p className="vt-arrive mt-1 text-stone-700">{parent.priority.justification}</p>
-                        <ul className="vt-arrive relative mt-2 space-y-0.5 text-sm">
+                        <ul className="vt-arrive relative mt-2 space-y-1 text-sm">
                           {parent.priority.sources.map((source) => (
                             <li key={source.url}>
-                              <a href={source.url} target="_blank" rel="noreferrer" className="text-stone-500 underline underline-offset-2">
+                              <ExternalLink href={source.url} className="text-stone-600 underline underline-offset-2">
                                 {source.title}
-                              </a>
+                              </ExternalLink>
                             </li>
                           ))}
                         </ul>

@@ -2,6 +2,7 @@ import { and, asc, desc, eq, inArray, ne } from "drizzle-orm";
 import type { Db } from "@/src/db/client";
 import {
   effortEstimates,
+  externalAnalyses,
   links,
   organizations,
   priorityScores,
@@ -60,6 +61,9 @@ export type Organization = { slug: string; name: string; kind: OrganizationKind;
 /** An organization working on a problem, with what it does there. */
 export type OrganizationWork = Organization & { note: string };
 
+/** Someone else's analysis of a problem, and what it covers that we don't. */
+export type ExternalAnalysis = { title: string; url: string; publisher: string; note: string; status: ItemStatus };
+
 export type ProblemPage = {
   problem: ProblemCard & { description: string; priorityKey: PriorityKey | null; effort: Effort | null };
   parents: LinkedCard[];
@@ -68,6 +72,8 @@ export type ProblemPage = {
   organizations: OrganizationWork[];
   /** Organizations working on each sub-problem, in the sub-problems' order; sub-problems with none are left out. */
   subProblemOrganizations: { problem: LinkedCard; organizations: OrganizationWork[] }[];
+  /** Outside analyses of this problem itself, official first; not inherited from parents. */
+  analyses: ExternalAnalysis[];
 };
 
 /** An organization and the problems it works on, each with what it does there. */
@@ -245,6 +251,22 @@ async function organizationsFor(db: Db, problemIds: string[]): Promise<Map<strin
   return byProblem;
 }
 
+/** A problem's outside analyses: official first, then by publisher and title; rejected ones left out. */
+async function analysesFor(db: Db, problemId: string): Promise<ExternalAnalysis[]> {
+  const rows = await db
+    .select()
+    .from(externalAnalyses)
+    .where(and(eq(externalAnalyses.problemId, problemId), ne(externalAnalyses.status, "rejected")));
+  return rows
+    .map(({ title, url, publisher, note, status }) => ({ title, url, publisher, note, status }))
+    .sort(
+      (a, b) =>
+        Number(b.status === "official") - Number(a.status === "official") ||
+        a.publisher.localeCompare(b.publisher) ||
+        a.title.localeCompare(b.title),
+    );
+}
+
 export async function getProblemPage(db: Db, slug: string): Promise<ProblemPage | null> {
   const graph = await loadGraph(db);
   const row = [...graph.problems.values()].find((p) => p.slug === slug);
@@ -264,7 +286,10 @@ export async function getProblemPage(db: Db, slug: string): Promise<ProblemPage 
     });
   const sortedChildren = children.sort(compareLinked);
   const childIdBySlug = new Map(childLinks.map((l) => [graph.problems.get(l.childId)?.slug, l.childId]));
-  const orgs = await organizationsFor(db, [row.id, ...childLinks.map((l) => l.childId)]);
+  const [orgs, analyses] = await Promise.all([
+    organizationsFor(db, [row.id, ...childLinks.map((l) => l.childId)]),
+    analysesFor(db, row.id),
+  ]);
 
   return {
     problem: {
@@ -280,6 +305,7 @@ export async function getProblemPage(db: Db, slug: string): Promise<ProblemPage 
       const list = orgs.get(childIdBySlug.get(child.slug) ?? "") ?? [];
       return list.length ? [{ problem: child, organizations: list }] : [];
     }),
+    analyses,
   };
 }
 

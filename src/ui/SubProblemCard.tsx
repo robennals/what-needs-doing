@@ -19,7 +19,7 @@ export function SubProblemCard({ card, theme, parentTitle, priorityKey }: SubPro
         href={`/p/${card.slug}`}
         data-testid="sub-problem"
         data-priority={card.priority?.score ?? 0}
-        className={`group relative block p-4 transition hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 ${suggested ? "text-stone-500" : ""}`}
+        className={`group relative block p-4 transition hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 ${suggested ? "text-stone-600" : ""}`}
       >
         <MorphBox
           morphKey={problemKey(card.slug)}

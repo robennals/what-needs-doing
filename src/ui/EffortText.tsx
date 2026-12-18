@@ -47,7 +47,7 @@ export function underServedSentence(underServed: UnderServed, parentTitle: strin
 
 type UnderServedBadgeProps = { underServed: UnderServed; parentTitle: string };
 
-/** A small badge whose hover text says what it's compared with. */
+/** A small badge whose hover text says what it's compared with; screen readers hear the comparison too. */
 export function UnderServedBadge({ underServed, parentTitle }: UnderServedBadgeProps) {
   return (
     <span
@@ -56,6 +56,7 @@ export function UnderServedBadge({ underServed, parentTitle }: UnderServedBadgeP
       className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-amber-900 ring-1 ring-amber-300"
     >
       Under-served
+      <span className="sr-only">: {underServedSentence(underServed, parentTitle)}</span>
     </span>
   );
 }

@@ -1,5 +1,5 @@
 {
-  "id": "925744ee-df6c-4e67-aacc-b18cdeb792a7",
+  "id": "a46b8bb3-38c9-471d-baba-4c8b26a17393",
   "prevId": "4e9477c1-1791-49c6-a257-1820b66e6abb",
   "version": "7",
   "dialect": "postgresql",
@@ -426,6 +426,93 @@
           "value": "coalesce(\"effort_estimates\".\"usd_per_year\", 1) > 0 and coalesce(\"effort_estimates\".\"people\", 1) > 0"
         }
       },
+      "isRLSEnabled": false
+    },
+    "public.external_analyses": {
+      "name": "external_analyses",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "problem_id": {
+          "name": "problem_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "publisher": {
+          "name": "publisher",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "item_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "external_analyses_problem_id_problems_id_fk": {
+          "name": "external_analyses_problem_id_problems_id_fk",
+          "tableFrom": "external_analyses",
+          "tableTo": "problems",
+          "columnsFrom": [
+            "problem_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "external_analyses_problem_url": {
+          "name": "external_analyses_problem_url",
+          "nullsNotDistinct": false,
+          "columns": [
+            "problem_id",
+            "url"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.follows": {
@@ -919,12 +1006,6 @@
         },
         "priority_key": {
           "name": "priority_key",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "magnitude": {
-          "name": "magnitude",
           "type": "jsonb",
           "primaryKey": false,
           "notNull": false

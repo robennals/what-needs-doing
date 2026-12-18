@@ -1,5 +1,5 @@
 import type { SeedGraph } from "@/src/graph/validate";
-import { effort, forProfit, funder, goal, government, link, magnitude, nonprofit, problem, score, src, works } from "../helpers";
+import { analysis, effort, forProfit, funder, goal, government, link, magnitude, nonprofit, problem, score, src, works } from "../helpers";
 import { S } from "../sources";
 
 const L = {
@@ -59,6 +59,9 @@ const L = {
   whoAreThePoor: src("Castañeda et al. (2016), Who are the poor in the developing world? World Bank Policy Research Working Paper 7844 (nearly two-thirds of extremely poor workers farm)", "https://documents.worldbank.org/curated/en/187011475416542282"),
   wbFertiliser: src("World Bank: Fertilizer consumption, kg per hectare of arable land (Sub-Saharan Africa vs world)", "https://data.worldbank.org/indicator/AG.CON.FERT.ZS?locations=ZG-1W"),
   owidAfricaYields: src("Our World in Data: Increasing agricultural productivity across Sub-Saharan Africa is one of the most important problems this century", "https://ourworldindata.org/africa-yields-problem"),
+  owidPovertyInBrief: src("Our World in Data: Extreme poverty in brief (economic growth made it possible to leave poverty behind)", "https://ourworldindata.org/extreme-poverty-in-brief"),
+  worldBankFcv: src("World Bank: Fragility, conflict and violence overview", "https://www.worldbank.org/en/topic/fragilityconflictviolence/overview"),
+  whoMentalHealthResponse: src("WHO: Mental health, strengthening our response (determinants of mental health)", "https://www.who.int/news-room/fact-sheets/detail/mental-health-strengthening-our-response"),
   statesOfFragility2025: src("OECD States of Fragility 2025: The state of responses to crises and fragility (peace ODA of $8 billion in 2023)", "https://www.oecd.org/en/publications/states-of-fragility-2025_81982370-en/full-report/the-state-of-responses-to-crises-and-fragility_a898de95.html"),
 };
 
@@ -253,10 +256,12 @@ export const area: SeedGraph = {
     link("prevent-human-suffering", "better-human-cooperation", score(3, "Global health and aid efforts depend on international cooperation.", S.sdgReport)),
 
     link("end-extreme-poverty", "learn-what-works-against-poverty", score(3, "Knowing which programmes work makes every other anti-poverty dollar go further.", L.nobel2019)),
-    link("end-extreme-poverty", "cash-transfers-for-the-poorest", score(4, "Cash directly raises the incomes of the poorest and is cheap to deliver at scale.", L.calpCash, S.worldBankPoverty)),
+    link("end-extreme-poverty", "cash-transfers-for-the-poorest", score(3, "Cash directly raises the incomes of the poorest and is cheap to deliver at scale, but it relieves poverty rather than removing its causes: it cannot on its own make a stagnant economy grow.", L.calpCash, S.worldBankPoverty)),
+    link("end-extreme-poverty", "broad-economic-growth", score(5, "Growth is what has ended extreme poverty wherever it has ended, lifting billions out of it; the poorest people today live in economies that have not grown.", L.owidPovertyInBrief, S.owidGrowth)),
+    link("end-extreme-poverty", "strengthen-institutions-and-governance", score(5, "Countries with poor rule of law and governments that exploit their people do not grow, and no outside programme can make up for that.", S.nobel2024, S.wgi)),
+    link("end-extreme-poverty", "war-and-violent-conflict", score(4, "Extreme poverty is increasingly concentrated in fragile and conflict-hit countries, where about 400 million of the extreme poor are expected to live within a decade.", L.worldBankFcv)),
     link("end-extreme-poverty", "raise-smallholder-farm-incomes", score(4, "Most extremely poor people farm, so raising farm incomes reaches them where they are.", L.ifad, L.donorPlatformAg)),
     link("end-extreme-poverty", "end-child-undernutrition", score(3, "Undernutrition is both a result of poverty and a cause of lifelong lower earnings.", L.whoMalnutrition)),
-    link("infectious-disease", "end-child-undernutrition", score(2, "Undernourished children are far more likely to die of common infections.", L.whoMalnutrition)),
 
     link("infectious-disease", "eradicate-malaria", score(5, "Malaria is among the largest killers of young children, and eradication would end it for good.", S.whoMalaria)),
     link("infectious-disease", "end-tuberculosis", score(5, "TB is the deadliest single infectious disease, killing over a million people a year.", S.whoTb)),
@@ -264,24 +269,31 @@ export const area: SeedGraph = {
     link("infectious-disease", "eliminate-neglected-tropical-diseases", score(2, "These diseases affect huge numbers of people but cause far fewer deaths.", L.whoNtd)),
     link("infectious-disease", "vaccinate-every-child", score(5, "Vaccines against 14 diseases have saved at least 154 million lives in 50 years and cut infant deaths by 40%, yet 13.5 million children got no vaccines at all in 2025.", L.whoImmunization50Years, L.whoImmunizationCoverage)),
     link("infectious-disease", "stop-drug-resistant-infections", score(4, "Resistant bacteria directly caused 1.14 million deaths in 2021, forecast to reach 1.91 million a year by 2050; better care of severe infections could avert 92 million deaths over 2025–2050, and new drugs for the hardest bacteria 11 million more.", L.gbdAmr, L.whoAmr)),
-    link("end-extreme-poverty", "clean-water-and-sanitation", score(4, "Unsafe water, sanitation and hygiene cause about 1.4 million deaths a year, and chlorinating drinking water cuts deaths of children under five by about a quarter, at $28–72 per healthy year of life gained.", L.whoSanitation, L.whoDrinkingWater, L.kremerWaterTreatment)),
+    link("infectious-disease", "clean-water-and-sanitation", score(4, "Clean water and sewers stop diseases spreading instead of treating them once caught; rich countries largely beat diarrhoeal disease this way before any vaccine existed, and dirty water also spreads many neglected tropical diseases. Unsafe water, sanitation and hygiene cause about 1.4 million deaths a year, and chlorinating drinking water cuts deaths of children under five by about a quarter, at $28–72 per healthy year of life gained.", L.whoSanitation, L.whoDrinkingWater, L.kremerWaterTreatment)),
     link("mental-illness", "reduce-addiction", score(4, "Alcohol and drugs caused about 3.2 million deaths in 2019, several times more than suicide, and proven policies and treatments reach few of the people who need them.", L.whoAlcohol, L.whoOpioidOverdose)),
     link("reduce-addiction", "cut-alcohol-harm", score(4, "Alcohol caused 2.6 million deaths in 2019, and the WHO's SAFER package names the five most cost-effective policies to cut them, led by higher alcohol taxes.", L.whoAlcohol, L.whoSafer)),
     link("reduce-addiction", "prevent-drug-overdose-deaths", score(3, "Drug use causes fewer deaths than alcohol, about 600,000 in 2019, but opioid treatment has strong evidence and reaches fewer than 10% of the people who need it.", L.whoOpioidOverdose, L.cdcOverdose)),
 
     link("mental-illness", "talk-therapy-in-low-income-countries", score(4, "Most people with mental illness get no treatment, and lay-delivered therapy is a proven, cheap way to reach them.", L.whoMhInvestment, L.friendshipBench)),
     link("mental-illness", "better-treatments-for-mental-illness", score(3, "Better treatments would help the many people current options fail, but take years to develop.", L.iamhrf)),
+    link("mental-illness", "loneliness", score(3, "Loneliness and isolation raise the risk of depression and anxiety, so strengthening communities prevents illness rather than only treating it.", S.surgeonGeneral)),
+    link("mental-illness", "early-childhood-development", score(3, "Many mental health conditions start in childhood, and poverty, violence and neglect early in life raise the risk; preventing them works upstream of any treatment.", L.whoMentalHealthResponse)),
     link("mental-illness", "prevent-suicide", score(2, "Suicide is the most severe outcome of mental illness, though preventing it does not treat the underlying illness.", L.whoSuicide)),
 
     link("war-and-violent-conflict", "mediate-an-end-to-wars", score(4, "Negotiated settlements end most wars, so better mediation shortens them directly.", S.ucdp, L.crisisGroup)),
     link("war-and-violent-conflict", "keep-the-peace-after-ceasefires", score(3, "Peacekeeping lowers the chance that a paused war restarts.", L.peacekeepingFunding)),
+    link("war-and-violent-conflict", "strengthen-institutions-and-governance", score(4, "Wars start and restart where states are fragile and governments exclude or exploit groups of their people; mediation ends wars, but good governance stops them starting.", L.worldBankFcv, L.statesOfFragility2025)),
+    link("war-and-violent-conflict", "broad-economic-growth", score(3, "Poor, stagnant countries are far more likely to fall into civil war, and conflict in turn keeps them poor.", L.worldBankFcv)),
     link("war-and-violent-conflict", "reduce-community-violence", score(3, "Homicide kills more people than war in most years.", L.unodcHomicide)),
 
     link("raise-smallholder-farm-incomes", "farm-inputs-and-credit", score(4, "Many farmers skip fertiliser that would pay off because they lack cash at the right time, and well-timed help raises its use.", L.nudgingFertilizer)),
     link("raise-smallholder-farm-incomes", "breed-better-crops-for-small-farmers", score(4, "Improved crop varieties drove the Green Revolution's yield gains, though farmers in sub-Saharan Africa benefited least.", L.greenRevolution)),
+    link("raise-smallholder-farm-incomes", "secure-land-tenure", score(3, "Farmers who might lose their land have little reason to improve it, and without a title they cannot borrow against it.", S.prindex)),
     link("raise-smallholder-farm-incomes", "insure-small-farmers-against-crop-losses", score(2, "Insurance protects farmers from ruin in bad years and can encourage more profitable choices, but few buy it at full price.", L.jpalIndexInsurance)),
 
     link("end-child-undernutrition", "treat-child-wasting", score(4, "Wasted children are at much higher risk of dying, and WHO's 2023 guideline sets out how to prevent and treat wasting.", L.whoWasting, L.whoMalnutrition)),
+    link("end-child-undernutrition", "clean-water-and-sanitation", score(3, "Repeated diarrhoea from dirty water and poor sanitation stops children absorbing the food they do eat, so feeding alone cannot fix undernutrition.", L.whoSanitation, L.whoMalnutrition)),
+    link("end-child-undernutrition", "girls-education", score(3, "Children of mothers who went to school are better fed, because educated mothers marry later and earn more; UNICEF lists falling child stunting among the results of educating girls.", S.unicefGirls)),
     link("end-child-undernutrition", "close-micronutrient-gaps", score(3, "WHO calls large-scale food fortification a powerful, cost-effective way to prevent anaemia, iodine deficiency and other gaps.", L.whoFortification)),
 
     link("eradicate-malaria", "malaria-bed-nets", score(5, "Insecticide-treated nets accounted for about 68% of the malaria cases averted in Africa from 2000 to 2015.", L.bhattMalariaControl)),
@@ -588,5 +600,13 @@ export const area: SeedGraph = {
     effort("keep-the-peace-after-ceasefires", { usdPerYear: 5.6e9, people: 6.8e4, year: 2024 },
       "The UN General Assembly approved $5.59 billion for peacekeeping for 2024/25; the UN's October 2024 fact sheet counts about 68,000 uniformed and civilian personnel. African Union and other regional missions are left out.",
       L.gaPeacekeepingBudget, L.peacekeepingFactSheet),
+  ],
+  analyses: [
+    analysis("end-extreme-poverty", "GiveWell", "Top charities",
+      "https://www.givewell.org/charities/top-charities",
+      "Detailed cost-effectiveness research on which programmes save or improve the most lives per dollar."),
+    analysis("eliminate-neglected-tropical-diseases", "Impact Global Health", "G-FINDER: neglected disease research funding",
+      "https://www.impactglobalhealth.org/data",
+      "Tracks research funding for each neglected disease, year by year, and who provides it."),
   ],
 };

@@ -3,12 +3,14 @@ import type { Db } from "@/src/db/client";
 import {
   comments,
   effortEstimates,
+  externalAnalyses,
   follows,
   links,
   organizations,
   priorityScores,
   problemOrganizations,
   problems,
+  suggestions,
 } from "@/src/db/schema";
 import { validateGraph, type SeedGraph } from "@/src/graph/validate";
 import { organizationFields, problemFields, sameEffort, sameScore, seedDb, type EffortRow } from "./seedDb";
@@ -24,7 +26,7 @@ export type SyncPlan = {
   removed: string[];
   /** Changes the sync refuses to make. Any of these stops it before it writes anything. */
   blocked: string[];
-  deletions: { problems: string[]; organizations: string[]; links: string[]; work: string[]; effortProblems: string[] };
+  deletions: { problems: string[]; organizations: string[]; links: string[]; work: string[]; effortProblems: string[]; analyses: string[] };
 };
 
 export const isEmptyPlan = (plan: SyncPlan) =>
@@ -70,15 +72,16 @@ function applyRenames<T extends { slug: string }>(
   return result;
 }
 
-/** How many comments and follows point at each problem or organization, by id. */
+/** How many comments, follows and (for problems) suggestions point at each problem or organization, by id. */
 async function discussionCounts(db: Db, column: "problemId" | "organizationId"): Promise<Map<string, number>> {
   const counts = new Map<string, number>();
-  for (const table of [comments, follows]) {
-    const rows = await db
-      .select({ id: table[column], n: count() })
-      .from(table)
-      .where(isNotNull(table[column]))
-      .groupBy(table[column]);
+  // Only problems take suggestions.
+  const counted =
+    column === "problemId"
+      ? [comments.problemId, follows.problemId, suggestions.problemId]
+      : [comments.organizationId, follows.organizationId];
+  for (const target of counted) {
+    const rows = await db.select({ id: target, n: count() }).from(target.table).where(isNotNull(target)).groupBy(target);
     for (const { id, n } of rows) if (id) counts.set(id, (counts.get(id) ?? 0) + n);
   }
   return counts;
@@ -98,7 +101,7 @@ export async function planSync(db: Db, graph: SeedGraph, renames: Renames = {}):
     changed: [],
     removed: [],
     blocked: [],
-    deletions: { problems: [], organizations: [], links: [], work: [], effortProblems: [] },
+    deletions: { problems: [], organizations: [], links: [], work: [], effortProblems: [], analyses: [] },
   };
 
   // Problems.
@@ -215,12 +218,32 @@ export async function planSync(db: Db, graph: SeedGraph, renames: Renames = {}):
     plan.deletions.effortProblems.push(row.problemId);
   }
 
+  // Analysis elsewhere: one row per problem and URL.
+  const analysisRows = await db.select().from(externalAnalyses).where(eq(externalAnalyses.status, "official"));
+  const analysisByKey = new Map(analysisRows.map((a) => [`${a.url} on ${slugOfProblem.get(a.problemId)}`, a]));
+  for (const { problem, ...a } of graph.analyses) {
+    const key = `${a.url} on ${problem}`;
+    const row = analysisByKey.get(key);
+    if (!row) plan.added.push(`analysis ${key}`);
+    else {
+      const changed = differences(row, a);
+      if (changed.length) plan.changed.push(`analysis ${key}: ${changed.join(", ")}`);
+    }
+  }
+  const seedAnalyses = new Set(graph.analyses.map((a) => `${a.url} on ${a.problem}`));
+  for (const [key, row] of analysisByKey) {
+    if (seedAnalyses.has(key)) continue;
+    plan.removed.push(`analysis ${key}`);
+    plan.deletions.analyses.push(row.id);
+  }
+
   return plan;
 }
 
-function removalBlocked(kind: string, slug: string, discussion: number, renameKey: string): string {
+function removalBlocked(kind: "problem" | "organization", slug: string, discussion: number, renameKey: string): string {
+  const what = kind === "problem" ? "comment(s), follow(s) or suggestion(s)" : "comment(s) or follow(s)";
   return (
-    `${kind} ${slug} is gone from the seed files but has ${discussion} comment(s) or follow(s), which deleting it would ` +
+    `${kind} ${slug} is gone from the seed files but has ${discussion} ${what}, which deleting it would ` +
     `delete too. If it was renamed, add it to ${renameKey} in seed/renames.ts; otherwise keep it in the seed files.`
   );
 }
@@ -228,7 +251,7 @@ function removalBlocked(kind: string, slug: string, discussion: number, renameKe
 /**
  * Make the database's official content match the seed files: rename, add,
  * update, then remove what the seed files dropped. Refuses (before writing
- * anything) if that would delete a page people have commented on or follow.
+ * anything) if that would delete a page people have commented on, follow or made suggestions on.
  * Not one transaction — Neon's HTTP driver has none — but every step is
  * idempotent, so re-running after a failure finishes the job.
  */
@@ -249,6 +272,7 @@ export async function syncContent(db: Db, graph: SeedGraph, renames: Renames = {
   const { deletions } = plan;
   if (deletions.links.length) await db.delete(links).where(inArray(links.id, deletions.links));
   if (deletions.work.length) await db.delete(problemOrganizations).where(inArray(problemOrganizations.id, deletions.work));
+  if (deletions.analyses.length) await db.delete(externalAnalyses).where(inArray(externalAnalyses.id, deletions.analyses));
   if (deletions.effortProblems.length)
     await db
       .delete(effortEstimates)

@@ -1,6 +1,7 @@
 import type { Magnitude, Source } from "@/src/db/schema";
 import type { Effort } from "@/src/graph/queries";
 import type { Theme } from "./colors";
+import { ExternalLink } from "./ExternalLink";
 import { CitedMark, effortSummary, isCited } from "./EffortText";
 
 /*
@@ -55,12 +56,12 @@ export function SizeLine({ magnitude, effort, className }: SizeLineProps) {
 /** Each source as its own link, one per line. */
 function SourceLinks({ sources }: { sources: Source[] }) {
   return (
-    <ul className="mt-1 space-y-0.5">
+    <ul className="mt-1 space-y-1">
       {sources.map((source) => (
         <li key={source.url}>
-          <a href={source.url} target="_blank" rel="noreferrer" className="text-stone-500 underline underline-offset-2">
+          <ExternalLink href={source.url} className="text-stone-700 underline underline-offset-2">
             {source.title}
-          </a>
+          </ExternalLink>
         </li>
       ))}
     </ul>
@@ -77,18 +78,18 @@ export function ProblemSize({ magnitude, effort, theme }: ProblemSizeProps) {
       <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1">
         {magnitude && <MagnitudeTag magnitude={magnitude} />}
         {effort && <EffortFigures effort={effort} emphasis={`font-semibold ${theme.text}`} />}
-        <span className="text-stone-400 underline underline-offset-2 group-open:hidden">How we know</span>
+        <span className="underline underline-offset-2 group-open:hidden">How we know</span>
       </summary>
       {/* The chip may be cropped, so the full magnitude is always here. */}
       {magnitude && (
         <p data-testid="magnitude-source" className="mt-2">
           <span className="font-medium text-stone-700">Size:</span> {magnitude.text}.{" "}
           {magnitude.source ? (
-            <a href={magnitude.source.url} target="_blank" rel="noreferrer" className="text-stone-500 underline underline-offset-2">
+            <ExternalLink href={magnitude.source.url} className="text-stone-700 underline underline-offset-2">
               {magnitude.source.title}
-            </a>
+            </ExternalLink>
           ) : (
-            <span className="text-stone-500">No source yet.</span>
+            "No source yet."
           )}
         </p>
       )}
@@ -96,12 +97,12 @@ export function ProblemSize({ magnitude, effort, theme }: ProblemSizeProps) {
         <div data-testid="effort-explanation" className="mt-2">
           <p>
             <span className="font-medium text-stone-700">Going in:</span> {effort.justification}{" "}
-            <span className="text-stone-400">Figures for {effort.year}.</span>
+            Figures for {effort.year}.
           </p>
           {isCited(effort) ? (
             <SourceLinks sources={effort.sources} />
           ) : (
-            <p className="mt-1 text-stone-500">No source yet: this is our rough guess.</p>
+            <p className="mt-1">No source yet: this is our rough guess.</p>
           )}
         </div>
       )}

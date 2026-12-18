@@ -32,6 +32,7 @@ const L = {
   icctVehicleHealth: src("ICCT: New study quantifies the global health impacts of vehicle exhaust (2019)", "https://theicct.org/new-study-quantifies-the-global-health-impacts-of-vehicle-exhaust/"),
   owidLpi2026: src("Our World in Data: The new Living Planet Index reports a 73% average decline in studied wildlife populations (2026)", "https://ourworldindata.org/data-insights/the-living-planet-index-reports-a-73-average-decline-in-studied-wildlife-populations"),
   faoAgDeforestation: src("FAO: Agricultural expansion drives almost 90 percent of global deforestation (2021)", "https://www.fao.org/newsroom/detail/cop26-agricultural-expansion-drives-almost-90-percent-of-global-deforestation/en"),
+  wriForestRights: src("WRI: Securing Rights, Combating Climate Change, how strengthening community forest rights mitigates climate change (2014)", "https://www.wri.org/research/securing-rights-combating-climate-change"),
   oecdPlastics: src("OECD Global Plastics Outlook: plastic pollution is growing relentlessly as waste management and recycling fall short (2022)", "https://www.oecd.org/en/about/news/press-releases/2022/02/plastic-pollution-is-growing-relentlessly-as-waste-management-and-recycling-fall-short.html"),
 };
 
@@ -128,6 +129,8 @@ export const area: SeedGraph = {
     link("end-tropical-deforestation", "monitor-forest-loss-by-satellite", score(4, "Every other lever depends on knowing where forest is being cleared, and satellite alerts have directly guided enforcement that cut Amazon clearing.", L.deterEnforcement, L.globalForestWatch)),
     link("end-tropical-deforestation", "deforestation-free-supply-chains", score(4, "Most clearing is for a few traded commodities, so the companies that buy them can cut off much of the demand for cleared land.", L.eudr)),
     link("end-tropical-deforestation", "pay-to-keep-forests-standing", score(4, "Clearing pays while standing forest earns little, so payments for keeping forest change the incentive at its source.", L.leaf, L.forestDeclaration)),
+    link("biodiversity-loss", "alternative-proteins", score(3, "Farming, above all for meat and animal feed, is the main reason wild land is cleared; cheaper alternatives to meat would shrink the demand that drives it.", S.ipbes)),
+    link("end-tropical-deforestation", "secure-land-tenure", score(3, "Forests held by Indigenous peoples and local communities with legal rights to them are cleared far less, because the people who live there can keep others out.", L.wriForestRights)),
     link("biodiversity-loss", "control-invasive-species", score(3, "Invasive species are a leading cause of extinctions, especially on islands.", L.ipbesInvasive)),
     link("ocean-health", "protect-30-percent-of-land-and-sea", score(4, "Well-enforced marine protected areas let fish stocks and habitats recover.", L.gbf, S.fao)),
     link("ocean-health", "end-harmful-fishing-subsidies", score(4, "Subsidies keep fleets fishing stocks that would otherwise be left to recover.", L.wtoFish, S.fao)),
@@ -138,6 +141,7 @@ export const area: SeedGraph = {
     link("reduce-ocean-plastic", "make-less-throwaway-plastic", score(3, "Less plastic made means less to collect or escape, but cuts so far have been small next to the growth in plastic use.", L.oecdPlastics)),
     link("air-pollution", "clean-cooking-for-all", score(5, "Household smoke from cooking is one of the largest single sources of air pollution deaths.", L.whoHousehold, L.stateOfGlobalAir)),
     link("air-pollution", "monitor-air-quality-everywhere", score(3, "Measurement doesn't clean the air by itself, but policy cannot target pollution it cannot see.", L.openAq, L.owidAir)),
+    link("air-pollution", "retire-coal-power", score(4, "Power generation is one of the major sources of outdoor air pollution, and coal plants are by far the dirtiest; closing them removes the pollution at its source.", S.whoAir)),
     link("air-pollution", "cleaner-vehicles", score(3, "Vehicles are a major source of urban pollution, though energy, industry and household burning matter more overall.", L.icct, L.stateOfGlobalAir)),
   ],
 
@@ -278,4 +282,5 @@ export const area: SeedGraph = {
       "Forest Declaration Assessment: international public finance for forests reached an estimated $6.1 billion a year in 2022–25. Domestic budgets and private finance are not counted.",
       L.forestDeclaration),
   ],
+  analyses: [],
 };

@@ -189,4 +189,5 @@ export const area: SeedGraph = {
     effort("voting-reform", { usdPerYear: 3e7, year: 2024 },
       "Our rough guess: mostly US advocacy groups and ballot campaigns for approval and ranked-choice voting, each spending a few million dollars a year, plus UK campaigners for proportional representation."),
   ],
+  analyses: [],
 };

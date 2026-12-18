@@ -38,6 +38,8 @@ const L = {
   communityHealthRct: src("Björkman Nyqvist et al., Reducing Child Mortality in the Last Mile: Experimental Evidence on Community Health Promoters in Uganda (AEJ: Applied Economics, 2019)", "https://www.aeaweb.org/articles?id=10.1257/app.20170201"),
   whoMaternalMortality: src("WHO: Maternal mortality fact sheet", "https://www.who.int/news-room/fact-sheets/detail/maternal-mortality"),
   whoNewbornMortality: src("WHO: Newborn mortality fact sheet", "https://www.who.int/news-room/fact-sheets/detail/newborn-mortality"),
+  nobel2018: src("Nobel Prize in Economic Sciences 2018: press release (technological innovation and long-run growth)", "https://www.nobelprize.org/prizes/economic-sciences/2018/press-release/"),
+  whoSalt: src("WHO: Sodium reduction fact sheet", "https://www.who.int/news-room/fact-sheets/detail/salt-reduction"),
   whoLead: src("WHO: Lead poisoning fact sheet", "https://www.who.int/news-room/fact-sheets/detail/lead-poisoning-and-health"),
   leadFunding: src("Center for Global Development: How a neglected, underfunded issue became a global push against childhood lead poisoning", "https://www.cgdev.org/stories-of-change/neglected-funded-global-push-against-childhood-lead"),
   leadFreeFuture: src("Clinton Global Initiative commitment: Toward a world where all children grow up free from lead exposure (2024)", "https://www.clintonfoundation.org/commitment/clinton-global-initiative/toward-a-world-where-all-children-grow-up-free-from-lead-exposure/"),
@@ -210,8 +212,8 @@ export const area: SeedGraph = {
       "GLP-1 drugs such as semaglutide and tirzepatide lead to weight loss of 15% or more in trials. They are expensive and supply is limited, so WHO expects fewer than one in ten eligible people to get them by 2030.",
       { magnitude: magnitude("Obesity drugs to reach <10% in need by 2030", L.whoGlp1) }),
     problem("healthy-food-policy", "Make healthy eating easier through food policy",
-      "Tax sugary drinks, label unhealthy food and restrict junk-food marketing.",
-      "What people eat is shaped by prices, labels and marketing. Sugary drink taxes and front-of-package warning labels are the most widely adopted and studied food policies, and have cut purchases of the targeted products.",
+      "Tax sugary drinks, cut salt in processed food, label unhealthy food and restrict junk-food marketing.",
+      "What people eat is shaped by prices, labels and marketing. Sugary drink taxes and front-of-package warning labels are the most widely adopted and studied food policies, and have cut purchases of the targeted products. Limits on salt in processed food tackle the main cause of high blood pressure.",
       { magnitude: magnitude("~8 million deaths a year from poor diet") }),
 
     problem("better-management-practices", "Spread good management",
@@ -265,6 +267,7 @@ export const area: SeedGraph = {
     link("basic-healthcare", "community-health-workers", score(4, "Reaches people far from clinics, and cut child deaths by 27% in a large Ugandan trial at about $68 per year of life saved.", L.communityHealthRct)),
     link("basic-healthcare", "safe-childbirth", score(5, "About 260,000 mothers and 2.3 million newborns die each year, mostly from causes that known care prevents.", L.whoMaternalMortality, L.whoNewbornMortality)),
     link("basic-healthcare", "essential-medicines-supply", score(3, "Medicines are the largest part of what patients pay out of pocket, but supply alone does not bring care to people.", L.whoUhc2025)),
+    link("basic-healthcare", "state-capacity", score(4, "Clinics, health workers and medicine supplies are public services: countries that reach everyone do it through governments able to raise money and run health systems, which outside programmes can support but not replace.", L.whoUhc2025, S.wgi)),
     link("basic-healthcare", "affordable-healthcare-costs", score(3, "2.1 billion people face hardship paying for care, but fixing how care is paid for is slow, country-by-country reform.", L.whoUhc2025)),
 
     link("loneliness", "organise-communities", score(4, "Groups are a main everyday source of company and belonging, and WHO suggests joining one as a practical step against loneliness. Yet in the US, involvement in faith groups, clubs and unions has been falling since at least the 1970s.", S.surgeonGeneral, L.whoSocialConnectionReport)),
@@ -292,6 +295,7 @@ export const area: SeedGraph = {
     link("slow-biological-ageing", "understand-ageing-biology", score(3, "Better knowledge of how ageing works guides every treatment approach, but pays off slowly.", L.hallmarksOfAging)),
 
     link("control-high-blood-pressure", "hypertension-care-programmes", score(5, "Cheap drugs given by standard protocols could control most cases, and reach the most people.", L.whoHypertension3m)),
+    link("control-high-blood-pressure", "healthy-food-policy", score(4, "Too much salt is a main cause of high blood pressure, linked to about 1.7 million deaths a year, and cutting salt in food is one of the most cost-effective ways to prevent it rather than treat it.", L.whoSalt)),
     link("control-high-blood-pressure", "home-blood-pressure-monitoring", score(3, "Home monitoring improves control when paired with support, but mostly reaches people already in care.", L.selfMonitoringMeta)),
     link("control-high-blood-pressure", "new-blood-pressure-treatments", score(2, "Helps the minority whose blood pressure resists existing drugs, at much higher cost.", L.baxdrostatApproval)),
 
@@ -311,6 +315,9 @@ export const area: SeedGraph = {
     link("reliable-electricity-for-all", "solar-home-systems", score(4, "The cheapest way to bring first electricity to scattered rural homes.", L.offGridSolar)),
     link("reliable-electricity-for-all", "mini-grids", score(4, "The least-cost option for hundreds of millions of people, and powers businesses as well as homes.", L.miniGrids)),
     link("reliable-electricity-for-all", "extend-national-grids", score(4, "Mission 300 plans to reach about half of the 300 million Africans it aims to connect through expanded grids.", L.mission300, L.mission300FactSheet)),
+    link("broad-economic-growth", "strengthen-institutions-and-governance", score(5, "Institutions explain much of why some countries grow and others don't: where the rule of law is poor and governments exploit their people, growth does not happen.", S.nobel2024, S.wgi)),
+    link("broad-economic-growth", "basic-research", score(3, "New technology and knowledge are what drive long-run growth once countries have caught up.", L.nobel2018)),
+    link("broad-economic-growth", "every-child-learns", score(3, "Workers who can read and do maths are more productive, yet most children in poor countries leave primary school unable to read a simple text.", S.learningPoverty)),
     link("broad-economic-growth", "expand-labour-mobility", score(3, "Moving to more productive economies is the largest single income gain open to most workers.", L.clemens)),
   ],
 
@@ -575,4 +582,5 @@ export const area: SeedGraph = {
       "Seven multilateral development banks committed $3.6 billion to road safety in developing countries over 2018–2022, about $720 million a year. Countries' own spending and philanthropy, such as Bloomberg Philanthropies' $350 million for 2026–2030, are left out.",
       L.mdbRoadSafety, L.bloombergRoadSafety),
   ],
+  analyses: [],
 };

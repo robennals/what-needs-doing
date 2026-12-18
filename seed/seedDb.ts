@@ -1,6 +1,6 @@
 import { and, desc, eq } from "drizzle-orm";
 import type { Db } from "@/src/db/client";
-import { effortEstimates, links, organizations, priorityScores, problemOrganizations, problems, type Source } from "@/src/db/schema";
+import { effortEstimates, externalAnalyses, links, organizations, priorityScores, problemOrganizations, problems, type Source } from "@/src/db/schema";
 import {
   validateGraph,
   type SeedEffort,
@@ -47,7 +47,8 @@ export const organizationFields = (o: SeedOrganization) => ({ name: o.name, kind
  * slug, so their ids (and the comments on them) stay the same, and a score
  * row is only added when it differs from the current one (so changed scores
  * keep their history). Organizations and their work are upserted; effort
- * estimates keep history like scores.
+ * estimates keep history like scores. Outside analyses are upserted by
+ * problem and URL.
  */
 export async function seedDb(db: Db, graph: SeedGraph): Promise<void> {
   const errors = validateGraph(graph);
@@ -118,5 +119,13 @@ export async function seedDb(db: Db, graph: SeedGraph): Promise<void> {
       .orderBy(desc(effortEstimates.createdAt))
       .limit(1);
     if (!sameEffort(current, e)) await db.insert(effortEstimates).values({ ...e, problemId, status: "official" });
+  }
+
+  for (const { problem, ...a } of graph.analyses) {
+    const values = { ...a, problemId: idOf(problem), status: "official" as const };
+    await db
+      .insert(externalAnalyses)
+      .values(values)
+      .onConflictDoUpdate({ target: [externalAnalyses.problemId, externalAnalyses.url], set: values });
   }
 }

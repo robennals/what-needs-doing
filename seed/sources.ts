@@ -33,5 +33,8 @@ export const S = {
   wgi: src("World Bank: Worldwide Governance Indicators", "https://www.worldbank.org/en/publication/worldwide-governance-indicators"),
   learningPoverty: src("World Bank: Learning poverty", "https://www.worldbank.org/en/topic/education/brief/learning-poverty"),
   wbl: src("World Bank: Women, Business and the Law", "https://wbl.worldbank.org/"),
+  unicefGirls: src("UNICEF: Girls' education", "https://www.unicef.org/education/girls-education"),
+  prindex: src("Prindex: Global perceptions of land and property rights", "https://www.prindex.net/"),
+  nobel2024: src("Nobel Prize in Economic Sciences 2024: press release (institutions and prosperity)", "https://www.nobelprize.org/prizes/economic-sciences/2024/press-release/"),
   unHabitat: src("UN-Habitat: Housing", "https://unhabitat.org/topic/housing"),
 };

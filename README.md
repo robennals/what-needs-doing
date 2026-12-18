@@ -19,6 +19,7 @@ needs setting up. This is **local mode**, and it also gives you:
 
 - **One-click test accounts** on the sign-in page (`seed/demo/accounts.ts`), plus "Someone new", a fresh account each click that goes through choosing a name and photo.
 - **Demo comment threads** on a few pages (`seed/demo/comments.ts`).
+- **Demo suggestions** on the loneliness page (`seed/demo/suggestions.ts`).
 - **The sign-in PIN on screen** instead of in an email.
 - **Emails printed to the server log** instead of sent.
 - **A stand-in abuse check** that passes everything, unless a comment
@@ -30,12 +31,35 @@ Everything you add locally disappears when the server restarts.
 
 The initial map lives in `seed/areas/`, one file per topic area
 (`meta.ts` holds the Improve How We Solve Problems goal): its problems, links with their stars, the organizations working
-on each problem, and rough effort estimates. It was drafted by Claude and
+on each problem, rough effort estimates, and links to other people's
+analyses of particular problems. It was drafted by Claude and
 needs checking before launch.
 
 ```bash
-pnpm check-links    # request every source and organization URL; lists broken ones
+pnpm check-links    # request every source, organization and analysis URL; lists broken ones
 ```
+
+Members can suggest missing sub-problems and organizations on any problem
+page. You review them from the command line (`pnpm suggestions`) and add the
+good ones to `seed/areas/`: see
+[docs/reviewing-suggestions.md](docs/reviewing-suggestions.md).
+
+### Fix causes, not just symptoms
+
+Every problem's sub-problems (shown as "What would help") must include ways
+to fix **why** the problem exists, not only ways to relieve it for the people
+it hurts now. Relief matters, but on its own it never ends a problem.
+
+- **Ask why the problem persists**, then link the sub-problems that change
+  that. End extreme poverty lists economic growth, good governance and ending
+  war, not only cash transfers and aid programmes; ending factory farming
+  lists cheaper alternatives to meat, not only welfare reforms.
+- **Link existing problems** where the cause is already on the map (growth,
+  governance, cooperation), rather than adding a near-duplicate.
+- **Rate them honestly.** Where fixing the cause would do more than relieving
+  the symptom, give it more stars, and say so in the explanation.
+- **Watch the limit**: second-level problems take at most 7 sub-problems
+  (`seed/graph.test.ts`), so a cause may need to replace a weaker item.
 
 ## Tests
 

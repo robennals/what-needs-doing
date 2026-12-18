@@ -92,7 +92,7 @@ export function ProfileForm({ name: initialName, image: initialImage, submitLabe
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="How you'll appear next to your comments"
-          className="w-full rounded-xl border-0 bg-white px-4 py-3 text-base shadow-sm ring-1 ring-stone-200 placeholder:text-stone-400 focus:ring-2 focus:ring-stone-900 focus:outline-none"
+          className="w-full rounded-xl border-0 bg-white px-4 py-3 text-base shadow-sm ring-1 ring-stone-500 placeholder:text-stone-500 focus:ring-2 focus:ring-stone-900 focus:outline-none"
         />
       </div>
       {error && (
@@ -108,7 +108,9 @@ export function ProfileForm({ name: initialName, image: initialImage, submitLabe
         >
           {pending ? "Saving…" : submitLabel}
         </button>
-        {saved && <span className="text-sm text-emerald-700">Saved</span>}
+        <span role="status" className="text-sm text-emerald-700">
+          {saved ? "Saved" : ""}
+        </span>
       </div>
     </form>
   );
