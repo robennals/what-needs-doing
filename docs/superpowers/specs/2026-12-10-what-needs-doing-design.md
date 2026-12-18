@@ -76,6 +76,10 @@ linked into the broader meaning."
   Can have place overrides.
 - Problems have **no score of their own**. How bad a problem is shows up in
   its description and evidence, and in the priority its parents give it.
+- Each problem can have a **magnitude**: one factual line on how big it is
+  ("~600,000 deaths a year"), shown as a tag on its cards and, with a link to
+  its source when it has one, on its own page. It is a figure in the
+  problem's own units, not a score, so it is never compared across problems.
 - Shown as **stars with the explanation beside them**, never labelled
   "priority".
 - It is a human judgment that converts across incomparable units.

@@ -1,4 +1,4 @@
-import type { OrganizationKind, PriorityKey, Source } from "@/src/db/schema";
+import type { Magnitude, OrganizationKind, PriorityKey, Source } from "@/src/db/schema";
 
 export type SeedScore = { score: number; justification: string; sources: Source[] };
 
@@ -10,6 +10,7 @@ export type SeedProblem = {
   isGoal?: boolean;
   isMeta?: boolean;
   priorityKey?: PriorityKey;
+  magnitude?: Magnitude;
 };
 
 export type SeedLink = { parent: string; child: string; priority: SeedScore };

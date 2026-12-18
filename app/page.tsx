@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getDb } from "@/src/db/client";
 import { getGoals } from "@/src/graph/queries";
 import { themeFor } from "@/src/ui/colors";
+import { MagnitudeTag } from "@/src/ui/ProblemSize";
 import { MorphBox, MorphLink, MorphSource, MorphTitle } from "@/src/ui/morph";
 import { problemKey } from "@/src/ui/morphKeys";
 
@@ -19,7 +20,7 @@ export default async function Home() {
         </p>
       </section>
       {/* Goals are deliberately unranked: people disagree about which matters most. */}
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {goals.map((goal) => {
           const theme = themeFor(goal.colorKey);
           return (
@@ -35,6 +36,7 @@ export default async function Home() {
                     <MorphTitle morphKey={problemKey(goal.slug)}>{goal.title}</MorphTitle>
                   </h2>
                   <p className="vt-arrive relative mt-2 text-sm">{goal.summary}</p>
+                  {goal.magnitude && <MagnitudeTag magnitude={goal.magnitude} onFill className="vt-arrive relative mt-3 self-start text-xs" />}
                 </MorphLink>
               </MorphSource>
             </li>

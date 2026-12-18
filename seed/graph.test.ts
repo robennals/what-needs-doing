@@ -160,6 +160,19 @@ describe("the seed content", () => {
     for (const o of seedGraph.organizations) expect(o.url, o.slug).toMatch(/^https:\/\//);
   });
 
+  it("keeps every magnitude short enough to fit on a card", () => {
+    for (const p of seedGraph.problems) if (p.magnitude) expect(p.magnitude.text.length, p.slug).toBeLessThanOrEqual(50);
+  });
+
+  it("never repeats a parent's or sibling's magnitude, since side-by-side cards would all say the same thing", () => {
+    const text = new Map(seedGraph.problems.map((p) => [p.slug, p.magnitude?.text]));
+    for (const parent of new Set(seedGraph.links.map((l) => l.parent))) {
+      const kids = seedGraph.links.filter((l) => l.parent === parent).map((l) => l.child);
+      const shown = [parent, ...kids].map((slug) => text.get(slug)).filter((t) => t !== undefined);
+      expect(new Set(shown).size, `${parent} and its sub-problems`).toBe(shown.length);
+    }
+  });
+
   it("does not score problems themselves", () => {
     for (const p of seedGraph.problems) expect(Object.keys(p), p.slug).not.toContain("severity");
   });
@@ -172,6 +185,12 @@ describe("seedUrls", () => {
     g.efforts[0].sources = [{ title: "a again", url: "https://a.example.org" }];
     expect(seedUrls(g)).toEqual(["https://a.example.org", "https://o.example.org", "https://t.example.org"]);
   });
+
+  it("includes magnitude sources", () => {
+    const g = tiny();
+    g.problems[1].magnitude = { text: "~1 million a year", source: { title: "m", url: "https://m.example.org" } };
+    expect(seedUrls(g)).toContain("https://m.example.org");
+  });
 });
 
 describe("seedDb", () => {
@@ -181,6 +200,17 @@ describe("seedDb", () => {
     expect((await getGoals(db)).map((g) => g.slug)).toEqual(["g"]);
     const page = await getProblemPage(db, "g");
     expect(page?.children.map((c) => [c.slug, c.priority?.score])).toEqual([["c", 4]]);
+  });
+
+  it("loads each problem's magnitude onto its cards and page", async () => {
+    const db = await createTestDb();
+    const g = tiny();
+    const magnitude = { text: "~1 million a year", source: { title: "m", url: "https://m.example.org" } };
+    g.problems[1].magnitude = magnitude;
+    await seedDb(db, g);
+    expect((await getProblemPage(db, "c"))?.problem.magnitude).toEqual(magnitude);
+    expect((await getProblemPage(db, "g"))?.children[0].magnitude).toEqual(magnitude);
+    expect((await getGoals(db))[0].magnitude).toBeNull();
   });
 
   it("loads outside analyses, updating one in place when its note changes", async () => {

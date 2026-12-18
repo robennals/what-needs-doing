@@ -1,4 +1,4 @@
-import type { Source } from "@/src/db/schema";
+import type { Magnitude, Source } from "@/src/db/schema";
 import type {
   SeedAnalysis,
   SeedEffort,
@@ -15,6 +15,9 @@ import type {
 export const src = (title: string, url: string): Source => ({ title, url });
 
 export const score = (n: number, justification: string, ...sources: Source[]): SeedScore => ({ score: n, justification, sources });
+
+/** How big a problem is, in one line: `magnitude("~600,000 deaths a year", L.whoMalaria)`. */
+export const magnitude = (text: string, source?: Source): Magnitude => (source ? { text, source } : { text });
 
 export const goal = (slug: string, title: string, summary: string, description: string, extra: Partial<SeedProblem> = {}): SeedProblem => ({
   slug, title, summary, description, isGoal: true, ...extra,
@@ -65,11 +68,12 @@ export function mergeAreas(areas: SeedGraph[]): SeedGraph {
   };
 }
 
-/** Every distinct URL in a graph: link and effort sources, organization websites and outside analyses. */
+/** Every distinct URL in a graph: link, effort and magnitude sources, organization websites and outside analyses. */
 export function seedUrls(graph: SeedGraph): string[] {
   const urls = [
     ...graph.links.flatMap((l) => l.priority.sources.map((s) => s.url)),
     ...graph.efforts.flatMap((e) => e.sources.map((s) => s.url)),
+    ...graph.problems.flatMap((p) => (p.magnitude?.source ? [p.magnitude.source.url] : [])),
     ...graph.organizations.map((o) => o.url),
     ...graph.analyses.map((a) => a.url),
   ];

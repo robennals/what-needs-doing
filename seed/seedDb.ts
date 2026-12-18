@@ -33,6 +33,7 @@ export const problemFields = (p: SeedProblem) => ({
   isGoal: p.isGoal ?? false,
   isMeta: p.isMeta ?? false,
   priorityKey: p.priorityKey ?? null,
+  magnitude: p.magnitude ?? null,
 });
 
 /** The columns a seed organization sets, apart from its slug and status. */

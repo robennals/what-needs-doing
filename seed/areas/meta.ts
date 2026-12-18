@@ -1,5 +1,5 @@
 import type { SeedGraph } from "@/src/graph/validate";
-import { effort, forProfit, funder, goal, link, nonprofit, problem, score, src, works } from "../helpers";
+import { effort, forProfit, funder, goal, link, magnitude, nonprofit, problem, score, src, works } from "../helpers";
 import { S } from "../sources";
 
 const L = {
@@ -20,6 +20,9 @@ const L = {
   goodJudgmentProject: src("Wikipedia: The Good Judgment Project", "https://en.wikipedia.org/wiki/The_Good_Judgment_Project"),
   forecastBench: src("Karger et al., ForecastBench: A dynamic benchmark of AI forecasting capabilities (ICLR 2025)", "https://arxiv.org/abs/2409.19839"),
   predictionMarkets: src("Wikipedia: Prediction market", "https://en.wikipedia.org/wiki/Prediction_market"),
+  sipriMilex2024: src("SIPRI: Unprecedented rise in global military expenditure (April 2025)", "https://www.sipri.org/media/press-release/2025/unprecedented-rise-global-military-expenditure-european-and-middle-east-spending-surges"),
+  pewPartisanHostility: src("Pew Research Center: As Partisan Hostility Grows, Signs of Frustration With the Two-Party System (2022)", "https://www.pewresearch.org/politics/2022/08/09/as-partisan-hostility-grows-signs-of-frustration-with-the-two-party-system/"),
+  ukElection2024: src("Wikipedia: 2024 United Kingdom general election", "https://en.wikipedia.org/wiki/2024_United_Kingdom_general_election"),
 };
 
 /**
@@ -37,18 +40,20 @@ export const area: SeedGraph = {
     problem("better-human-cooperation", "Better human cooperation",
       "Help people, groups and nations work together on shared problems.",
       "Many of the world's biggest problems — climate change, arms races, pandemics — are coordination failures: everyone would be better off cooperating, but no one can act alone. By the UN's own tracking, only a small fraction of the Sustainable Development Goal targets are on track.",
-      { isMeta: true }),
+      { isMeta: true, magnitude: magnitude("$2.7 trillion a year spent on militaries", L.sipriMilex2024) }),
     problem("better-collective-decision-making", "Better collective decision-making",
       "Help groups and institutions make wiser, better-informed decisions.",
       "Better forecasting, use of evidence, and decision processes inside governments and organisations improve outcomes across every area they touch. Institutional decisions steer trillions of dollars and many of the highest-stakes choices humanity makes; small improvements compound across every domain.",
-      { isMeta: true }),
+      { isMeta: true, magnitude: magnitude("$30+ trillion a year of government spending") }),
 
     problem("strengthen-international-institutions", "Strengthen international institutions",
       "Make bodies like the UN able to solve problems no country can solve alone.",
-      "Pandemics, climate change and dangerous technologies cross borders, but international bodies are often slow, underfunded or blocked by a single veto. Reforming how they decide, how they are funded and how agreements are enforced would make global cooperation easier."),
+      "Pandemics, climate change and dangerous technologies cross borders, but international bodies are often slow, underfunded or blocked by a single veto. Reforming how they decide, how they are funded and how agreements are enforced would make global cooperation easier.",
+      { magnitude: magnitude("Only 17% of UN 2030 targets on track (2024)", S.sdgReport) }),
     problem("reduce-polarisation", "Reduce political polarisation",
       "Help people who disagree politically trust and work with each other.",
-      "When voters see the other side as enemies, compromise becomes impossible and democratic norms erode. Research suggests people overestimate how extreme their opponents are, and that contact, dialogue and changes to media and electoral incentives can reduce hostility."),
+      "When voters see the other side as enemies, compromise becomes impossible and democratic norms erode. Research suggests people overestimate how extreme their opponents are, and that contact, dialogue and changes to media and electoral incentives can reduce hostility.",
+      { magnitude: magnitude("54–62% of US partisans strongly dislike rivals", L.pewPartisanHostility) }),
     problem("citizen-deliberation", "Scale up citizens' deliberation",
       "Use citizens' assemblies and online tools so the public can reason together.",
       "Citizens' assemblies bring a random, representative group together to learn about an issue and recommend what to do, and have broken deadlocks such as Ireland's abortion referendum. Online tools such as Pol.is let thousands of people find points of agreement."),
@@ -60,7 +65,8 @@ export const area: SeedGraph = {
       "Randomised trials and other careful evaluations show that many popular programmes do little while some cheap ones do a great deal. Building evaluation into government, and getting results used, lets the same budget do far more good."),
     problem("voting-reform", "Reform voting methods",
       "Use electoral systems that reflect what voters actually want.",
-      "First-past-the-post voting splits like-minded voters, rewards extremes in primaries and leaves many voters unrepresented. Alternatives such as approval voting, ranked-choice voting and proportional representation are being tried in cities and countries around the world."),
+      "First-past-the-post voting splits like-minded voters, rewards extremes in primaries and leaves many voters unrepresented. Alternatives such as approval voting, ranked-choice voting and proportional representation are being tried in cities and countries around the world.",
+      { magnitude: magnitude("UK 2024: 34% of the vote won 63% of seats", L.ukElection2024) }),
 
     problem("citizens-assemblies", "Run citizens' assemblies",
       "Bring a random, representative group of citizens together to study an issue and recommend what to do.",

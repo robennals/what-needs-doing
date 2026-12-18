@@ -9,6 +9,7 @@ import {
   problemOrganizations,
   problems,
   type ItemStatus,
+  type Magnitude,
   type OrganizationKind,
   type PriorityKey,
   type Source,
@@ -27,6 +28,8 @@ export type ProblemCard = {
   isMeta: boolean;
   status: ItemStatus;
   colorKey: ColorKey;
+  /** How big the problem is, in one line, with its source if it has one. */
+  magnitude: Magnitude | null;
 };
 
 /** A link's current priority: how much the child would help solve the parent, and why. */
@@ -175,7 +178,7 @@ function underServedUnder(graph: Graph, parentId: string): Map<string, UnderServ
 }
 
 function toCard(row: ProblemRow, colorKey: ColorKey): ProblemCard {
-  return { slug: row.slug, title: row.title, summary: row.summary, isGoal: row.isGoal, isMeta: row.isMeta, status: row.status, colorKey };
+  return { slug: row.slug, title: row.title, summary: row.summary, isGoal: row.isGoal, isMeta: row.isMeta, status: row.status, colorKey, magnitude: row.magnitude };
 }
 
 function toLinkedCard(graph: Graph, link: GraphLink, shown: ProblemRow, underServed: Map<string, UnderServed>): LinkedCard {

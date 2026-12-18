@@ -102,7 +102,7 @@ test("the open search list meets WCAG 2.2 AA", async ({ page }) => {
 
 test("an opened how-we-know section meets WCAG 2.2 AA", async ({ page }) => {
   await page.goto("/p/ai-safety");
-  await page.getByTestId("current-effort").locator("summary").click();
+  await page.getByTestId("problem-size").locator("summary").click();
   await expectNoViolations(page);
 });
 

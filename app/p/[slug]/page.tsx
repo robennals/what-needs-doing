@@ -5,10 +5,11 @@ import { getAllSlugs, getProblemPage } from "@/src/graph/queries";
 import { AnalysisLink } from "@/src/ui/AnalysisLink";
 import { getPageSuggestions } from "@/src/suggestions/service";
 import { META_THEME, themeFor } from "@/src/ui/colors";
-import { CitedMark, effortSummary, isCited, underServedSentence } from "@/src/ui/EffortText";
 import { ExternalLink } from "@/src/ui/ExternalLink";
 import { MorphBox, MorphLink, MorphSource, MorphTitle } from "@/src/ui/morph";
 import { problemKey } from "@/src/ui/morphKeys";
+import { underServedSentence } from "@/src/ui/EffortText";
+import { ProblemSize } from "@/src/ui/ProblemSize";
 import { OrganizationCard } from "@/src/ui/OrganizationCard";
 import { Stars } from "@/src/ui/Stars";
 import { SubProblemCard } from "@/src/ui/SubProblemCard";
@@ -89,35 +90,9 @@ export default async function ProblemPage({ params }: Props) {
           </h1>
           <div className="vt-arrive">
             <p className="mt-3 text-lg text-stone-700">{problem.summary}</p>
+            {/* Facts about the problem, so they're a line in the problem's own box rather than a card of their own. */}
+            <ProblemSize magnitude={problem.magnitude} effort={problem.effort} theme={theme} />
             <p className="mt-4 max-w-3xl text-stone-600">{problem.description}</p>
-            {problem.effort && (
-              // A fact about the problem, so it's a line in the problem's own box rather than a card of its own.
-              <details data-testid="current-effort" data-cited={isCited(problem.effort)} className="group mt-5 max-w-3xl text-sm text-stone-600">
-                <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-1">
-                  <span>
-                    Going into this: <span className={`font-semibold ${theme.text}`}>{effortSummary(problem.effort)}</span>
-                  </span>
-                  <CitedMark effort={problem.effort} />
-                  <span className="underline underline-offset-2 group-open:hidden">How we know</span>
-                </summary>
-                <p className="mt-2">
-                  {problem.effort.justification} Figures for {problem.effort.year}.
-                </p>
-                {isCited(problem.effort) ? (
-                  <ul className="mt-1 space-y-1">
-                    {problem.effort.sources.map((source) => (
-                      <li key={source.url}>
-                        <ExternalLink href={source.url} className="text-stone-700 underline underline-offset-2">
-                          {source.title}
-                        </ExternalLink>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="mt-1">No source yet: this is our rough guess.</p>
-                )}
-              </details>
-            )}
           </div>
         </div>
       </header>
@@ -134,7 +109,7 @@ export default async function ProblemPage({ params }: Props) {
                 No sub-problems mapped yet.
               </p>
             ) : (
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {children.map((card) => (
                   <SubProblemCard key={card.slug} card={card} theme={theme} parentTitle={problem.title} priorityKey={problem.priorityKey} />
                 ))}
