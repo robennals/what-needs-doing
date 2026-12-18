@@ -69,12 +69,23 @@ test("signed out, writing a comment asks you to sign in and brings you back", as
   await expect(page).toHaveURL(/\/p\/loneliness\/comments$/);
 });
 
-test("post a comment and reply to it, then edit and delete", async ({ page }) => {
+test("post a comment and reply to it, then edit and delete, and signed-out visitors see each on reload", async ({ page, browser }) => {
+  // A signed-out visitor's preview comes from a cache; each change refreshes it.
+  const visitor = await browser.newPage();
+  const visitorPreview = visitor.getByTestId("comment-preview");
+  const visitorSees = async (text: string, count: number) => {
+    await visitor.goto("/p/eradicate-malaria");
+    await expect(visitorPreview.getByTestId("preview-comment").first()).toBeVisible();
+    await expect(visitorPreview.getByText(text)).toHaveCount(count);
+  };
+  await visitorSees("Bed nets first", 0);
+
   await signInAs(page, "Maya Chen", "/p/eradicate-malaria/comments");
   await page.getByRole("textbox", { name: "Write a comment…" }).fill("Bed nets first, then vaccines.");
   await page.getByRole("button", { name: "Post" }).click();
   const mine = commentWith(page, "Bed nets first, then vaccines.");
   await expect(mine).toBeVisible();
+  await visitorSees("Bed nets first, then vaccines.", 1);
 
   await mine.getByRole("button", { name: "Reply" }).first().click();
   await page.getByRole("textbox", { name: "Reply to Maya Chen" }).fill("Replying to myself.");
@@ -86,11 +97,14 @@ test("post a comment and reply to it, then edit and delete", async ({ page }) =>
   await page.getByRole("button", { name: "Save" }).click();
   const edited = commentWith(page, "then the R21 vaccine");
   await expect(edited.locator(":scope > .comment-row").getByText("edited", { exact: true })).toBeVisible();
+  await visitorSees("then the R21 vaccine", 1);
 
   await edited.getByRole("button", { name: "Delete" }).first().click();
   await edited.getByRole("button", { name: "Delete", exact: true }).first().click();
   await expect(page.getByText("then the R21 vaccine")).toHaveCount(0);
   await expect(page.getByText("[deleted]")).toBeVisible(); // it still holds the reply
+  await visitorSees("then the R21 vaccine", 0);
+  await visitor.close();
 
   // Survives a reload: it was saved, not just shown.
   await page.reload();

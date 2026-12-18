@@ -141,6 +141,12 @@ export async function deleteCommentFor(db: Db, person: CurrentUser | null, id: s
   return { ok: true };
 }
 
+/** The page a comment is on. */
+export async function commentTargetRef(db: Db, commentId: string): Promise<TargetRef> {
+  const [row] = await db.select().from(comments).where(eq(comments.id, commentId));
+  return targetRefOf(db, row);
+}
+
 async function targetRefOf(db: Db, row: typeof comments.$inferSelect): Promise<TargetRef> {
   if (row.problemId) {
     const [p] = await db.select({ slug: problems.slug }).from(problems).where(eq(problems.id, row.problemId));

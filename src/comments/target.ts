@@ -25,6 +25,11 @@ export function discussionHref(target: Pick<TargetRef, "kind" | "slug">, comment
   return commentId ? `${base}/${commentId}` : base;
 }
 
+/** The cache tag on a page's comment preview as signed-out visitors see it, so changing a comment can expire it. */
+export function publicPreviewTag(target: Pick<TargetRef, "kind" | "slug">): string {
+  return `discussion-preview:${target.kind}:${target.slug}`;
+}
+
 /** A target named in a request, if it names one. */
 export function parseTargetRef(kind: string | null, slug: string | null): TargetRef | null {
   return (kind === "problem" || kind === "organization") && slug ? { kind, slug } : null;
