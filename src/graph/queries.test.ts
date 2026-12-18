@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { createTestDb } from "@/src/db/client";
 import { problemOrganizations } from "@/src/db/schema";
-import { getGoals, getOrganizationPage, getProblemPage, getSearchIndex, getUnderServed } from "@/src/graph/queries";
+import { getAllOrganizationSlugs, getAllSlugs, getGoals, getOrganizationPage, getProblemPage, getSearchIndex, getUnderServed } from "@/src/graph/queries";
 import { addAnalysis, addEffort, addLink, addOrganization, addPriority, addProblem } from "@/src/graph/testing";
 
 describe("getGoals", () => {
@@ -216,7 +216,7 @@ describe("getOrganizationPage", () => {
     ]);
   });
 
-  it("returns null for an unknown or rejected organization", async () => {
+  it("returns null for an unknown or rejected organization, and leaves rejected ones out of the slugs", async () => {
     const db = await createTestDb();
     const p = await addProblem(db, "p");
     await addOrganization(db, "ok", p.id);
@@ -224,6 +224,7 @@ describe("getOrganizationPage", () => {
     expect(await getOrganizationPage(db, "nope")).toBeNull();
     expect(await getOrganizationPage(db, "spam")).toBeNull();
     expect((await getOrganizationPage(db, "ok"))?.organization.slug).toBe("ok");
+    expect(await getAllOrganizationSlugs(db)).toEqual(["ok"]);
   });
 });
 
@@ -272,6 +273,15 @@ describe("under-served", () => {
       ["small", "tiny", 10_000],
       ["goal", "small", 100],
     ]);
+  });
+});
+
+describe("getAllSlugs", () => {
+  it("excludes rejected problems", async () => {
+    const db = await createTestDb();
+    await addProblem(db, "ok");
+    await addProblem(db, "gone", { status: "rejected" });
+    expect(await getAllSlugs(db)).toEqual(["ok"]);
   });
 });
 

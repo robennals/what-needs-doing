@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import { getDb } from "@/src/db/client";
-import { getProblemPage } from "@/src/graph/queries";
+import { getAllSlugs, getProblemPage } from "@/src/graph/queries";
 import { AnalysisLink } from "@/src/ui/AnalysisLink";
 import { getPageSuggestions } from "@/src/suggestions/service";
 import { META_THEME, themeFor } from "@/src/ui/colors";
@@ -27,9 +27,14 @@ export const dynamicParams = true;
 
 type Props = { params: Promise<{ slug: string }> };
 
-/** None at build time: each page is rendered on its first visit, then cached. */
+/**
+ * Every page is built at deploy time. Vercel only serves Next's small per-segment prefetch
+ * responses for pages built then; a page first rendered on a visit answers a prefetch with the
+ * whole page, and the browser then fetches it again. Each page reads about 10 KB, so building
+ * all of them is cheap.
+ */
 export async function generateStaticParams() {
-  return [];
+  return (await getAllSlugs(await getDb())).map((slug) => ({ slug }));
 }
 
 /** One database read per render, shared by the page and its metadata. */

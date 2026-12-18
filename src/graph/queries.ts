@@ -349,6 +349,18 @@ export async function getOrganizationPage(db: Db, slug: string): Promise<Organiz
   };
 }
 
+/** Every organization page, for building them all at deploy time. */
+export async function getAllOrganizationSlugs(db: Db): Promise<string[]> {
+  const rows = await db.select({ slug: organizations.slug }).from(organizations).where(ne(organizations.status, "rejected"));
+  return rows.map((r) => r.slug);
+}
+
+/** Every problem page, for building them all at deploy time. */
+export async function getAllSlugs(db: Db): Promise<string[]> {
+  const rows = await db.select({ slug: problems.slug }).from(problems).where(ne(problems.status, "rejected"));
+  return rows.map((r) => r.slug);
+}
+
 /** Everything the search box can find: every problem and organization that hasn't been rejected. */
 export async function getSearchIndex(db: Db): Promise<SearchEntry[]> {
   const [problemRows, orgRows] = await Promise.all([

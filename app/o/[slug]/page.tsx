@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import { getDb } from "@/src/db/client";
-import { getOrganizationPage } from "@/src/graph/queries";
+import { getAllOrganizationSlugs, getOrganizationPage } from "@/src/graph/queries";
 import { themeFor } from "@/src/ui/colors";
 import { MorphBox, MorphLink, MorphSource, MorphTitle } from "@/src/ui/morph";
 import { organizationKey, problemKey } from "@/src/ui/morphKeys";
@@ -16,9 +16,9 @@ export const dynamicParams = true;
 
 type Props = { params: Promise<{ slug: string }> };
 
-/** None at build time: each page is rendered on its first visit, then cached. */
+/** Every page is built at deploy time, for the same reason as problem pages (see app/p/[slug]/page.tsx). */
 export async function generateStaticParams() {
-  return [];
+  return (await getAllOrganizationSlugs(await getDb())).map((slug) => ({ slug }));
 }
 
 /** One database read per render, shared by the page and its metadata. */
