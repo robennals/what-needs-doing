@@ -1,4 +1,5 @@
-import type { ReplyNotice } from "@/src/comments/service";
+import type { NewCommentNotice, ReplyNotice } from "@/src/comments/service";
+import type { SuggestionForReview } from "@/src/suggestions/service";
 import type { EmailMessage } from "./send";
 import { unsubscribeToken, type EmailKind } from "./unsubscribe";
 
@@ -86,5 +87,58 @@ export function digestEmail(digest: Digest, baseUrl: string): EmailMessage {
     text: `New on pages you follow:\n\n${text}${foot.text}`,
     html: wrap(`<p>New on pages you follow:</p>${html}${foot.html}`),
     headers: foot.headers,
+  };
+}
+
+const hiddenNote = (reason: string | null) =>
+  reason
+    ? { text: `\n\nThe abuse check hid this from others: ${reason}`, html: `<p style="color:#b45309">The abuse check hid this from others: ${escape(reason)}</p>` }
+    : { text: "", html: "" };
+
+/** Tells the editor about a new comment. */
+export function newCommentEmail(notice: NewCommentNotice, to: string, baseUrl: string): EmailMessage {
+  const link = `${baseUrl}${notice.href}`;
+  const what = notice.parentBody === null ? "commented" : "replied to a comment";
+  const hidden = hiddenNote(notice.hiddenReason);
+  const inReplyTo = notice.parentBody === null ? null : excerpt(notice.parentBody);
+  return {
+    to,
+    subject: `${notice.authorName} ${what} on ${notice.pageTitle}`,
+    text:
+      `${notice.authorName} (${notice.authorEmail}) ${what} on ${notice.pageTitle}.` +
+      (inReplyTo === null ? "" : `\n\nIn reply to:\n> ${inReplyTo}`) +
+      `\n\n${notice.body}${hidden.text}\n\nSee it: ${link}`,
+    html: wrap(
+      `<p><strong>${escape(notice.authorName)}</strong> (${escape(notice.authorEmail)}) ${what} on <strong>${escape(notice.pageTitle)}</strong>.</p>` +
+        (inReplyTo === null ? "" : `<p style="color:#78716c;font-size:13px;margin-bottom:0">In reply to</p>${quote(inReplyTo)}`) +
+        `<p style="white-space:pre-wrap">${escape(notice.body)}</p>` +
+        hidden.html +
+        button(link, "See it"),
+    ),
+  };
+}
+
+/** Tells the editor about a new suggestion waiting for review. */
+export function newSuggestionEmail(s: SuggestionForReview, to: string, baseUrl: string): EmailMessage {
+  const link = `${baseUrl}/p/${s.problem.slug}`;
+  const what = s.kind === "organization" ? "an organization" : "something that would help";
+  const hidden = hiddenNote(s.moderation === "collapsed" ? s.moderationReason : null);
+  const review = "Review it with `pnpm suggestions`.";
+  return {
+    to,
+    subject: `${s.author.name} suggested ${what} for ${s.problem.title}: ${s.title}`,
+    text:
+      `${s.author.name} (${s.author.email}) suggested ${what} for ${s.problem.title}.\n\n${s.title}` +
+      (s.url ? `\n${s.url}` : "") +
+      `\n\n${s.body}${hidden.text}\n\nSee the page: ${link}\n${review}`,
+    html: wrap(
+      `<p><strong>${escape(s.author.name)}</strong> (${escape(s.author.email)}) suggested ${what} for <strong>${escape(s.problem.title)}</strong>.</p>` +
+        `<h2 style="font-size:17px;margin:16px 0 4px">${escape(s.title)}</h2>` +
+        (s.url ? `<p style="margin:0"><a href="${escape(s.url)}">${escape(s.url)}</a></p>` : "") +
+        `<p style="white-space:pre-wrap">${escape(s.body)}</p>` +
+        hidden.html +
+        button(link, "See the page") +
+        `<p style="color:#78716c;font-size:13px">${escape(review)}</p>`,
+    ),
   };
 }

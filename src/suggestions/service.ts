@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gt, inArray } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, inArray, type SQL } from "drizzle-orm";
 import type { CurrentUser } from "@/src/auth/session";
 import { check, MODERATION, type Failure } from "@/src/comments/service";
 import type { Db } from "@/src/db/client";
@@ -146,13 +146,13 @@ export type SuggestionForReview = SuggestionView & {
   problem: { slug: string; title: string };
 };
 
-export async function listForReview(db: Db, statuses: SuggestionStatus[] = ["pending"]): Promise<SuggestionForReview[]> {
+async function reviewRows(db: Db, where: SQL | undefined): Promise<SuggestionForReview[]> {
   const rows = await db
     .select({ suggestion: suggestions, ...withAuthor, authorEmail: user.email, problemSlug: problems.slug, problemTitle: problems.title })
     .from(suggestions)
     .innerJoin(problems, eq(problems.id, suggestions.problemId))
     .innerJoin(user, eq(user.id, suggestions.authorId))
-    .where(inArray(suggestions.status, statuses))
+    .where(where)
     .orderBy(desc(suggestions.createdAt));
   return rows.map(({ suggestion, authorName, authorImage, authorEmail, problemSlug, problemTitle }) => {
     const view = viewOf({ ...suggestion, authorName, authorImage });
@@ -167,6 +167,16 @@ export async function listForReview(db: Db, statuses: SuggestionStatus[] = ["pen
       problem: { slug: problemSlug, title: problemTitle },
     };
   });
+}
+
+export function listForReview(db: Db, statuses: SuggestionStatus[] = ["pending"]): Promise<SuggestionForReview[]> {
+  return reviewRows(db, inArray(suggestions.status, statuses));
+}
+
+/** One suggestion, for the editor's email about it; null if it was refused or doesn't exist. */
+export async function suggestionForReview(db: Db, id: string): Promise<SuggestionForReview | null> {
+  const [found] = await reviewRows(db, eq(suggestions.id, id));
+  return found && found.moderation !== "refused" ? found : null;
 }
 
 /**

@@ -19,3 +19,8 @@ export function requireEnv(name: string): string {
   if (!value) throw new Error(`${name} must be set`);
   return value;
 }
+
+/** Where the site emails the editor about each new comment and suggestion; unset means it doesn't. */
+export function adminEmail(): string | null {
+  return process.env.ADMIN_EMAIL?.trim() || null;
+}
