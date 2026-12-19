@@ -26,11 +26,17 @@ export function createAuth(db: Db) {
     secret: authSecret(),
     trustedOrigins: [siteUrl(), ...(process.env.VERCEL_BRANCH_URL ? [`https://${process.env.VERCEL_BRANCH_URL}`] : [])],
     database: drizzleAdapter(db, { provider: "pg", schema: { user, session, account, verification, rateLimit } }),
+    // Only the PIN steps are limited: sending one costs an email, and checking one is where a
+    // guesser would try. Better Auth limits every auth request by default, so every page load's
+    // "who's signed in" check wrote a database row, even for signed-out visitors. The first
+    // matching rule wins, so the catch-all goes last. The numbers are Better Auth's defaults.
     rateLimit: {
       storage: "database",
-      // Every page load and tab focus asks who is signed in. Limiting that costs a database
-      // read and write per page view, even for signed-out visitors, and guards nothing.
-      customRules: { "/get-session": false },
+      customRules: {
+        "/email-otp/send-verification-otp": { window: 60, max: 3 },
+        "/sign-in/email-otp": { window: 10, max: 3 },
+        "/**": false,
+      },
     },
     user: {
       additionalFields: {
