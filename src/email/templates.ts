@@ -1,3 +1,4 @@
+import { computeDollars, type SpendAlert } from "@/src/billing/neonSpend";
 import type { NewCommentNotice, ReplyNotice } from "@/src/comments/service";
 import type { SuggestionForReview } from "@/src/suggestions/service";
 import type { EmailMessage } from "./send";
@@ -139,6 +140,27 @@ export function newSuggestionEmail(s: SuggestionForReview, to: string, baseUrl: 
         hidden.html +
         button(link, "See the page") +
         `<p style="color:#78716c;font-size:13px">${escape(review)}</p>`,
+    ),
+  };
+}
+
+/** To the site's editor, when Neon's spending passes an alert level (see src/billing/neonSpend.ts). */
+export function spendAlertEmail(alert: SpendAlert, to: string): EmailMessage {
+  const rows = [...alert.spend.yesterday]
+    .sort((a, b) => b.computeHours - a.computeHours)
+    .map((u) => ({ ...u, line: `${u.name}: ${u.computeHours.toFixed(1)} compute-hours ($${computeDollars(u).toFixed(2)}), ${(u.transferBytes / 1e6).toFixed(0)} MB sent` }));
+  const usageUrl = "https://console.neon.tech";
+  return {
+    to,
+    subject: `Neon spending alert: $${alert.spend.monthToDateDollars.toFixed(2)} so far this month`,
+    text:
+      `${alert.reasons.join("\n")}\n\nYesterday, by database:\n${rows.map((r) => `  ${r.line}`).join("\n")}\n\n` +
+      `Neon's usage pages: ${usageUrl}. If spending reaches Neon's own spending limit, Neon switches every database off.`,
+    html: wrap(
+      alert.reasons.map((r) => `<p><strong>${escape(r)}</strong></p>`).join("") +
+        `<p style="margin-bottom:4px">Yesterday, by database:</p><ul style="margin-top:0">${rows.map((r) => `<li>${escape(r.line)}</li>`).join("")}</ul>` +
+        button(usageUrl, "Open Neon") +
+        `<p style="color:#78716c;font-size:13px">If spending reaches Neon's own spending limit, Neon switches every database off.</p>`,
     ),
   };
 }
