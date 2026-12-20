@@ -2,6 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "pnpm vercel-build",
   "schedules": {
-    "daily-digest": { "schedule": "0 16 * * *", "path": "/api/digest", "requestMethod": "GET" }
+    "daily-digest": { "schedule": "0 16 * * *", "path": "/api/digest", "requestMethod": "GET" },
+    "neon-spend": { "schedule": "0 15 * * *", "path": "/api/neon-spend", "requestMethod": "GET" }
   }
 }
