@@ -6,6 +6,7 @@ import { deleteComment, editComment, postComment } from "@/src/comments/actions"
 import { discussionHref, type TargetRef } from "@/src/comments/target";
 import { groupHidden, MAX_DEPTH, type CommentView } from "@/src/comments/tree";
 import { Avatar } from "@/src/ui/Avatar";
+import { ResolutionReply } from "@/src/ui/resolutions/ResolutionReply";
 import { MorphPart } from "@/src/ui/morph";
 import { commentKey } from "@/src/ui/morphKeys";
 import { CommentBody } from "./CommentBody";
@@ -115,6 +116,8 @@ export function CommentNode({ node, depth, target, actions }: Props) {
               </MorphPart>
             )
           )}
+
+          {node.resolution && mode !== "edit" && <ResolutionReply resolution={node.resolution} withBadge />}
 
           {!node.deleted && mode !== "edit" && (
             <div className="-ml-2 mt-1 flex flex-wrap items-center gap-0.5">

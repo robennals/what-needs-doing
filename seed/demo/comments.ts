@@ -1,5 +1,6 @@
 import type { TargetRef } from "@/src/comments/target";
 import type { DemoAccountId } from "./accounts";
+import type { DemoResolution } from "./suggestions";
 
 /** A demo comment; `ago` is minutes before the server started. Replies must be newer than their parent. */
 export type DemoComment = {
@@ -10,6 +11,8 @@ export type DemoComment = {
   /** Stored as folded away by the abuse check, with this reason. */
   collapsed?: string;
   deleted?: boolean;
+  /** The editors treated it as a suggestion and replied. */
+  resolved?: DemoResolution;
   replies?: DemoComment[];
 };
 
@@ -116,6 +119,12 @@ export const DEMO_THREADS: { target: TargetRef; comments: DemoComment[] }[] = [
         by: "demo-priya",
         ago: 2 * DAY,
         body: "I'd love to see mental illness ranked higher here. By years lived with disability it's one of the largest burdens there is.",
+        resolved: {
+          outcome: "not_added",
+          reply: "We've kept it at four stars: it is one of the largest burdens, but treatments that work at scale are still scarce. If that changes, it should rise.",
+          links: [{ kind: "problem", slug: "mental-illness" }],
+          ago: DAY,
+        },
         replies: [
           {
             by: "demo-sam",

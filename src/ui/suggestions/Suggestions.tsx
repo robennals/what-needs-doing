@@ -10,6 +10,7 @@ import { currentPath, signInHref, useViewer, welcomeHref } from "@/src/ui/auth/v
 import { Avatar } from "@/src/ui/Avatar";
 import { plural } from "@/src/ui/comments/counts";
 import { RelativeTime } from "@/src/ui/comments/RelativeTime";
+import { OutcomeBadge, ResolutionReply } from "@/src/ui/resolutions/ResolutionReply";
 
 const COPY: Record<SuggestionKind, { cta: string; title: string; titlePlaceholder: string; body: string; bodyPlaceholder: string }> = {
   sub_problem: {
@@ -32,8 +33,9 @@ type Props = { problemSlug: string; kind: SuggestionKind; initial: SuggestionVie
 
 /**
  * Members' suggestions for a section of a problem page, folded away behind a
- * count until someone opens them, and a link to add one. Suggestions wait for
- * an editor; approved ones join the map and stop showing here.
+ * count until someone opens them, and a link to add one. Open suggestions come
+ * first; resolved ones follow, in full, with the editors' reply, whether or not
+ * they were added, so anyone can see what was taken and what wasn't.
  */
 export function Suggestions({ problemSlug, kind, initial }: Props) {
   const router = useRouter();
@@ -44,6 +46,8 @@ export function Suggestions({ problemSlug, kind, initial }: Props) {
   const [formOpen, setFormOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const shown = [...initial, ...mine.filter((m) => !initial.some((s) => s.id === m.id))];
+  const open = shown.filter((s) => !s.resolution);
+  const resolved = shown.filter((s) => s.resolution);
   const mineIds = new Set(mine.map((m) => m.id));
   const copy = COPY[kind];
 
@@ -77,12 +81,23 @@ export function Suggestions({ problemSlug, kind, initial }: Props) {
         )}
       </div>
 
-      {expanded && shown.length > 0 && (
+      {expanded && open.length > 0 && (
         <>
           <p className="mt-3 text-xs text-stone-400">Suggested by members and not yet reviewed.</p>
           <ul className="mt-2 grid gap-2 sm:grid-cols-2">
-            {shown.map((s) => (
+            {open.map((s) => (
               <SuggestionCard key={s.id} suggestion={s} isMine={mineIds.has(s.id)} />
+            ))}
+          </ul>
+        </>
+      )}
+
+      {expanded && resolved.length > 0 && (
+        <>
+          <h3 className="mt-4 text-xs font-semibold uppercase tracking-wide text-stone-500">Resolved</h3>
+          <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+            {resolved.map((s) => (
+              <SuggestionCard key={s.id} suggestion={s} isMine={false} />
             ))}
           </ul>
         </>
@@ -116,11 +131,12 @@ export function Suggestions({ problemSlug, kind, initial }: Props) {
 }
 
 function SuggestionCard({ suggestion, isMine }: { suggestion: SuggestionView; isMine: boolean }) {
+  const { resolution } = suggestion;
   return (
     <li data-testid="suggestion" className="rounded-2xl border-2 border-dashed border-stone-300 bg-white/60 p-4 text-stone-600">
       <div className="flex items-start justify-between gap-3">
         <h3 className="font-semibold text-stone-700">{suggestion.title}</h3>
-        <span className="shrink-0 rounded-full bg-stone-200 px-2 py-0.5 text-xs">suggested</span>
+        {resolution ? <OutcomeBadge outcome={resolution.outcome} /> : <span className="shrink-0 rounded-full bg-stone-200 px-2 py-0.5 text-xs">suggested</span>}
       </div>
       {suggestion.url && (
         <a href={suggestion.url} target="_blank" rel="noreferrer nofollow ugc" className="mt-0.5 block truncate text-sm text-stone-500 underline underline-offset-2">
@@ -134,6 +150,7 @@ function SuggestionCard({ suggestion, isMine }: { suggestion: SuggestionView; is
         <span aria-hidden>·</span>
         <RelativeTime iso={suggestion.createdAt} />
       </p>
+      {resolution && <ResolutionReply resolution={resolution} />}
     </li>
   );
 }
