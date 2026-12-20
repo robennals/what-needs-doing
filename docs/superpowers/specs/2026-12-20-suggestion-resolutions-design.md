@@ -160,14 +160,16 @@ live. So a resolution shows only when `published_at` is set **or**
 `deployment_id` equals the running deployment's `VERCEL_DEPLOYMENT_ID`
 (which is also set during that deployment's build, so its pages include
 it). The old deployment shows nothing new; the new one shows everything.
-Each production sync sets `published_at` on every row from an earlier
-deployment (they were live on it, or, if its build failed, this deploy
+Every production sync, even one with no other changes, sets
+`published_at` on every row from an earlier deployment (they were live on it, or, if its build failed, this deploy
 carries them anyway), so they stay visible on every later deployment.
 *(Builder-check call.)*
 
-The suggestions table's `status`, `review_note` and `reviewed_at` columns
-are dropped: a suggestion is open if it has no resolution. All production
-suggestions are still `pending`, so nothing is lost.
+A suggestion is open if it has no resolution. The suggestions table's old
+`status`, `review_note` and `reviewed_at` columns are no longer used, but
+are dropped in a later deploy: the deployment still serving during this
+one's build, and any rollback target, still read them. All three production
+suggestions are `pending` with no notes, so nothing is lost.
 
 ### The sync
 

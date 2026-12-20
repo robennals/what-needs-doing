@@ -286,6 +286,10 @@ export type SuggestionKind = (typeof suggestionKind.enumValues)[number];
  * editor turns it into a proper problem, link and score (or organization and
  * note), with sources, in `seed/areas/`, and answers it in `seed/resolutions.ts`.
  * It's open until it has a row in `resolutions`.
+ *
+ * The database still has the old `status`, `review_note` and `reviewed_at`
+ * columns, unused: deployments from before replies read them, so they're
+ * dropped in a later deploy, once none of those can still be serving.
  */
 export const suggestions = pgTable(
   "suggestions",

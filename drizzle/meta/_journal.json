@@ -64,13 +64,6 @@
       "when": 1797793494199,
       "tag": "0008_resolutions",
       "breakpoints": true
-    },
-    {
-      "idx": 9,
-      "version": "7",
-      "when": 1797793494494,
-      "tag": "0009_drop_suggestion_review",
-      "breakpoints": true
     }
   ]
 }
