@@ -26,6 +26,8 @@ const L = {
   findexPhones: src("World Bank: Mobile-phone technology powers saving surge in developing economies (Global Findex 2025)", "https://www.worldbank.org/en/news/press-release/2025/07/16/mobile-phone-technology-powers-saving-surge-in-developing-economies"),
   ifcMsme: src("IFC: MSME finance", "https://www.ifc.org/en/what-we-do/sector-expertise/financial-institutions/msme-finance"),
   unDiscrimination: src("UN Sustainable Development Goals Report 2023: Goal 10, reduced inequalities (close to one in six people experience discrimination)", "https://unstats.un.org/sdgs/report/2023/goal-10"),
+  whoDisability: src("WHO: Disability fact sheet", "https://www.who.int/news-room/fact-sheets/detail/disability-and-health"),
+  whoAssistiveTech: src("WHO and UNICEF: Almost one billion children and adults with disabilities and older persons in need of assistive technology denied access (2022)", "https://www.who.int/news-room/releases/16-05-2022-almost-one-billion-children-and-adults-with-disabilities-and-older-persons-in-need-of-assistive-technology-denied-access--according-to-new-report"),
   mindsparkTrial: src("Muralidharan, Singh and Ganimian, Disrupting education? Experimental evidence on technology-aided instruction in India (2019)", "https://www.aeaweb.org/articles?id=10.1257/aer.20171112"),
 };
 
@@ -44,6 +46,10 @@ export const area: SeedGraph = {
       "Remove the legal and social barriers that hold people back because of who they are.",
       "Discrimination by sex, ethnicity, caste, religion or sexuality limits people's education, work and rights. Women worldwide have on average under two-thirds of the legal rights men do.",
       { magnitude: magnitude("~1 in 6 people face discrimination", L.unDiscrimination) }),
+    problem("accessible-world", "Make the world accessible to disabled people",
+      "Remove the barriers in buildings, transport, technology and work that shut disabled people out.",
+      "About 1.3 billion people, one in six, live with a significant disability. Many are kept out of school, work and public life less by their impairment than by the world around them: steps, transport and websites they can't use, and no access to the wheelchairs, hearing aids, glasses and other assistive products they need. Over 2.5 billion people need at least one such product, and access ranges from 3% in poorer countries to 90% in wealthy ones.",
+      { magnitude: magnitude("1.3 billion people have a significant disability", L.whoDisability) }),
     problem("affordable-housing", "Make housing affordable",
       "Ensure everyone has decent, affordable housing.",
       "High housing costs and informal settlements trap people in poverty and limit where they can work and live. Over a billion people live in slums or informal settlements.",
@@ -130,6 +136,7 @@ export const area: SeedGraph = {
     link("expand-opportunity", "end-discrimination", score(4, "Discrimination closes doors regardless of ability.", S.wbl)),
     link("expand-opportunity", "affordable-housing", score(3, "Housing costs limit where people can live and work.", S.unHabitat)),
     link("expand-opportunity", "financial-inclusion", score(3, "Over a billion adults still have no account, which limits their ability to save, invest and cope with shocks.", L.findex)),
+    link("expand-opportunity", "accessible-world", score(3, "One in six people has a significant disability, and barriers rather than ability keep many out of school and work; cheap assistive products like glasses and hearing aids change what people can do, yet nearly a billion who need them go without.", L.whoAssistiveTech)),
     link("expand-opportunity", "broad-economic-growth", score(4, "Growing economies create new jobs and options.", S.owidGrowth)),
 
     link("every-child-learns", "structured-pedagogy", score(5, "Among the most cost-effective ways known to raise learning at scale.", L.smartBuys)),
@@ -195,6 +202,10 @@ export const area: SeedGraph = {
     forProfit("wave-mobile-money", "Wave", "https://www.wave.com/", "Mobile money company operating in Senegal and other African countries."),
     forProfit("bkash", "bKash", "https://www.bkash.com/", "Bangladesh's largest mobile money company, a subsidiary of BRAC Bank."),
     forProfit("grameen-bank", "Grameen Bank", "https://grameenbank.org.bd/", "Bangladeshi microfinance bank, founded by Muhammad Yunus, that lends mainly to poor women."),
+    nonprofit("humanity-and-inclusion", "Humanity & Inclusion", "https://www.hi.org/en/", "Independent aid organisation working with disabled people in poverty, conflict and disaster."),
+    nonprofit("cbm", "CBM", "https://www.cbm.org/", "Works to improve the lives of disabled people in the world's poorest countries."),
+    nonprofit("international-disability-alliance", "International Disability Alliance", "https://www.internationaldisabilityalliance.org/", "Alliance of global and regional networks of organisations of disabled people."),
+    government("atscale", "ATscale", "https://atscalepartnership.org/", "Global partnership, hosted by UNOPS, to get assistive technology to everyone who needs it."),
     nonprofit("brac", "BRAC", "https://www.brac.net/", "Bangladeshi development organisation, one of the world's largest, that runs anti-poverty, health, education and microfinance programmes."),
     nonprofit("kiva", "Kiva", "https://www.kiva.org/", "Non-profit online platform through which individuals lend to small businesses and entrepreneurs worldwide."),
     forProfit("nubank", "Nubank", "https://international.nubank.com.br/", "Latin American digital bank, the largest private financial institution in Brazil by number of customers."),
@@ -203,6 +214,11 @@ export const area: SeedGraph = {
   ],
 
   work: [
+    ...works("accessible-world",
+      ["humanity-and-inclusion", "Provides rehabilitation and mobility aids, and helps schools and employers include disabled people."],
+      ["cbm", "Funds eye care, hearing care and inclusive development in the poorest countries."],
+      ["international-disability-alliance", "Presses governments and the UN to make laws and programmes accessible to disabled people."],
+      ["atscale", "Pools funding to make wheelchairs, hearing aids, glasses and prosthetics cheaper and more available in low- and middle-income countries."]),
     ...works("structured-pedagogy",
       ["newglobe", "Helps governments run structured lessons with teacher guides and coaching."],
       ["room-to-read", "Provides structured literacy instruction and children's books."]),
