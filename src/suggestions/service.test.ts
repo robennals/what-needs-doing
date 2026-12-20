@@ -9,8 +9,6 @@ import {
   getPageSuggestions,
   listForReview,
   normalizeUrl,
-  reopenSuggestion,
-  reviewSuggestion,
   suggestFor,
   SUGGESTION_RATE_LIMIT,
   suggestionForReview,
@@ -80,7 +78,7 @@ describe("suggestFor", () => {
 });
 
 describe("reviewing", () => {
-  it("lists pending suggestions with their page and author, and hides reviewed ones from the page", async () => {
+  it("lists suggestions newest first, with their page and author", async () => {
     const { db, ann } = await setup();
     const first = await suggestFor(db, ann, subProblem);
     const second = await suggestFor(db, ann, { ...subProblem, title: "Second" });
@@ -90,20 +88,8 @@ describe("reviewing", () => {
 
     const queue = await listForReview(db);
     expect(queue.map((s) => s.title)).toEqual(["Second", "Cheaper rent"]);
-    expect(queue[0]).toMatchObject({ problem: { slug: "p", title: "Problem P" }, author: { id: "ann", email: "ann@example.com" }, status: "pending" });
+    expect(queue[0]).toMatchObject({ problem: { slug: "p", title: "Problem P" }, author: { id: "ann", email: "ann@example.com" } });
 
-    expect(await reviewSuggestion(db, first.suggestion.id, "approved", "Added as cheaper-rent")).toBe(true);
-    expect((await getPageSuggestions(db, "p")).map((s) => s.title)).toEqual(["Second"]);
-    expect((await listForReview(db)).map((s) => s.title)).toEqual(["Second"]);
-    expect(await listForReview(db, ["approved"])).toMatchObject([{ title: "Cheaper rent", reviewNote: "Added as cheaper-rent" }]);
-
-    expect(await reopenSuggestion(db, first.suggestion.id)).toBe(true);
-    expect((await getPageSuggestions(db, "p")).map((s) => s.title)).toEqual(["Cheaper rent", "Second"]);
-  });
-
-  it("reports an unknown id", async () => {
-    const { db } = await setup();
-    expect(await reviewSuggestion(db, "00000000-0000-0000-0000-000000000000", "rejected", "dup")).toBe(false);
   });
 });
 

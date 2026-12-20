@@ -40,26 +40,8 @@ describe("pnpm suggestions", () => {
     expect(JSON.parse(output[0])).toMatchObject([{ title: "Shelter", problem: { slug: "homelessness" } }]);
   });
 
-  it("approves with a note, after which it's no longer pending", async () => {
-    const { id, output, run } = await setup();
-    expect(await run("approve", id, "Added", "as", "shelter")).toBe(0);
-    await run("list");
-    expect(output.at(-1)).toBe("No pending suggestions.");
-    await run("list", "--status", "approved");
-    expect(output.at(-1)).toContain("Note:   Added as shelter");
-  });
-
-  it("needs a reason to reject, and a real id", async () => {
-    const { id, run } = await setup();
-    expect(await run("reject", id)).toBe(1);
-    expect(await run("reject", "nonsense", "dup")).toBe(1);
-    expect(await run("reject", "00000000-0000-0000-0000-000000000000", "dup")).toBe(1);
-    expect(await run("reject", id, "Duplicate")).toBe(0);
-  });
-
-  it("rejects an unknown status or command", async () => {
+  it("rejects an unknown command", async () => {
     const { run } = await setup();
-    expect(await run("list", "--status", "maybe")).toBe(1);
     expect(await run("frobnicate")).toBe(1);
   });
 });

@@ -280,15 +280,12 @@ export const comments = pgTable(
 export const suggestionKind = pgEnum("suggestion_kind", ["sub_problem", "organization"]);
 export type SuggestionKind = (typeof suggestionKind.enumValues)[number];
 
-/** Where a suggestion is in review. Approved ones have been added to the map, so they stop showing as suggestions. */
-export const suggestionStatus = pgEnum("suggestion_status", ["pending", "approved", "rejected"]);
-export type SuggestionStatus = (typeof suggestionStatus.enumValues)[number];
-
 /**
  * A member's free-text suggestion for a problem page, waiting for an editor.
  * Kept apart from the map's own tables because it isn't map content yet: an
  * editor turns it into a proper problem, link and score (or organization and
- * note), with sources, in `seed/areas/`, then marks it approved.
+ * note), with sources, in `seed/areas/`, and answers it in `seed/resolutions.ts`.
+ * It's open until it has a row in `resolutions`.
  */
 export const suggestions = pgTable(
   "suggestions",
@@ -310,18 +307,52 @@ export const suggestions = pgTable(
     /** The abuse check's verdict, as for comments: only visible suggestions are shown to others. */
     moderation: commentModeration("moderation").notNull(),
     moderationReason: text("moderation_reason"),
-    status: suggestionStatus("status").notNull().default("pending"),
-    /** The editor's note on approving or rejecting: what it became, or why not. */
-    reviewNote: text("review_note"),
-    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     check("suggestions_url_only_for_organizations", sql`${t.kind} = 'organization' or ${t.url} is null`),
     index("suggestions_problem").on(t.problemId),
-    index("suggestions_status").on(t.status),
     index("suggestions_author_time").on(t.authorId, t.createdAt),
   ],
+);
+
+// ---- Editors' replies ----
+
+/** What the editors did with a suggestion (or a comment that amounted to one). */
+export const resolutionOutcome = pgEnum("resolution_outcome", ["added", "not_added"]);
+export type ResolutionOutcome = (typeof resolutionOutcome.enumValues)[number];
+
+/** A page a reply points to, by slug, so it follows renames and shows the page's current title. */
+export type ResolutionLink = { kind: "problem" | "organization"; slug: string };
+
+/**
+ * The editors' public reply to a suggestion or comment. Written in
+ * `seed/resolutions.ts` and copied here by the deploy's content sync; never
+ * edited on the site.
+ */
+export const resolutions = pgTable(
+  "resolutions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    suggestionId: uuid("suggestion_id")
+      .unique()
+      .references(() => suggestions.id, { onDelete: "cascade" }),
+    commentId: uuid("comment_id")
+      .unique()
+      .references(() => comments.id, { onDelete: "cascade" }),
+    outcome: resolutionOutcome("outcome").notNull(),
+    reply: text("reply").notNull(),
+    links: jsonb("links").$type<ResolutionLink[]>().notNull().default([]),
+    /** When the sync first wrote it; shown as the reply's date. */
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }).notNull().defaultNow(),
+    /** The Vercel deployment whose build synced it: that deployment shows it before it's published. */
+    deploymentId: text("deployment_id"),
+    /** Set by the next production sync, once the deployment that carried it has gone live; shown everywhere from then on. */
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    /** When `pnpm suggestions notify --send` emailed the author (or skipped them because they turned reply emails off). */
+    emailedAt: timestamp("emailed_at", { withTimezone: true }),
+  },
+  (t) => [check("resolutions_one_target", sql`num_nonnulls(${t.suggestionId}, ${t.commentId}) = 1`)],
 );
 
 /** "Send me the daily email about new comments on this page." */

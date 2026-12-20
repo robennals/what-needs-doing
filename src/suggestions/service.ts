@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gt, inArray, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, type SQL } from "drizzle-orm";
 import type { CurrentUser } from "@/src/auth/session";
 import { check, MODERATION, type Failure } from "@/src/comments/service";
 import type { Db } from "@/src/db/client";
@@ -8,7 +8,6 @@ import {
   user,
   type CommentModeration,
   type SuggestionKind,
-  type SuggestionStatus,
 } from "@/src/db/schema";
 import { getProblemHeader } from "@/src/graph/queries";
 import { MAX_SUGGESTION_BODY, MAX_SUGGESTION_TITLE, MAX_SUGGESTION_URL } from "./limits";
@@ -128,7 +127,7 @@ export async function getPageSuggestions(db: Db, problemSlug: string): Promise<S
     .from(suggestions)
     .innerJoin(problems, eq(problems.id, suggestions.problemId))
     .innerJoin(user, eq(user.id, suggestions.authorId))
-    .where(and(eq(problems.slug, problemSlug), eq(suggestions.status, "pending"), eq(suggestions.moderation, "visible")))
+    .where(and(eq(problems.slug, problemSlug), eq(suggestions.moderation, "visible")))
     .orderBy(asc(suggestions.createdAt));
   return rows.map(({ suggestion, authorName, authorImage }) => viewOf({ ...suggestion, authorName, authorImage }));
 }
@@ -137,11 +136,8 @@ export async function getPageSuggestions(db: Db, problemSlug: string): Promise<S
 
 /** Everything a reviewer needs to judge a suggestion without looking anything else up. */
 export type SuggestionForReview = SuggestionView & {
-  status: SuggestionStatus;
   moderation: CommentModeration;
   moderationReason: string | null;
-  reviewNote: string | null;
-  reviewedAt: string | null;
   author: SuggestionView["author"] & { id: string; email: string };
   problem: { slug: string; title: string };
 };
@@ -158,46 +154,20 @@ async function reviewRows(db: Db, where: SQL | undefined): Promise<SuggestionFor
     const view = viewOf({ ...suggestion, authorName, authorImage });
     return {
       ...view,
-      status: suggestion.status,
       moderation: suggestion.moderation,
       moderationReason: suggestion.moderationReason,
-      reviewNote: suggestion.reviewNote,
-      reviewedAt: suggestion.reviewedAt?.toISOString() ?? null,
       author: { ...view.author, id: suggestion.authorId, email: authorEmail },
       problem: { slug: problemSlug, title: problemTitle },
     };
   });
 }
 
-export function listForReview(db: Db, statuses: SuggestionStatus[] = ["pending"]): Promise<SuggestionForReview[]> {
-  return reviewRows(db, inArray(suggestions.status, statuses));
+export function listForReview(db: Db): Promise<SuggestionForReview[]> {
+  return reviewRows(db, undefined);
 }
 
 /** One suggestion, for the editor's email about it; null if it was refused or doesn't exist. */
 export async function suggestionForReview(db: Db, id: string): Promise<SuggestionForReview | null> {
   const [found] = await reviewRows(db, eq(suggestions.id, id));
   return found && found.moderation !== "refused" ? found : null;
-}
-
-/**
- * Approve (it has been added to the map) or reject (with why) a suggestion.
- * Either way it stops showing on its page. Returns false if there's no such suggestion.
- */
-export async function reviewSuggestion(db: Db, id: string, status: Exclude<SuggestionStatus, "pending">, note: string | null): Promise<boolean> {
-  const updated = await db
-    .update(suggestions)
-    .set({ status, reviewNote: note?.trim() || null, reviewedAt: new Date() })
-    .where(eq(suggestions.id, id))
-    .returning({ id: suggestions.id });
-  return updated.length > 0;
-}
-
-/** Put a reviewed suggestion back in the queue, in case it was approved or rejected by mistake. */
-export async function reopenSuggestion(db: Db, id: string): Promise<boolean> {
-  const updated = await db
-    .update(suggestions)
-    .set({ status: "pending", reviewNote: null, reviewedAt: null })
-    .where(eq(suggestions.id, id))
-    .returning({ id: suggestions.id });
-  return updated.length > 0;
 }
