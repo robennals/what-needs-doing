@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createTestDb } from "@/src/db/client";
+import { resolutions } from "@/src/db/schema";
 import { addOrganization, addProblem } from "@/src/graph/testing";
 import { getDiscussion, getPreview } from "./queries";
 import { resolveTarget } from "./target";
@@ -17,6 +18,19 @@ describe("comment queries", () => {
     expect(target).toMatchObject({ title: "Problem P", href: "/p/p" });
     const tree = await getDiscussion(db, target!, null);
     expect(tree.map((c) => [c.body, c.author?.name])).toEqual([["on p", "Ann"]]);
+  });
+
+  it("shows the editors' reply on a comment once it's live, in the discussion and the preview", async () => {
+    const db = await createTestDb();
+    const p = await addProblem(db, "p");
+    await addUser(db, "ann");
+    const comment = await addComment(db, "ann", { problemId: p.id });
+    await db.insert(resolutions).values({ commentId: comment.id, outcome: "added", reply: "Added.", deploymentId: "elsewhere" });
+    const target = (await resolveTarget(db, { kind: "problem", slug: "p" }))!;
+    expect((await getDiscussion(db, target, null))[0].resolution).toBeNull();
+    await db.update(resolutions).set({ publishedAt: new Date() });
+    expect((await getDiscussion(db, target, null))[0].resolution).toMatchObject({ reply: "Added." });
+    expect((await getPreview(db, target, null)).latest[0].resolution).toMatchObject({ reply: "Added." });
   });
 
   it("previews the newest three shown top-level comments and counts every shown comment", async () => {

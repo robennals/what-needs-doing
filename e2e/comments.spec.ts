@@ -163,3 +163,13 @@ test("sign in with an emailed PIN shown on screen, then choose a name", async ({
   await expect(page).toHaveURL(/\/p\/loneliness$/);
   await expect(page.getByRole("link", { name: "Your account" })).toBeVisible();
 });
+
+test("the editors' reply to a comment shows under it, linking to the page it points to", async ({ page }) => {
+  await page.goto("/p/prevent-human-suffering/comments");
+  const comment = commentWith(page, "I'd love to see mental illness ranked higher here");
+  const reply = comment.getByTestId("resolution-reply").first();
+  await expect(reply).toContainText("Reply from the editors");
+  await expect(comment.getByText("Not added", { exact: true })).toBeVisible();
+  await reply.getByRole("link", { name: /Reduce mental illness/ }).click();
+  await expect(page).toHaveURL(/\/p\/mental-illness$/);
+});

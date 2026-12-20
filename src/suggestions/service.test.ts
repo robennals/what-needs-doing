@@ -3,14 +3,12 @@ import { describe, expect, it } from "vitest";
 import type { CurrentUser } from "@/src/auth/session";
 import { addUser } from "@/src/comments/testing";
 import { createTestDb } from "@/src/db/client";
-import { suggestions } from "@/src/db/schema";
+import { resolutions, suggestions } from "@/src/db/schema";
 import { addProblem } from "@/src/graph/testing";
 import {
   getPageSuggestions,
   listForReview,
   normalizeUrl,
-  reopenSuggestion,
-  reviewSuggestion,
   suggestFor,
   SUGGESTION_RATE_LIMIT,
   suggestionForReview,
@@ -80,7 +78,7 @@ describe("suggestFor", () => {
 });
 
 describe("reviewing", () => {
-  it("lists pending suggestions with their page and author, and hides reviewed ones from the page", async () => {
+  it("lists suggestions newest first, with their page and author", async () => {
     const { db, ann } = await setup();
     const first = await suggestFor(db, ann, subProblem);
     const second = await suggestFor(db, ann, { ...subProblem, title: "Second" });
@@ -90,20 +88,55 @@ describe("reviewing", () => {
 
     const queue = await listForReview(db);
     expect(queue.map((s) => s.title)).toEqual(["Second", "Cheaper rent"]);
-    expect(queue[0]).toMatchObject({ problem: { slug: "p", title: "Problem P" }, author: { id: "ann", email: "ann@example.com" }, status: "pending" });
+    expect(queue[0]).toMatchObject({ problem: { slug: "p", title: "Problem P" }, author: { id: "ann", email: "ann@example.com" } });
 
-    expect(await reviewSuggestion(db, first.suggestion.id, "approved", "Added as cheaper-rent")).toBe(true);
-    expect((await getPageSuggestions(db, "p")).map((s) => s.title)).toEqual(["Second"]);
-    expect((await listForReview(db)).map((s) => s.title)).toEqual(["Second"]);
-    expect(await listForReview(db, ["approved"])).toMatchObject([{ title: "Cheaper rent", reviewNote: "Added as cheaper-rent" }]);
+  });
+});
 
-    expect(await reopenSuggestion(db, first.suggestion.id)).toBe(true);
-    expect((await getPageSuggestions(db, "p")).map((s) => s.title)).toEqual(["Cheaper rent", "Second"]);
+describe("getPageSuggestions with replies", () => {
+  /** Ann suggests each title, a second apart, oldest first. */
+  async function suggestAll(titles: string[]) {
+    const { db, ann } = await setup();
+    const ids: string[] = [];
+    for (const [i, title] of titles.entries()) {
+      const made = await suggestFor(db, ann, { ...subProblem, title });
+      if (!made.ok) throw new Error(made.error);
+      await db.update(suggestions).set({ createdAt: new Date(Date.UTC(2026, 0, 1, 0, 0, i)) }).where(eq(suggestions.id, made.suggestion.id));
+      ids.push(made.suggestion.id);
+    }
+    return { db, ids };
+  }
+  const published = (suggestionId: string, resolvedAt: Date, outcome: "added" | "not_added" = "added") => ({
+    suggestionId,
+    outcome,
+    reply: `Reply to ${suggestionId}`,
+    resolvedAt,
+    publishedAt: resolvedAt,
   });
 
-  it("reports an unknown id", async () => {
-    const { db } = await setup();
-    expect(await reviewSuggestion(db, "00000000-0000-0000-0000-000000000000", "rejected", "dup")).toBe(false);
+  it("lists open suggestions oldest first, then resolved ones newest reply first, with their replies", async () => {
+    const { db, ids } = await suggestAll(["Open 1", "Resolved early", "Open 2", "Resolved late"]);
+    await db.insert(resolutions).values([
+      published(ids[1], new Date("2026-02-01T00:00:00Z"), "not_added"),
+      published(ids[3], new Date("2026-03-01T00:00:00Z")),
+    ]);
+    const page = await getPageSuggestions(db, "p");
+    expect(page.map((s) => s.title)).toEqual(["Open 1", "Open 2", "Resolved late", "Resolved early"]);
+    expect(page[0].resolution).toBeNull();
+    expect(page[3].resolution).toMatchObject({ outcome: "not_added", reply: `Reply to ${ids[1]}` });
+  });
+
+  it("treats a suggestion whose reply isn't live yet as open", async () => {
+    const { db, ids } = await suggestAll(["Pending reply"]);
+    await db.insert(resolutions).values({ suggestionId: ids[0], outcome: "added", reply: "Soon.", deploymentId: "not-this-one" });
+    expect((await getPageSuggestions(db, "p"))[0].resolution).toBeNull();
+  });
+
+  it("never shows a folded-away suggestion, even once resolved", async () => {
+    const { db, ids } = await suggestAll(["Rude"]);
+    await db.update(suggestions).set({ moderation: "collapsed" });
+    await db.insert(resolutions).values(published(ids[0], new Date()));
+    expect(await getPageSuggestions(db, "p")).toEqual([]);
   });
 });
 

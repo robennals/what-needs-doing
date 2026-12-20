@@ -21,7 +21,15 @@ describe("demo comments", () => {
     const tree = await getDiscussion(db, target!, null);
     expect(tree.length).toBeGreaterThan(2);
     expect(tree.some((c) => c.deleted)).toBe(true);
-    expect((await getPageSuggestions(db, "loneliness")).map((s) => s.kind)).toEqual(["sub_problem", "organization"]);
+    const suggestions = await getPageSuggestions(db, "loneliness");
+    expect(suggestions.map((s) => [s.kind, s.resolution?.outcome ?? "open"])).toEqual([
+      ["sub_problem", "open"],
+      ["organization", "open"],
+      ["sub_problem", "not_added"],
+      ["sub_problem", "added"],
+    ]);
+    const suffering = await resolveTarget(db, { kind: "problem", slug: "prevent-human-suffering" });
+    expect((await getDiscussion(db, suffering!, null))[0].resolution?.links).toEqual([{ href: "/p/mental-illness", title: "Reduce mental illness" }]);
   });
 
   it("only reply after the comment they reply to", () => {

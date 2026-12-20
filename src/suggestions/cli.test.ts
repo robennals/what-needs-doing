@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { addUser } from "@/src/comments/testing";
 import { createTestDb } from "@/src/db/client";
-import { suggestions } from "@/src/db/schema";
+import { resolutions, suggestions } from "@/src/db/schema";
+import type { EmailMessage } from "@/src/email/send";
 import { addProblem } from "@/src/graph/testing";
 import { runSuggestionsCommand } from "./cli";
 
@@ -14,8 +15,12 @@ async function setup() {
     .values({ problemId: problem.id, kind: "organization", authorId: "ann", title: "Shelter", url: "https://shelter.org.uk/", body: "Runs hostels.\nAnd campaigns.", moderation: "visible" })
     .returning();
   const output: string[] = [];
-  const run = (...args: string[]) => runSuggestionsCommand(db, args, (text) => output.push(text));
-  return { db, id: row.id, output, run };
+  const sent: EmailMessage[] = [];
+  const send = async (m: EmailMessage) => {
+    sent.push(m);
+  };
+  const run = (...args: string[]) => runSuggestionsCommand(db, args, (text) => output.push(text), { baseUrl: "https://site.org", send });
+  return { db, id: row.id, output, run, sent };
 }
 
 describe("pnpm suggestions", () => {
@@ -40,26 +45,48 @@ describe("pnpm suggestions", () => {
     expect(JSON.parse(output[0])).toMatchObject([{ title: "Shelter", problem: { slug: "homelessness" } }]);
   });
 
-  it("approves with a note, after which it's no longer pending", async () => {
-    const { id, output, run } = await setup();
-    expect(await run("approve", id, "Added", "as", "shelter")).toBe(0);
-    await run("list");
-    expect(output.at(-1)).toBe("No pending suggestions.");
-    await run("list", "--status", "approved");
-    expect(output.at(-1)).toContain("Note:   Added as shelter");
-  });
-
-  it("needs a reason to reject, and a real id", async () => {
-    const { id, run } = await setup();
-    expect(await run("reject", id)).toBe(1);
-    expect(await run("reject", "nonsense", "dup")).toBe(1);
-    expect(await run("reject", "00000000-0000-0000-0000-000000000000", "dup")).toBe(1);
-    expect(await run("reject", id, "Duplicate")).toBe(0);
-  });
-
-  it("rejects an unknown status or command", async () => {
+  it("rejects an unknown command", async () => {
     const { run } = await setup();
-    expect(await run("list", "--status", "maybe")).toBe(1);
     expect(await run("frobnicate")).toBe(1);
+  });
+
+  it("lists open suggestions by default, and resolved ones with their reply", async () => {
+    const { db, id, output, run } = await setup();
+    await db.insert(resolutions).values({ suggestionId: id, outcome: "added", reply: "Added as a page.", links: [{ kind: "problem", slug: "homelessness" }] });
+    await run("list");
+    expect(output.at(-1)).toBe("No open suggestions.");
+    await run("list", "--status", "resolved");
+    expect(output.at(-1)).toContain("  Reply:  Added — Added as a page. (member not emailed yet)");
+    expect(output.at(-1)).toContain("          → End homelessness (/p/homelessness)");
+    await run("list", "--status", "all");
+    expect(output.at(-1)).toContain("Shelter");
+    expect(await run("list", "--status", "maybe")).toBe(1);
+  });
+
+  it("shows who notify would email, and sends only with --send", async () => {
+    const { db, id, output, run, sent } = await setup();
+    await db.insert(resolutions).values({ suggestionId: id, outcome: "added", reply: "Added." });
+    expect(await run("notify")).toBe(0);
+    expect(output.at(-1)).toBe("Would email 1:\n  Ann <ann@example.com> — End homelessness\n\nNothing sent. Re-run with --send to send.");
+    expect(sent).toEqual([]);
+    expect(await run("notify", "--send")).toBe(0);
+    expect(sent.map((m) => m.to)).toEqual(["ann@example.com"]);
+    expect(output.at(-1)).toBe("Emailed 1.");
+    await run("notify");
+    expect(output.at(-1)).toBe("Nobody to email.");
+  });
+
+  it("no longer approves or rejects: that's done in seed/resolutions.ts", async () => {
+    const { id, run } = await setup();
+    expect(await run("approve", id)).toBe(1);
+  });
+
+  it("won't send emails whose links point at this computer", async () => {
+    const { db, id, output, sent } = await setup();
+    await db.insert(resolutions).values({ suggestionId: id, outcome: "added", reply: "Added." });
+    const local = { baseUrl: "http://localhost:3000", send: async () => {} };
+    expect(await runSuggestionsCommand(db, ["notify", "--send"], (t) => output.push(t), local)).toBe(1);
+    expect(output.at(-1)).toContain("BETTER_AUTH_URL");
+    expect(sent).toEqual([]);
   });
 });

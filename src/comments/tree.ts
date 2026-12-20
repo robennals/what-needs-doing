@@ -1,4 +1,5 @@
 import type { CommentModeration } from "@/src/db/schema";
+import type { ResolutionView } from "@/src/resolutions/queries";
 
 /** A comment as loaded from the database, with its author. */
 export type CommentRow = {
@@ -33,6 +34,8 @@ export type CommentView = {
   mine: boolean;
   /** Replies at any depth that this viewer sees normally. */
   replyCount: number;
+  /** The editors' reply, when they treated the comment as a suggestion; never on a deleted one. */
+  resolution: ResolutionView | null;
   children: CommentView[];
 };
 
@@ -53,7 +56,7 @@ export function countShown(nodes: CommentView[]): number {
  * are dropped; a deleted comment stays as "[deleted]" only while it still has
  * replies to hold together.
  */
-export function buildTree(rows: CommentRow[], viewerId: string | null): CommentView[] {
+export function buildTree(rows: CommentRow[], viewerId: string | null, resolutions: Map<string, ResolutionView> = new Map()): CommentView[] {
   const nodes = new Map<string, CommentView>();
   for (const row of rows) {
     if (row.moderation === "refused") continue;
@@ -72,6 +75,7 @@ export function buildTree(rows: CommentRow[], viewerId: string | null): CommentV
       hiddenReason: collapsed && mine ? row.moderationReason : null,
       mine: mine && !deleted,
       replyCount: 0,
+      resolution: deleted ? null : (resolutions.get(row.id) ?? null),
       children: [],
     });
   }

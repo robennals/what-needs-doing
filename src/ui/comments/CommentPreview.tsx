@@ -4,6 +4,7 @@ import Link from "next/link";
 import { discussionHref, type TargetRef } from "@/src/comments/target";
 import { signInHref, useViewer } from "@/src/ui/auth/viewer";
 import { Avatar } from "@/src/ui/Avatar";
+import { ResolutionReply } from "@/src/ui/resolutions/ResolutionReply";
 import { MorphBox, MorphPart } from "@/src/ui/morph";
 import { avatarKey, commentKey, composerKey } from "@/src/ui/morphKeys";
 import { plural, repliesLabel } from "./counts";
@@ -81,6 +82,7 @@ export function CommentPreview({ target }: { target: TargetRef }) {
                       <MorphPart morphKey={commentKey(comment.id, "body")}>
                         <p className="mt-0.5 line-clamp-2 text-[15px] text-stone-700">{comment.body}</p>
                       </MorphPart>
+                      {comment.resolution && <ResolutionReply resolution={comment.resolution} withBadge withoutLinks />}
                       {comment.replyCount > 0 && (
                         <p className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-stone-500">
                           <ReplyIcon className="size-3.5" />

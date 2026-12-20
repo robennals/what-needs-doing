@@ -1,7 +1,9 @@
 import type { NewCommentNotice, ReplyNotice } from "@/src/comments/service";
+import type { PendingNotice } from "@/src/resolutions/notify";
 import type { SuggestionForReview } from "@/src/suggestions/service";
 import type { EmailMessage } from "./send";
 import { unsubscribeToken, type EmailKind } from "./unsubscribe";
+import { OUTCOME_LABEL } from "@/src/resolutions/labels";
 
 export type DigestSection = {
   kind: "comments";
@@ -123,7 +125,7 @@ export function newSuggestionEmail(s: SuggestionForReview, to: string, baseUrl: 
   const link = `${baseUrl}/p/${s.problem.slug}`;
   const what = s.kind === "organization" ? "an organization" : "something that would help";
   const hidden = hiddenNote(s.moderation === "collapsed" ? s.moderationReason : null);
-  const review = "Review it with `pnpm suggestions`.";
+  const review = "Reply to it in seed/resolutions.ts (find it with `pnpm suggestions list`): see docs/reviewing-suggestions.md.";
   return {
     to,
     subject: `${s.author.name} suggested ${what} for ${s.problem.title}: ${s.title}`,
@@ -140,5 +142,32 @@ export function newSuggestionEmail(s: SuggestionForReview, to: string, baseUrl: 
         button(link, "See the page") +
         `<p style="color:#78716c;font-size:13px">${escape(review)}</p>`,
     ),
+  };
+}
+
+/** Tells a member what the editors did with their suggestion or comment, and why. */
+export function resolutionEmail(n: PendingNotice, baseUrl: string): EmailMessage {
+  const foot = footer(baseUrl, n.to.id, "reply");
+  const pageLink = `${baseUrl}${n.page.href}`;
+  const what = n.about.kind === "suggestion" ? "suggestion" : "comment";
+  const wrote = n.about.kind === "suggestion" ? n.about.title : n.about.excerpt;
+  const links = n.resolution.links.map((l) => ({ title: l.title, url: `${baseUrl}${l.href}` }));
+  return {
+    to: n.to.email,
+    subject: `Your ${what} on ${n.page.title}`,
+    text:
+      `The editors have replied to your ${what} on ${n.page.title}.\n\nYou wrote:\n> ${wrote}\n\n` +
+      `${OUTCOME_LABEL[n.resolution.outcome]}. ${n.resolution.reply}` +
+      links.map((l) => `\n\n${l.title}: ${l.url}`).join("") +
+      `\n\nSee it on the page: ${pageLink}${foot.text}`,
+    html: wrap(
+      `<p>The editors have replied to your ${what} on <strong>${escape(n.page.title)}</strong>.</p>` +
+        `<p style="color:#78716c;font-size:13px;margin-bottom:0">You wrote</p>${quote(wrote)}` +
+        `<p style="white-space:pre-wrap"><strong>${OUTCOME_LABEL[n.resolution.outcome]}.</strong> ${escape(n.resolution.reply)}</p>` +
+        links.map((l) => `<p style="margin:4px 0">→ <a href="${escape(l.url)}">${escape(l.title)}</a></p>`).join("") +
+        button(pageLink, "See it on the page") +
+        foot.html,
+    ),
+    headers: foot.headers,
   };
 }

@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gt, inArray, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, type SQL } from "drizzle-orm";
 import type { CurrentUser } from "@/src/auth/session";
 import { check, MODERATION, type Failure } from "@/src/comments/service";
 import type { Db } from "@/src/db/client";
@@ -8,9 +8,9 @@ import {
   user,
   type CommentModeration,
   type SuggestionKind,
-  type SuggestionStatus,
 } from "@/src/db/schema";
 import { getProblemHeader } from "@/src/graph/queries";
+import { allResolutions, liveResolutions, type ResolutionView, type ReviewResolution } from "@/src/resolutions/queries";
 import { MAX_SUGGESTION_BODY, MAX_SUGGESTION_TITLE, MAX_SUGGESTION_URL } from "./limits";
 
 export const SUGGESTION_RATE_LIMIT = { count: 10, minutes: 60 };
@@ -24,6 +24,8 @@ export type SuggestionView = {
   body: string;
   author: { name: string; image: string | null };
   createdAt: string;
+  /** The editors' reply, once it's live; null while the suggestion is open. */
+  resolution: ResolutionView | null;
 };
 
 export type SuggestionInput = { problemSlug: string; kind: SuggestionKind; title: string; url?: string; body: string };
@@ -107,7 +109,7 @@ export async function suggestFor(db: Db, person: CurrentUser | null, input: Sugg
 
 type RowWithAuthor = typeof suggestions.$inferSelect & { authorName: string; authorImage: string | null };
 
-function viewOf(row: RowWithAuthor): SuggestionView {
+function viewOf(row: RowWithAuthor, resolution: ResolutionView | null = null): SuggestionView {
   return {
     id: row.id,
     kind: row.kind,
@@ -116,32 +118,43 @@ function viewOf(row: RowWithAuthor): SuggestionView {
     body: row.body,
     author: { name: row.authorName, image: row.authorImage },
     createdAt: row.createdAt.toISOString(),
+    resolution,
   };
 }
 
 const withAuthor = { authorName: user.name, authorImage: user.image } as const;
 
-/** A problem page's suggestions waiting for review that passed the abuse check, oldest first. */
+/**
+ * A problem page's suggestions that passed the abuse check: open ones oldest
+ * first, then resolved ones (with the editors' reply) newest reply first.
+ */
 export async function getPageSuggestions(db: Db, problemSlug: string): Promise<SuggestionView[]> {
   const rows = await db
     .select({ suggestion: suggestions, ...withAuthor })
     .from(suggestions)
     .innerJoin(problems, eq(problems.id, suggestions.problemId))
     .innerJoin(user, eq(user.id, suggestions.authorId))
-    .where(and(eq(problems.slug, problemSlug), eq(suggestions.status, "pending"), eq(suggestions.moderation, "visible")))
+    .where(and(eq(problems.slug, problemSlug), eq(suggestions.moderation, "visible")))
     .orderBy(asc(suggestions.createdAt));
-  return rows.map(({ suggestion, authorName, authorImage }) => viewOf({ ...suggestion, authorName, authorImage }));
+  const replies = await liveResolutions(db, { suggestionIds: rows.map((r) => r.suggestion.id) });
+  const views = rows.map(({ suggestion, authorName, authorImage }) =>
+    viewOf({ ...suggestion, authorName, authorImage }, replies.get(suggestion.id) ?? null),
+  );
+  const open = views.filter((v) => !v.resolution);
+  const resolved = views.filter((v) => v.resolution).sort((a, b) => b.resolution!.resolvedAt.localeCompare(a.resolution!.resolvedAt));
+  return [...open, ...resolved];
 }
 
 // ---- Review (used by the `pnpm suggestions` command, not the website) ----
 
-/** Everything a reviewer needs to judge a suggestion without looking anything else up. */
-export type SuggestionForReview = SuggestionView & {
-  status: SuggestionStatus;
+/**
+ * Everything a reviewer needs to judge a suggestion without looking anything
+ * else up. `resolution` is the editors' reply whether or not it's live yet.
+ */
+export type SuggestionForReview = Omit<SuggestionView, "resolution"> & {
+  resolution: ReviewResolution | null;
   moderation: CommentModeration;
   moderationReason: string | null;
-  reviewNote: string | null;
-  reviewedAt: string | null;
   author: SuggestionView["author"] & { id: string; email: string };
   problem: { slug: string; title: string };
 };
@@ -154,50 +167,30 @@ async function reviewRows(db: Db, where: SQL | undefined): Promise<SuggestionFor
     .innerJoin(user, eq(user.id, suggestions.authorId))
     .where(where)
     .orderBy(desc(suggestions.createdAt));
+  const replies = await allResolutions(db, { suggestionIds: rows.map((r) => r.suggestion.id) });
   return rows.map(({ suggestion, authorName, authorImage, authorEmail, problemSlug, problemTitle }) => {
     const view = viewOf({ ...suggestion, authorName, authorImage });
     return {
       ...view,
-      status: suggestion.status,
+      resolution: replies.get(suggestion.id) ?? null,
       moderation: suggestion.moderation,
       moderationReason: suggestion.moderationReason,
-      reviewNote: suggestion.reviewNote,
-      reviewedAt: suggestion.reviewedAt?.toISOString() ?? null,
       author: { ...view.author, id: suggestion.authorId, email: authorEmail },
       problem: { slug: problemSlug, title: problemTitle },
     };
   });
 }
 
-export function listForReview(db: Db, statuses: SuggestionStatus[] = ["pending"]): Promise<SuggestionForReview[]> {
-  return reviewRows(db, inArray(suggestions.status, statuses));
+export type ReviewFilter = "open" | "resolved" | "all";
+
+/** Suggestions newest first: open ones (no reply yet), resolved ones, or all. */
+export async function listForReview(db: Db, which: ReviewFilter = "open"): Promise<SuggestionForReview[]> {
+  const all = await reviewRows(db, undefined);
+  return which === "all" ? all : all.filter((s) => (which === "open") === !s.resolution);
 }
 
 /** One suggestion, for the editor's email about it; null if it was refused or doesn't exist. */
 export async function suggestionForReview(db: Db, id: string): Promise<SuggestionForReview | null> {
   const [found] = await reviewRows(db, eq(suggestions.id, id));
   return found && found.moderation !== "refused" ? found : null;
-}
-
-/**
- * Approve (it has been added to the map) or reject (with why) a suggestion.
- * Either way it stops showing on its page. Returns false if there's no such suggestion.
- */
-export async function reviewSuggestion(db: Db, id: string, status: Exclude<SuggestionStatus, "pending">, note: string | null): Promise<boolean> {
-  const updated = await db
-    .update(suggestions)
-    .set({ status, reviewNote: note?.trim() || null, reviewedAt: new Date() })
-    .where(eq(suggestions.id, id))
-    .returning({ id: suggestions.id });
-  return updated.length > 0;
-}
-
-/** Put a reviewed suggestion back in the queue, in case it was approved or rejected by mistake. */
-export async function reopenSuggestion(db: Db, id: string): Promise<boolean> {
-  const updated = await db
-    .update(suggestions)
-    .set({ status: "pending", reviewNote: null, reviewedAt: null })
-    .where(eq(suggestions.id, id))
-    .returning({ id: suggestions.id });
-  return updated.length > 0;
 }

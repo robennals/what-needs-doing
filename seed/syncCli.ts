@@ -3,11 +3,17 @@ import { getDb, type Db } from "@/src/db/client";
 import type { SeedGraph } from "@/src/graph/validate";
 import { seedGraph } from "./graph";
 import { renames as seedRenames } from "./renames";
-import { describePlan, isEmptyPlan, planSync, syncContent, type Renames } from "./sync";
+import { resolutions as seedResolutions, type SeedResolution } from "./resolutions";
+import { describePlan, isEmptyPlan, planSync, syncContent, type Renames, type SyncPlan } from "./sync";
+import { planResolutionSync, syncResolutions, type ResolutionPlan } from "./syncResolutions";
+
+/** The seed file's replies to members, and the Vercel deployment whose build is syncing them (null when run by hand). */
+export type ResolutionInput = { resolutions?: SeedResolution[]; deploymentId?: string | null };
 
 /**
- * Print what syncing the database to the seed files would change, and make the
- * changes only when `apply` is set. Throws if the sync refuses.
+ * Print what syncing the database to the seed files (content and replies to
+ * members) would change, and make the changes only when `apply` is set.
+ * Throws, before writing anything, if either sync refuses.
  */
 export async function runContentSync(
   db: Db,
@@ -15,17 +21,34 @@ export async function runContentSync(
   log: (line: string) => void = console.log,
   graph: SeedGraph = seedGraph,
   renames: Renames = seedRenames,
+  { resolutions = seedResolutions, deploymentId = process.env.VERCEL_DEPLOYMENT_ID ?? null }: ResolutionInput = {},
 ): Promise<void> {
   const plan = await planSync(db, graph, renames);
-  log(describePlan(plan));
-  if (plan.blocked.length) throw new Error("Content sync refused: see above.");
-  if (isEmptyPlan(plan)) return;
+  const replies = await planResolutionSync(db, resolutions, deploymentId);
+  const hasReplies = Object.values(replies).some((lines) => lines.length > 0);
+  log(hasReplies ? describeWithReplies(plan, replies) : describePlan(plan));
+  if (plan.blocked.length || replies.blocked.length) throw new Error("Content sync refused: see above.");
+  if (isEmptyPlan(plan) && !hasReplies) return;
   if (!apply) {
     log("\nNothing changed. Re-run with --yes to apply.");
     return;
   }
   await syncContent(db, graph, renames);
+  await syncResolutions(db, resolutions, deploymentId);
   log("\nApplied.");
+}
+
+/** The content plan with the replies' lines added, for printing. */
+function describeWithReplies(plan: SyncPlan, replies: ResolutionPlan): string {
+  const merged: SyncPlan = {
+    ...plan,
+    added: [...plan.added, ...replies.added],
+    changed: [...plan.changed, ...replies.changed],
+    removed: [...plan.removed, ...replies.removed],
+    blocked: [...plan.blocked, ...replies.blocked],
+  };
+  const publish = replies.published.length ? [`Publish (${replies.published.length}):`, ...replies.published.map((l) => `  ${l}`)].join("\n") : "";
+  return [isEmptyPlan(merged) ? "" : describePlan(merged), publish].filter(Boolean).join("\n");
 }
 
 /** The database at DATABASE_URL, which this command needs to be told explicitly. */

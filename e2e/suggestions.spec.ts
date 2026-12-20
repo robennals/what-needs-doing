@@ -1,17 +1,34 @@
 import { expect, test } from "@playwright/test";
 import { signInAs } from "./auth";
 
-test("members' suggestions are folded away until opened", async ({ page }) => {
+test("members' suggestions are folded away until opened, open ones first, then resolved ones with the editors' reply", async ({ page }) => {
   await page.goto("/p/loneliness");
   const helps = page.getByTestId("suggestions-sub_problem");
   await expect(helps.getByTestId("suggestion")).toHaveCount(0);
-  await helps.getByRole("button", { name: "Show 1 suggestion from members" }).click();
-  await expect(helps.getByTestId("suggestion")).toHaveText(/Design housing that brings neighbours together/);
+  await helps.getByRole("button", { name: "Show 3 suggestions from members" }).click();
+  const cards = helps.getByTestId("suggestion");
+  await expect(cards).toHaveCount(3);
+  await expect(cards.nth(0)).toContainText("Design housing that brings neighbours together");
+  await expect(cards.nth(0)).toContainText("suggested");
   await expect(helps.getByText("Suggested by members and not yet reviewed.")).toBeVisible();
+  await expect(helps.getByRole("heading", { name: "Resolved" })).toBeVisible();
+
+  // Newest reply first; a suggestion we didn't add shows in full, with why.
+  const notAdded = cards.nth(1);
+  await expect(notAdded).toContainText("Not added");
+  await expect(notAdded).toContainText("A national loneliness hotline");
+  await expect(notAdded).toContainText("Phone lines staffed around the clock");
+  await expect(notAdded.getByTestId("resolution-reply")).toContainText("Reply from the editors");
+  const added = cards.nth(2);
+  await expect(added).toContainText("Added");
 
   const orgs = page.getByTestId("suggestions-organization");
   await orgs.getByRole("button", { name: "Show 1 suggestion from members" }).click();
   await expect(orgs.getByRole("link", { name: "thecaresfamily.org.uk" })).toHaveAttribute("href", "https://thecaresfamily.org.uk/");
+
+  // The reply links to the page the suggestion became.
+  await added.getByTestId("resolution-reply").getByRole("link", { name: /Make housing affordable/ }).click();
+  await expect(page).toHaveURL(/\/p\/affordable-housing$/);
 });
 
 test("signed out, suggesting goes to sign-in first", async ({ page }) => {

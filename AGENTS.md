@@ -6,6 +6,15 @@ in `seed/areas/`), follow the rules in the README's
 include sub-problems that fix the **cause** of the problem, not only ones that
 relieve its symptoms.
 
+## Replying to members
+
+Every suggestion (or comment that amounts to one) you deal with gets a public
+reply in `seed/resolutions.ts`, in the same change as the content: see
+[docs/reviewing-suggestions.md](docs/reviewing-suggestions.md). When a merged
+change added replies, once its production deploy is live, suggest running
+`pnpm suggestions notify` (a dry run), then `pnpm suggestions notify --send`
+to email the members.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

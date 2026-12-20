@@ -5,7 +5,7 @@ import { createTestDb } from "@/src/db/client";
 import { addProblem } from "@/src/graph/testing";
 import { suggestFor } from "@/src/suggestions/service";
 import { tellAdminAboutComment, tellAdminAboutSuggestion } from "./admin";
-import { digestEmail, excerpt, newCommentEmail, newSuggestionEmail, replyEmail } from "./templates";
+import { digestEmail, excerpt, newCommentEmail, newSuggestionEmail, replyEmail, resolutionEmail } from "./templates";
 import { readUnsubscribeToken, unsubscribeToken } from "./unsubscribe";
 
 describe("unsubscribe tokens", () => {
@@ -93,11 +93,9 @@ describe("emails to the editor", () => {
         body: "Runs hostels.",
         author: { id: "bob", name: "Bob", email: "bob@example.com", image: null },
         createdAt: "",
-        status: "pending",
         moderation: "visible",
         moderationReason: null,
-        reviewNote: null,
-        reviewedAt: null,
+        resolution: null,
         problem: { slug: "homelessness", title: "Homelessness" },
       },
       "editor@example.com",
@@ -152,5 +150,34 @@ describe("sending emails to the editor", () => {
     process.env.ADMIN_EMAIL = " ANN@example.com ";
     await tellAdminAboutComment(db, comment.id);
     expect(log).not.toHaveBeenCalled();
+  });
+});
+
+describe("resolutionEmail", () => {
+  const notice = {
+    resolutionId: "r1",
+    to: { id: "ilse", email: "ilse@example.com", name: "ilse", replyEmails: true },
+    about: { kind: "suggestion" as const, title: "Enforce the law <evenly>" },
+    page: { title: "Reduce war", href: "/p/war" },
+    resolution: {
+      outcome: "not_added" as const,
+      reply: "We keep the map neutral.",
+      resolvedAt: "2026-12-20T00:00:00.000Z",
+      links: [{ href: "/p/cut-the-flow-of-weapons-to-wars", title: "Cut the flow of weapons to wars" }],
+    },
+  };
+
+  it("tells the member what we did, why, and where to look, with a replies unsubscribe link", () => {
+    const email = resolutionEmail(notice, "https://site.org");
+    expect(email.to).toBe("ilse@example.com");
+    expect(email.subject).toBe("Your suggestion on Reduce war");
+    expect(email.text).toContain("Enforce the law <evenly>");
+    expect(email.text).toContain("Not added");
+    expect(email.text).toContain("We keep the map neutral.");
+    expect(email.text).toContain("https://site.org/p/cut-the-flow-of-weapons-to-wars");
+    expect(email.text).toContain("https://site.org/p/war");
+    expect(email.html).toContain("Enforce the law &lt;evenly&gt;");
+    expect(email.headers?.["List-Unsubscribe"]).toContain("https://site.org/unsubscribe?token=");
+    expect(readUnsubscribeToken(email.headers!["List-Unsubscribe"].slice(1, -1).split("token=")[1])).toEqual({ userId: "ilse", kind: "reply" });
   });
 });

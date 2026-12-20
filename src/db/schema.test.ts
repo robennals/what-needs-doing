@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { createTestDb } from "@/src/db/client";
-import { comments, effortEstimates, follows, links, organizations, priorityScores, problems, user } from "@/src/db/schema";
+import { comments, effortEstimates, follows, links, organizations, priorityScores, problems, resolutions, suggestions, user } from "@/src/db/schema";
 
 async function addProblem(db: Awaited<ReturnType<typeof createTestDb>>, slug: string) {
   const [row] = await db
@@ -82,5 +82,25 @@ describe("comments and follows", () => {
     const { db } = await setup();
     const [row] = await db.select().from(user);
     expect([row.replyEmails, row.digestEmails, row.digestSentAt]).toEqual([true, true, null]);
+  });
+});
+
+describe("resolutions", () => {
+  it("stores one resolution per suggestion or comment", async () => {
+    const db = await createTestDb();
+    const problem = await addProblem(db, "p");
+    const [person] = await db.insert(user).values({ id: "u1", name: "Ann", email: "ann@example.com" }).returning();
+    const [suggestion] = await db
+      .insert(suggestions)
+      .values({ problemId: problem.id, kind: "sub_problem", authorId: person.id, title: "T", body: "B", moderation: "visible" })
+      .returning();
+    const [comment] = await db.insert(comments).values({ problemId: problem.id, authorId: person.id, body: "hi", moderation: "visible" }).returning();
+    const reply = { outcome: "added" as const, reply: "Added." };
+    await db.insert(resolutions).values({ ...reply, suggestionId: suggestion.id });
+    await expect(db.insert(resolutions).values({ ...reply, suggestionId: suggestion.id })).rejects.toThrow();
+    await expect(db.insert(resolutions).values({ ...reply, suggestionId: suggestion.id, commentId: comment.id })).rejects.toThrow();
+    await expect(db.insert(resolutions).values(reply)).rejects.toThrow();
+    const [row] = await db.select().from(resolutions);
+    expect(row.links).toEqual([]);
   });
 });
