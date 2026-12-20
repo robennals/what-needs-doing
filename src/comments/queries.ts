@@ -1,6 +1,7 @@
 import { and, eq, ne } from "drizzle-orm";
 import type { Db } from "@/src/db/client";
 import { comments, user } from "@/src/db/schema";
+import { liveResolutions } from "@/src/resolutions/queries";
 import type { Target } from "./target";
 import { buildTree, countShown, isShown, type CommentRow, type CommentView } from "./tree";
 
@@ -29,7 +30,8 @@ export async function loadCommentRows(db: Db, target: Pick<Target, "kind" | "id"
 }
 
 export async function getDiscussion(db: Db, target: Pick<Target, "kind" | "id">, viewerId: string | null): Promise<CommentView[]> {
-  return buildTree(await loadCommentRows(db, target), viewerId);
+  const rows = await loadCommentRows(db, target);
+  return buildTree(rows, viewerId, await liveResolutions(db, { commentIds: rows.map((r) => r.id) }));
 }
 
 export type Preview = { count: number; latest: CommentView[] };

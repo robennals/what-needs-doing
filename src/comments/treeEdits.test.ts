@@ -14,8 +14,11 @@ const view = (id: string, parentId: string | null = null, children: CommentView[
   hiddenReason: null,
   mine: true,
   replyCount: children.length,
+  resolution: null,
   children,
 });
+
+const reply = { outcome: "added" as const, reply: "Added.", resolvedAt: "2026-12-20T00:00:00.000Z", links: [] };
 
 describe("tree edits", () => {
   it("adds a reply at the top of its level and counts it", () => {
@@ -33,5 +36,12 @@ describe("tree edits", () => {
     expect(withDeleted([view("a")], "a")).toEqual([]);
     const [kept] = withDeleted([view("a", null, [view("a1", "a")])], "a");
     expect(kept).toMatchObject({ deleted: true, author: null, body: "" });
+  });
+
+  it("keeps the editors' reply when a comment is edited, and drops it when deleted", () => {
+    const tree = withReplaced([{ ...view("a", null, [view("a1", "a")]), resolution: reply }], { ...view("a"), body: "new" });
+    expect(tree[0].resolution).toEqual(reply);
+    const [kept] = withDeleted(tree, "a");
+    expect(kept.resolution).toBeNull();
   });
 });

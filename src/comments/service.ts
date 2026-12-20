@@ -53,6 +53,8 @@ function viewFor(row: typeof comments.$inferSelect, author: CurrentUser): Commen
     hiddenReason: row.moderation === "collapsed" ? row.moderationReason : null,
     mine: true,
     replyCount: 0,
+    // The editors only ever reply in seed/resolutions.ts; an edit keeps any reply (see withReplaced).
+    resolution: null,
     children: [],
   };
 }

@@ -95,6 +95,7 @@ describe("emails to the editor", () => {
         createdAt: "",
         moderation: "visible",
         moderationReason: null,
+        resolution: null,
         problem: { slug: "homelessness", title: "Homelessness" },
       },
       "editor@example.com",

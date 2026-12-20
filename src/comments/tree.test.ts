@@ -35,6 +35,20 @@ describe("buildTree", () => {
     expect(ids(tree)).toEqual(["b"]);
   });
 
+  it("attaches the editors' reply to a comment, but not to a deleted one", () => {
+    const reply = { outcome: "added" as const, reply: "Added.", resolvedAt: "2026-12-20T00:00:00.000Z", links: [] };
+    const tree = buildTree(
+      [row("a"), row("b", { deletedAt: new Date() }), row("b1", { parentId: "b" })],
+      null,
+      new Map([["a", reply], ["b", reply]]),
+    );
+    const [b, a] = tree;
+    expect(a.resolution).toEqual(reply);
+    expect(b.resolution).toBeNull();
+    expect(b.children[0].resolution).toBeNull();
+    expect(a.replyCount).toBe(0);
+  });
+
   it("drops a deleted comment with no replies but keeps one holding a thread together", () => {
     const gone = new Date();
     const tree = buildTree([row("a", { deletedAt: gone }), row("b", { deletedAt: gone }), row("b1", { parentId: "b" })], null);

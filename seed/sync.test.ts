@@ -1,12 +1,13 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createTestDb, type Db } from "@/src/db/client";
-import { comments, effortEstimates, externalAnalyses, follows, links, organizations, problemOrganizations, problems, suggestions, user } from "@/src/db/schema";
+import { comments, effortEstimates, externalAnalyses, follows, links, organizations, problemOrganizations, problems, resolutions, suggestions, user } from "@/src/db/schema";
 import type { SeedGraph } from "@/src/graph/validate";
 import { seedGraph } from "./graph";
 import { analysis, effort, goal, link, nonprofit, problem, score, works } from "./helpers";
 import { seedDb } from "./seedDb";
 import { describePlan, isEmptyPlan, planSync, syncContent } from "./sync";
+import { resolution } from "./resolutions";
 import { runContentSync } from "./syncCli";
 
 const base = (): SeedGraph => ({
@@ -244,7 +245,7 @@ describe("runContentSync", () => {
   it("prints the plan and changes nothing without apply", async () => {
     const db = await seeded();
     const lines: string[] = [];
-    await runContentSync(db, false, (l) => lines.push(l), changed(), {});
+    await runContentSync(db, false, (l) => lines.push(l), changed(), {}, { resolutions: [] });
     expect(lines).toEqual(["Change (1):\n  problem goal-a: title", "\nNothing changed. Re-run with --yes to apply."]);
     expect(isEmptyPlan(await planSync(db, base()))).toBe(true);
   });
@@ -252,15 +253,38 @@ describe("runContentSync", () => {
   it("applies the plan with apply", async () => {
     const db = await seeded();
     const lines: string[] = [];
-    await runContentSync(db, true, (l) => lines.push(l), changed(), {});
+    await runContentSync(db, true, (l) => lines.push(l), changed(), {}, { resolutions: [] });
     expect(lines.at(-1)).toBe("\nApplied.");
     expect(isEmptyPlan(await planSync(db, changed()))).toBe(true);
   });
 
   it("fails, listing why, when the sync refuses", async () => {
     const lines: string[] = [];
-    const run = runContentSync(await seeded(), true, (l) => lines.push(l), base(), { problems: { "child-c": "nowhere" } });
+    const run = runContentSync(await seeded(), true, (l) => lines.push(l), base(), { problems: { "child-c": "nowhere" } }, { resolutions: [] });
     await expect(run).rejects.toThrow("Content sync refused");
     expect(lines[0]).toMatch(/^Refused \(1\):\n  problem rename child-c → nowhere/);
+  });
+
+  it("prints and applies resolutions with the content, under the deployment's id", async () => {
+    const db = await seeded();
+    await db.insert(user).values({ id: "u1", name: "Someone", email: "someone@example.com" });
+    const [s] = await db
+      .insert(suggestions)
+      .values({ problemId: (await problemId(db, "child-b"))!, kind: "sub_problem", authorId: "u1", title: "T", body: "B", moderation: "visible" })
+      .returning();
+    const lines: string[] = [];
+    const list = [resolution({ suggestion: s.id, outcome: "added", reply: "Added." })];
+    await runContentSync(db, true, (l) => lines.push(l), base(), {}, { resolutions: list, deploymentId: "d1" });
+    expect(lines[0]).toBe(`Add (1):\n  resolution for suggestion ${s.id}`);
+    expect(await db.select().from(resolutions)).toMatchObject([{ suggestionId: s.id, deploymentId: "d1" }]);
+  });
+
+  it("refuses the whole sync when a resolution names an unknown id", async () => {
+    const db = await seeded();
+    const lines: string[] = [];
+    const list = [resolution({ comment: "00000000-0000-0000-0000-000000000000", outcome: "added", reply: "Added." })];
+    await expect(runContentSync(db, true, (l) => lines.push(l), changed(), {}, { resolutions: list })).rejects.toThrow("Content sync refused");
+    expect(lines[0]).toMatch(/^Refused \(1\):\n  resolution for comment 0{8}/);
+    expect(isEmptyPlan(await planSync(db, base()))).toBe(true);
   });
 });
