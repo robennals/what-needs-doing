@@ -67,4 +67,18 @@ describe("resolution emails", () => {
     await sendNotices(db, "https://site.org", send, NOW);
     expect(sent[0].subject).toBe("Your comment on Reduce war");
   });
+
+  it("sends each member one email covering all their replies, and marks them all", async () => {
+    const { db, problem, suggest, sent, send } = await setup();
+    await db.insert(resolutions).values({ suggestionId: await suggest("ilse", "Cut arms flows"), outcome: "added", reply: "Added it." });
+    await db.insert(resolutions).values({ suggestionId: await suggest("ilse", "Cut war money"), outcome: "not_added", reply: "Not this." });
+    const comment = await addComment(db, "silas", { problemId: problem.id }, { body: "Access?" });
+    await db.insert(resolutions).values({ commentId: comment.id, outcome: "added", reply: "Added." });
+    expect(await sendNotices(db, "https://site.org", send, NOW)).toEqual({ sent: ["ilse@example.com", "silas@example.com"], skipped: [] });
+    expect(sent.map((m) => m.to)).toEqual(["ilse@example.com", "silas@example.com"]);
+    expect(sent[0].subject).toBe("Your 2 suggestions on Reduce war");
+    expect(sent[0].text).toContain("Cut arms flows");
+    expect(sent[0].text).toContain("Cut war money");
+    expect((await db.select().from(resolutions)).map((r) => r.emailedAt)).toEqual([NOW, NOW, NOW]);
+  });
 });

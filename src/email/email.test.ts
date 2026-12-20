@@ -168,7 +168,7 @@ describe("resolutionEmail", () => {
   };
 
   it("tells the member what we did, why, and where to look, with a replies unsubscribe link", () => {
-    const email = resolutionEmail(notice, "https://site.org");
+    const email = resolutionEmail([notice], "https://site.org");
     expect(email.to).toBe("ilse@example.com");
     expect(email.subject).toBe("Your suggestion on Reduce war");
     expect(email.text).toContain("Enforce the law <evenly>");
@@ -179,5 +179,22 @@ describe("resolutionEmail", () => {
     expect(email.html).toContain("Enforce the law &lt;evenly&gt;");
     expect(email.headers?.["List-Unsubscribe"]).toContain("https://site.org/unsubscribe?token=");
     expect(readUnsubscribeToken(email.headers!["List-Unsubscribe"].slice(1, -1).split("token=")[1])).toEqual({ userId: "ilse", kind: "reply" });
+  });
+
+  it("covers several replies in one email, naming each page when they differ", () => {
+    const comment = {
+      ...notice,
+      resolutionId: "r2",
+      about: { kind: "comment" as const, excerpt: "Where does access fit?" },
+      page: { title: "Expand opportunity", href: "/p/opportunity/comments/c1" },
+      resolution: { ...notice.resolution, outcome: "added" as const, reply: "Added a page.", links: [] },
+    };
+    const email = resolutionEmail([notice, comment], "https://site.org");
+    expect(email.subject).toBe("Replies to 2 things you wrote");
+    expect(email.text).toContain("Your suggestion on Reduce war");
+    expect(email.text).toContain("Your comment on Expand opportunity");
+    expect(email.text).toContain("We keep the map neutral.");
+    expect(email.text).toContain("Added a page.");
+    expect(email.text).toContain("https://site.org/p/opportunity/comments/c1");
   });
 });

@@ -146,26 +146,54 @@ export function newSuggestionEmail(s: SuggestionForReview, to: string, baseUrl: 
 }
 
 /** Tells a member what the editors did with their suggestion or comment, and why. */
-export function resolutionEmail(n: PendingNotice, baseUrl: string): EmailMessage {
-  const foot = footer(baseUrl, n.to.id, "reply");
-  const pageLink = `${baseUrl}${n.page.href}`;
-  const what = n.about.kind === "suggestion" ? "suggestion" : "comment";
-  const wrote = n.about.kind === "suggestion" ? n.about.title : n.about.excerpt;
-  const links = n.resolution.links.map((l) => ({ title: l.title, url: `${baseUrl}${l.href}` }));
-  return {
-    to: n.to.email,
-    subject: `Your ${what} on ${n.page.title}`,
-    text:
-      `The editors have replied to your ${what} on ${n.page.title}.\n\nYou wrote:\n> ${wrote}\n\n` +
-      `${OUTCOME_LABEL[n.resolution.outcome]}. ${n.resolution.reply}` +
-      links.map((l) => `\n\n${l.title}: ${l.url}`).join("") +
-      `\n\nSee it on the page: ${pageLink}${foot.text}`,
-    html: wrap(
-      `<p>The editors have replied to your ${what} on <strong>${escape(n.page.title)}</strong>.</p>` +
+/** What a notice is about, for a heading: "suggestion" or "comment". */
+const noticeKind = (n: PendingNotice) => (n.about.kind === "suggestion" ? "suggestion" : "comment");
+
+/** The subject line: names the page when every reply is about the same kind of thing on one page. */
+function resolutionSubject(notices: PendingNotice[]): string {
+  const [first] = notices;
+  if (notices.length === 1) return `Your ${noticeKind(first)} on ${first.page.title}`;
+  const samePlace = notices.every((n) => noticeKind(n) === noticeKind(first) && n.page.title === first.page.title);
+  return samePlace ? `Your ${notices.length} ${noticeKind(first)}s on ${first.page.title}` : `Replies to ${notices.length} things you wrote`;
+}
+
+/**
+ * One email telling a member about every editors' reply they haven't heard
+ * about yet. `notices` are all for the same member, and there is at least one.
+ */
+export function resolutionEmail(notices: PendingNotice[], baseUrl: string): EmailMessage {
+  const [first] = notices;
+  const foot = footer(baseUrl, first.to.id, "reply");
+  const several = notices.length > 1;
+  const intro = several
+    ? `The editors have replied to ${notices.length} things you wrote.`
+    : `The editors have replied to your ${noticeKind(first)} on ${first.page.title}.`;
+  const items = notices.map((n) => {
+    const pageLink = `${baseUrl}${n.page.href}`;
+    const wrote = n.about.kind === "suggestion" ? n.about.title : n.about.excerpt;
+    const links = n.resolution.links.map((l) => ({ title: l.title, url: `${baseUrl}${l.href}` }));
+    const heading = `Your ${noticeKind(n)} on ${n.page.title}`;
+    return {
+      text:
+        (several ? `${heading}\n\n` : "") +
+        `You wrote:\n> ${wrote}\n\n${OUTCOME_LABEL[n.resolution.outcome]}. ${n.resolution.reply}` +
+        links.map((l) => `\n\n${l.title}: ${l.url}`).join("") +
+        `\n\nSee it on the page: ${pageLink}`,
+      html:
+        (several ? `<h3 style="margin:24px 0 4px;font-size:15px">${escape(heading)}</h3>` : "") +
         `<p style="color:#78716c;font-size:13px;margin-bottom:0">You wrote</p>${quote(wrote)}` +
         `<p style="white-space:pre-wrap"><strong>${OUTCOME_LABEL[n.resolution.outcome]}.</strong> ${escape(n.resolution.reply)}</p>` +
         links.map((l) => `<p style="margin:4px 0">→ <a href="${escape(l.url)}">${escape(l.title)}</a></p>`).join("") +
-        button(pageLink, "See it on the page") +
+        button(pageLink, "See it on the page"),
+    };
+  });
+  return {
+    to: first.to.email,
+    subject: resolutionSubject(notices),
+    text: `${intro}\n\n${items.map((i) => i.text).join("\n\n---\n\n")}${foot.text}`,
+    html: wrap(
+      `<p>${several ? escape(intro) : `The editors have replied to your ${noticeKind(first)} on <strong>${escape(first.page.title)}</strong>.`}</p>` +
+        items.map((i) => i.html).join("") +
         foot.html,
     ),
     headers: foot.headers,

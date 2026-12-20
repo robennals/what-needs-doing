@@ -194,8 +194,8 @@ pnpm suggestions notify            # lists who would be emailed, sends nothing
 pnpm suggestions notify --send     # sends them
 ```
 
-- **What it sends:** one email per resolution with `emailed_at` null, then
-  sets `emailed_at`.
+- **What it sends:** one email per member, covering every resolution of
+  theirs with `emailed_at` null, then sets `emailed_at` on all of them.
 - **Turned-off reply emails:** those authors are skipped, and their row is
   marked handled (`emailed_at` set) so they don't get an old email if they
   turn reply emails back on later. The dry run lists them separately.
