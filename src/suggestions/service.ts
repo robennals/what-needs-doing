@@ -10,7 +10,7 @@ import {
   type SuggestionKind,
 } from "@/src/db/schema";
 import { getProblemHeader } from "@/src/graph/queries";
-import { allResolutions, liveResolutions, type ResolutionView } from "@/src/resolutions/queries";
+import { allResolutions, liveResolutions, type ResolutionView, type ReviewResolution } from "@/src/resolutions/queries";
 import { MAX_SUGGESTION_BODY, MAX_SUGGESTION_TITLE, MAX_SUGGESTION_URL } from "./limits";
 
 export const SUGGESTION_RATE_LIMIT = { count: 10, minutes: 60 };
@@ -151,7 +151,8 @@ export async function getPageSuggestions(db: Db, problemSlug: string): Promise<S
  * Everything a reviewer needs to judge a suggestion without looking anything
  * else up. `resolution` is the editors' reply whether or not it's live yet.
  */
-export type SuggestionForReview = SuggestionView & {
+export type SuggestionForReview = Omit<SuggestionView, "resolution"> & {
+  resolution: ReviewResolution | null;
   moderation: CommentModeration;
   moderationReason: string | null;
   author: SuggestionView["author"] & { id: string; email: string };
@@ -168,9 +169,10 @@ async function reviewRows(db: Db, where: SQL | undefined): Promise<SuggestionFor
     .orderBy(desc(suggestions.createdAt));
   const replies = await allResolutions(db, { suggestionIds: rows.map((r) => r.suggestion.id) });
   return rows.map(({ suggestion, authorName, authorImage, authorEmail, problemSlug, problemTitle }) => {
-    const view = viewOf({ ...suggestion, authorName, authorImage }, replies.get(suggestion.id) ?? null);
+    const view = viewOf({ ...suggestion, authorName, authorImage });
     return {
       ...view,
+      resolution: replies.get(suggestion.id) ?? null,
       moderation: suggestion.moderation,
       moderationReason: suggestion.moderationReason,
       author: { ...view.author, id: suggestion.authorId, email: authorEmail },

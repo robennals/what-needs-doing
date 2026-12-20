@@ -26,20 +26,24 @@ export function isLive(deploymentId: string | null = process.env.VERCEL_DEPLOYME
 }
 
 /** Live resolutions for these suggestions and comments, keyed by suggestion or comment id. */
-export function liveResolutions(
+export async function liveResolutions(
   db: Db,
   targets: ResolutionTargets,
   deploymentId: string | null = process.env.VERCEL_DEPLOYMENT_ID ?? null,
 ): Promise<Map<string, ResolutionView>> {
-  return load(db, targets, isLive(deploymentId));
+  const found = await load(db, targets, isLive(deploymentId));
+  return new Map([...found].map(([id, { emailed: _, ...view }]) => [id, view]));
 }
 
+/** A resolution as the command line shows it: whether the member has been emailed about it yet. */
+export type ReviewResolution = ResolutionView & { emailed: boolean };
+
 /** Every resolution for these suggestions and comments, live or not: for the command line. */
-export function allResolutions(db: Db, targets: ResolutionTargets): Promise<Map<string, ResolutionView>> {
+export function allResolutions(db: Db, targets: ResolutionTargets): Promise<Map<string, ReviewResolution>> {
   return load(db, targets, undefined);
 }
 
-async function load(db: Db, { suggestionIds = [], commentIds = [] }: ResolutionTargets, live: SQL | undefined): Promise<Map<string, ResolutionView>> {
+async function load(db: Db, { suggestionIds = [], commentIds = [] }: ResolutionTargets, live: SQL | undefined): Promise<Map<string, ReviewResolution>> {
   const which = [
     ...(suggestionIds.length ? [inArray(resolutions.suggestionId, suggestionIds)] : []),
     ...(commentIds.length ? [inArray(resolutions.commentId, commentIds)] : []),
@@ -50,26 +54,26 @@ async function load(db: Db, { suggestionIds = [], commentIds = [] }: ResolutionT
     .from(resolutions)
     .where(and(or(...which), live));
   const titles = await pageTitles(db, rows.flatMap((r) => r.links));
-  return new Map(
-    rows.map((row) => [
-      (row.suggestionId ?? row.commentId)!,
-      {
-        outcome: row.outcome,
-        reply: row.reply,
-        resolvedAt: row.resolvedAt.toISOString(),
-        links: row.links.flatMap((link) => {
-          const page = titles.get(pageKey(link));
-          return page ? [page] : [];
-        }),
-      },
-    ]),
-  );
+  return new Map(rows.map((row) => [(row.suggestionId ?? row.commentId)!, { ...viewOf(row, titles), emailed: row.emailedAt !== null }]));
+}
+
+/** A resolution row as pages show it, given the linked pages' titles. */
+export function viewOf(row: typeof resolutions.$inferSelect, titles: Map<string, { href: string; title: string }>): ResolutionView {
+  return {
+    outcome: row.outcome,
+    reply: row.reply,
+    resolvedAt: row.resolvedAt.toISOString(),
+    links: row.links.flatMap((link) => {
+      const page = titles.get(pageKey(link));
+      return page ? [page] : [];
+    }),
+  };
 }
 
 const pageKey = (link: ResolutionLink) => `${link.kind}:${link.slug}`;
 
 /** Each linked page's address and current title. */
-async function pageTitles(db: Db, links: ResolutionLink[]): Promise<Map<string, { href: string; title: string }>> {
+export async function pageTitles(db: Db, links: ResolutionLink[]): Promise<Map<string, { href: string; title: string }>> {
   const slugs = (kind: ResolutionLink["kind"]) => [...new Set(links.filter((l) => l.kind === kind).map((l) => l.slug))];
   const problemSlugs = slugs("problem");
   const orgSlugs = slugs("organization");
