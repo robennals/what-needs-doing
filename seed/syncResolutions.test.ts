@@ -42,7 +42,8 @@ describe("syncResolutions", () => {
       publishedAt: null,
       emailedAt: null,
     });
-    expect(await planResolutionSync(db, list)).toEqual({ added: [], changed: [], removed: [], blocked: [] });
+    expect(await planResolutionSync(db, list, "d1")).toEqual({ added: [], changed: [], removed: [], published: [], blocked: [] });
+    expect((await planResolutionSync(db, list, "d2")).published).toEqual([`resolution for suggestion ${suggestionId}`, `resolution for comment ${commentId}`]);
   });
 
   it("refuses an id the database doesn't have, before writing anything", async () => {

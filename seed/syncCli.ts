@@ -24,9 +24,9 @@ export async function runContentSync(
   { resolutions = seedResolutions, deploymentId = process.env.VERCEL_DEPLOYMENT_ID ?? null }: ResolutionInput = {},
 ): Promise<void> {
   const plan = await planSync(db, graph, renames);
-  const replies = await planResolutionSync(db, resolutions);
+  const replies = await planResolutionSync(db, resolutions, deploymentId);
   const hasReplies = Object.values(replies).some((lines) => lines.length > 0);
-  log(hasReplies ? describePlan(mergePlans(plan, replies)) : describePlan(plan));
+  log(hasReplies ? describeWithReplies(plan, replies) : describePlan(plan));
   if (plan.blocked.length || replies.blocked.length) throw new Error("Content sync refused: see above.");
   if (isEmptyPlan(plan) && !hasReplies) return;
   if (!apply) {
@@ -39,14 +39,16 @@ export async function runContentSync(
 }
 
 /** The content plan with the replies' lines added, for printing. */
-function mergePlans(plan: SyncPlan, replies: ResolutionPlan): SyncPlan {
-  return {
+function describeWithReplies(plan: SyncPlan, replies: ResolutionPlan): string {
+  const merged: SyncPlan = {
     ...plan,
     added: [...plan.added, ...replies.added],
     changed: [...plan.changed, ...replies.changed],
     removed: [...plan.removed, ...replies.removed],
     blocked: [...plan.blocked, ...replies.blocked],
   };
+  const publish = replies.published.length ? [`Publish (${replies.published.length}):`, ...replies.published.map((l) => `  ${l}`)].join("\n") : "";
+  return [isEmptyPlan(merged) ? "" : describePlan(merged), publish].filter(Boolean).join("\n");
 }
 
 /** The database at DATABASE_URL, which this command needs to be told explicitly. */

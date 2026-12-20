@@ -3,8 +3,12 @@ import type { Db } from "@/src/db/client";
 import { comments, resolutions, suggestions } from "@/src/db/schema";
 import type { SeedResolution } from "./resolutions";
 
-/** What syncing `seed/resolutions.ts` to the database would do, as readable lines. */
-export type ResolutionPlan = { added: string[]; changed: string[]; removed: string[]; blocked: string[] };
+/**
+ * What syncing `seed/resolutions.ts` to the database would do, as readable
+ * lines. `published` lists replies an earlier deploy synced, which this one
+ * makes visible everywhere.
+ */
+export type ResolutionPlan = { added: string[]; changed: string[]; removed: string[]; published: string[]; blocked: string[] };
 
 type Row = typeof resolutions.$inferSelect;
 
@@ -31,9 +35,19 @@ async function existingIds(db: Db, list: SeedResolution[], kind: "suggestion" | 
   return new Set(rows.map((r) => r.id));
 }
 
+/**
+ * Rows an earlier deploy synced that aren't published yet. That deploy has
+ * gone live (or, if its build failed, this one carries the same replies), so
+ * this one publishes them. A sync run by hand has no deployment of its own, so
+ * it publishes every row that's waiting.
+ */
+function waitingToPublish(rows: Iterable<Row>, deploymentId: string | null): Row[] {
+  return [...rows].filter((row) => !row.publishedAt && (deploymentId === null || row.deploymentId !== deploymentId));
+}
+
 /** Work out how to make the database's resolutions match the seed file, without writing anything. */
-export async function planResolutionSync(db: Db, list: SeedResolution[]): Promise<ResolutionPlan> {
-  const plan: ResolutionPlan = { added: [], changed: [], removed: [], blocked: [] };
+export async function planResolutionSync(db: Db, list: SeedResolution[], deploymentId: string | null = null): Promise<ResolutionPlan> {
+  const plan: ResolutionPlan = { added: [], changed: [], removed: [], published: [], blocked: [] };
   const known = { suggestion: await existingIds(db, list, "suggestion"), comment: await existingIds(db, list, "comment") };
   const rows = new Map((await db.select().from(resolutions)).map((row) => [rowKey(row), row]));
   for (const r of list) {
@@ -52,6 +66,7 @@ export async function planResolutionSync(db: Db, list: SeedResolution[]): Promis
   }
   const wanted = new Set(list.map(seedKey));
   for (const key of rows.keys()) if (!wanted.has(key)) plan.removed.push(`resolution for ${key}`);
+  for (const row of waitingToPublish(rows.values(), deploymentId)) if (wanted.has(rowKey(row))) plan.published.push(`resolution for ${rowKey(row)}`);
   return plan;
 }
 
@@ -65,12 +80,10 @@ export async function planResolutionSync(db: Db, list: SeedResolution[]): Promis
  * anything, if an id isn't in the database.
  */
 export async function syncResolutions(db: Db, list: SeedResolution[], deploymentId: string | null, now = new Date()): Promise<ResolutionPlan> {
-  const plan = await planResolutionSync(db, list);
+  const plan = await planResolutionSync(db, list, deploymentId);
   if (plan.blocked.length) throw new Error(`Resolution sync refused:\n${plan.blocked.map((b) => `- ${b}`).join("\n")}`);
   const rows = new Map((await db.select().from(resolutions)).map((row) => [rowKey(row), row]));
-  const toPublish = [...rows.values()]
-    .filter((row) => !row.publishedAt && (deploymentId === null || row.deploymentId !== deploymentId))
-    .map((row) => row.id);
+  const toPublish = waitingToPublish(rows.values(), deploymentId).map((row) => row.id);
 
   for (const r of list) {
     const row = rows.get(seedKey(r));

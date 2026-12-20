@@ -287,4 +287,19 @@ describe("runContentSync", () => {
     expect(lines[0]).toMatch(/^Refused \(1\):\n  resolution for comment 0{8}/);
     expect(isEmptyPlan(await planSync(db, base()))).toBe(true);
   });
+
+  it("publishes the last deploy's replies even when nothing else changed", async () => {
+    const db = await seeded();
+    await db.insert(user).values({ id: "u1", name: "Someone", email: "someone@example.com" });
+    const [s] = await db
+      .insert(suggestions)
+      .values({ problemId: (await problemId(db, "child-b"))!, kind: "sub_problem", authorId: "u1", title: "T", body: "B", moderation: "visible" })
+      .returning();
+    const list = [resolution({ suggestion: s.id, outcome: "added", reply: "Added." })];
+    await runContentSync(db, true, () => {}, base(), {}, { resolutions: list, deploymentId: "d1" });
+    const lines: string[] = [];
+    await runContentSync(db, true, (l) => lines.push(l), base(), {}, { resolutions: list, deploymentId: "d2" });
+    expect(lines[0]).toBe(`Publish (1):\n  resolution for suggestion ${s.id}`);
+    expect((await db.select().from(resolutions))[0].publishedAt).not.toBeNull();
+  });
 });
