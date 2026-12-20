@@ -2,6 +2,7 @@ import type { Db } from "@/src/db/client";
 import type { EmailMessage } from "@/src/email/send";
 import { pendingNotices, sendNotices } from "@/src/resolutions/notify";
 import { listForReview, type ReviewFilter, type SuggestionForReview } from "./service";
+import { OUTCOME_LABEL } from "@/src/resolutions/labels";
 
 export const USAGE = `Review members' suggestions. See docs/reviewing-suggestions.md.
 
@@ -15,8 +16,6 @@ const FILTERS: ReviewFilter[] = ["open", "resolved", "all"];
 /** The label for the suggestion's title, padded to line up with the other labels. */
 const TITLE_LABEL: Record<SuggestionForReview["kind"], string> = { sub_problem: "Helps:  ", organization: "Org:    " };
 
-const OUTCOME = { added: "Added", not_added: "Not added" } as const;
-
 export function formatSuggestion(s: SuggestionForReview): string {
   const flags = [s.moderation !== "visible" && `abuse check: ${s.moderation} (${s.moderationReason})`].filter(Boolean);
   const r = s.resolution;
@@ -28,7 +27,7 @@ export function formatSuggestion(s: SuggestionForReview): string {
     `  By:     ${s.author.name} <${s.author.email}>`,
     ...(r
       ? [
-          `  Reply:  ${OUTCOME[r.outcome]} — ${r.reply} (${r.emailed ? "member emailed" : "member not emailed yet"})`,
+          `  Reply:  ${OUTCOME_LABEL[r.outcome]} — ${r.reply} (${r.emailed ? "member emailed" : "member not emailed yet"})`,
           ...r.links.map((l) => `          → ${l.title} (${l.href})`),
         ]
       : []),

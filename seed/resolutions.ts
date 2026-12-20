@@ -32,14 +32,14 @@ export function validateResolutions(list: SeedResolution[], graph: SeedGraph): s
   const seen = new Set<string>();
   for (const r of list) {
     const id = r.suggestion ?? r.comment;
-    const name = `resolution for ${r.suggestion ? "suggestion" : "comment"} ${id}`;
-    if (!r.suggestion === !r.comment) {
+    if (!id || (r.suggestion && r.comment)) {
       errors.push(`resolution "${r.reply.slice(0, 40)}": give exactly one of suggestion or comment`);
       continue;
     }
-    if (!UUID.test(id!)) errors.push(`${name}: not an id from the database`);
-    if (seen.has(id!)) errors.push(`${name}: listed twice`);
-    seen.add(id!);
+    const name = `resolution for ${r.suggestion ? "suggestion" : "comment"} ${id}`;
+    if (!UUID.test(id)) errors.push(`${name}: not an id from the database`);
+    if (seen.has(id)) errors.push(`${name}: listed twice`);
+    seen.add(id);
     if (!r.reply.trim()) errors.push(`${name}: empty reply`);
     for (const link of r.links ?? []) {
       const known = link.kind === "problem" ? problems : organizations;

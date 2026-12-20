@@ -1,13 +1,12 @@
 import Link from "next/link";
 import type { ResolutionView } from "@/src/resolutions/queries";
 import { RelativeTime } from "@/src/ui/comments/RelativeTime";
-
-const OUTCOME = { added: "Added", not_added: "Not added" } as const;
+import { OUTCOME_LABEL } from "@/src/resolutions/labels";
 
 /** "Added" or "Not added", as a small badge. */
 export function OutcomeBadge({ outcome }: { outcome: ResolutionView["outcome"] }) {
   const colour = outcome === "added" ? "bg-emerald-100 text-emerald-900" : "bg-stone-200 text-stone-800";
-  return <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${colour}`}>{OUTCOME[outcome]}</span>;
+  return <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${colour}`}>{OUTCOME_LABEL[outcome]}</span>;
 }
 
 type Props = {

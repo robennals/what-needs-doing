@@ -1,16 +1,17 @@
 import { describe, expect, it } from "vitest";
 import type { SeedGraph } from "@/src/graph/validate";
 import { seedGraph } from "./graph";
+import { nonprofit, problem } from "./helpers";
 import { orgLink, problemLink, resolution, resolutions, validateResolutions } from "./resolutions";
 
-const graph = {
-  problems: [{ slug: "housing" }],
-  organizations: [{ slug: "shelter" }],
+const graph: SeedGraph = {
+  problems: [problem("housing", "Housing", "", "")],
+  organizations: [nonprofit("shelter", "Shelter", "https://shelter.example", "")],
   links: [],
   work: [],
   efforts: [],
   analyses: [],
-} as unknown as SeedGraph;
+};
 
 const ID = "7433ed11-c902-4c12-be30-b2c8fd9ee799";
 const OTHER = "39b1287a-344c-416e-9f5d-de02322aa972";

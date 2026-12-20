@@ -3,6 +3,7 @@ import type { PendingNotice } from "@/src/resolutions/notify";
 import type { SuggestionForReview } from "@/src/suggestions/service";
 import type { EmailMessage } from "./send";
 import { unsubscribeToken, type EmailKind } from "./unsubscribe";
+import { OUTCOME_LABEL } from "@/src/resolutions/labels";
 
 export type DigestSection = {
   kind: "comments";
@@ -144,8 +145,6 @@ export function newSuggestionEmail(s: SuggestionForReview, to: string, baseUrl: 
   };
 }
 
-const OUTCOME = { added: "Added", not_added: "Not added" } as const;
-
 /** Tells a member what the editors did with their suggestion or comment, and why. */
 export function resolutionEmail(n: PendingNotice, baseUrl: string): EmailMessage {
   const foot = footer(baseUrl, n.to.id, "reply");
@@ -158,13 +157,13 @@ export function resolutionEmail(n: PendingNotice, baseUrl: string): EmailMessage
     subject: `Your ${what} on ${n.page.title}`,
     text:
       `The editors have replied to your ${what} on ${n.page.title}.\n\nYou wrote:\n> ${wrote}\n\n` +
-      `${OUTCOME[n.resolution.outcome]}. ${n.resolution.reply}` +
+      `${OUTCOME_LABEL[n.resolution.outcome]}. ${n.resolution.reply}` +
       links.map((l) => `\n\n${l.title}: ${l.url}`).join("") +
       `\n\nSee it on the page: ${pageLink}${foot.text}`,
     html: wrap(
       `<p>The editors have replied to your ${what} on <strong>${escape(n.page.title)}</strong>.</p>` +
         `<p style="color:#78716c;font-size:13px;margin-bottom:0">You wrote</p>${quote(wrote)}` +
-        `<p style="white-space:pre-wrap"><strong>${OUTCOME[n.resolution.outcome]}.</strong> ${escape(n.resolution.reply)}</p>` +
+        `<p style="white-space:pre-wrap"><strong>${OUTCOME_LABEL[n.resolution.outcome]}.</strong> ${escape(n.resolution.reply)}</p>` +
         links.map((l) => `<p style="margin:4px 0">→ <a href="${escape(l.url)}">${escape(l.title)}</a></p>`).join("") +
         button(pageLink, "See it on the page") +
         foot.html,
