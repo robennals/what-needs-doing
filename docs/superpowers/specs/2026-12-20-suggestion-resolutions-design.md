@@ -194,6 +194,9 @@ pnpm suggestions notify            # lists who would be emailed, sends nothing
 pnpm suggestions notify --send     # sends them
 ```
 
+- **Where it runs:** on the live site, at `POST /api/admin/notify`, which
+  checks `Authorization: Bearer <ADMIN_API_SECRET>`. The local command only
+  calls it, so sending needs one secret in `.env` rather than the email keys.
 - **What it sends:** one email per member, covering every resolution of
   theirs with `emailed_at` null, then sets `emailed_at` on all of them.
 - **Turned-off reply emails:** those authors are skipped, and their row is

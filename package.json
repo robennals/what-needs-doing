@@ -14,7 +14,7 @@
     "vercel-build": "node --import tsx seed/deployBuild.ts && next build",
     "content:sync": "node --import tsx seed/syncCli.ts",
     "check-links": "node --import tsx seed/checkLinks.ts",
-    "suggestions": "node --import tsx scripts/suggestions.ts"
+    "suggestions": "node --env-file-if-exists=.env --import tsx scripts/suggestions.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",

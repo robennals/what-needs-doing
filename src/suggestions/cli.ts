@@ -1,13 +1,13 @@
 import type { Db } from "@/src/db/client";
-import type { EmailMessage } from "@/src/email/send";
-import { byMember, pendingNotices, sendNotices, type PendingNotice } from "@/src/resolutions/notify";
+import type { NotifyReport } from "@/src/resolutions/notify";
 import { listForReview, type ReviewFilter, type SuggestionForReview } from "./service";
 import { OUTCOME_LABEL } from "@/src/resolutions/labels";
 
 export const USAGE = `Review members' suggestions. See docs/reviewing-suggestions.md.
 
   pnpm suggestions list [--status open|resolved|all] [--json]
-  pnpm suggestions notify [--send]    email members about new replies (run once the deploy is live)
+  pnpm suggestions notify [--send]    email members about new replies (run once the deploy is live;
+                                      needs ADMIN_API_SECRET in .env)
 
 Reply to a suggestion (or comment) in seed/resolutions.ts.`;
 
@@ -34,14 +34,17 @@ export function formatSuggestion(s: SuggestionForReview): string {
   ].join("\n");
 }
 
-/** "1 member", "2 members". */
-const count = (n: number) => `${n} ${n === 1 ? "member" : "members"}`;
-
-/** What `notify` needs to send email: the site's address for links, and the sender. */
-export type NotifyOptions = { baseUrl: string; send: (message: EmailMessage) => Promise<void> };
-
-/** Runs one `pnpm suggestions` command; returns the process exit code. */
-export async function runSuggestionsCommand(db: Db, args: string[], print: (text: string) => void, notify?: NotifyOptions): Promise<number> {
+/**
+ * Runs one `pnpm suggestions` command; returns the process exit code. `db`
+ * is only opened by commands that read the database here; `notify` runs on
+ * the live site.
+ */
+export async function runSuggestionsCommand(
+  db: () => Promise<Db>,
+  args: string[],
+  print: (text: string) => void,
+  notify: (send: boolean) => Promise<NotifyReport>,
+): Promise<number> {
   const [command, ...rest] = args;
   if (command === "list") {
     const statusAt = rest.indexOf("--status");
@@ -51,41 +54,15 @@ export async function runSuggestionsCommand(db: Db, args: string[], print: (text
       print(`Unknown status "${wanted}".\n\n${USAGE}`);
       return 1;
     }
-    const list = await listForReview(db, filter);
+    const list = await listForReview(await db(), filter);
     if (rest.includes("--json")) print(JSON.stringify(list, null, 2));
     else print(list.length ? list.map(formatSuggestion).join("\n\n") : `No ${filter === "all" ? "" : `${filter} `}suggestions.`);
     return 0;
   }
   if (command === "notify") {
-    if (!rest.includes("--send")) {
-      const members = byMember(await pendingNotices(db));
-      const line = (notices: PendingNotice[]) => {
-        const { to } = notices[0];
-        const pages = [...new Set(notices.map((n) => n.page.title))].join(", ");
-        return `  ${to.name} <${to.email}> — ${notices.length} ${notices.length === 1 ? "reply" : "replies"}, on ${pages}`;
-      };
-      const willSend = members.filter((m) => m[0].to.replyEmails);
-      const willSkip = members.filter((m) => !m[0].to.replyEmails);
-      if (!members.length) print("Nobody to email.");
-      else
-        print(
-          [
-            ...(willSend.length ? [`Would email ${count(willSend.length)}:`, ...willSend.map(line)] : []),
-            ...(willSkip.length ? [`Would skip ${count(willSkip.length)} (reply emails turned off):`, ...willSkip.map(line)] : []),
-            "",
-            "Nothing sent. Re-run with --send to send.",
-          ].join("\n"),
-        );
-      return 0;
-    }
-    if (!notify) throw new Error("notify --send needs the site address and an email sender");
-    if (new URL(notify.baseUrl).hostname === "localhost") {
-      print("The emails' links would point at localhost. Set BETTER_AUTH_URL to the site's address (it's in `vercel env pull`).");
-      return 1;
-    }
-    const { sent, skipped } = await sendNotices(db, notify.baseUrl, notify.send);
-    print(`Emailed ${count(sent.length)}.${skipped.length ? ` Skipped ${count(skipped.length)} (reply emails turned off).` : ""}`);
-    return 0;
+    const report = await notify(rest.includes("--send"));
+    print(report.text);
+    return report.ok ? 0 : 1;
   }
   print(USAGE);
   return command ? 1 : 0;

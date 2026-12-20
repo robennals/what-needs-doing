@@ -3,6 +3,7 @@ import { addUser } from "@/src/comments/testing";
 import { createTestDb } from "@/src/db/client";
 import { resolutions, suggestions } from "@/src/db/schema";
 import type { EmailMessage } from "@/src/email/send";
+import { notifyReport } from "@/src/resolutions/notify";
 import { addProblem } from "@/src/graph/testing";
 import { runSuggestionsCommand } from "./cli";
 
@@ -19,7 +20,8 @@ async function setup() {
   const send = async (m: EmailMessage) => {
     sent.push(m);
   };
-  const run = (...args: string[]) => runSuggestionsCommand(db, args, (text) => output.push(text), { baseUrl: "https://site.org", send });
+  const notify = (sendNow: boolean) => notifyReport(db, { send: sendNow, baseUrl: "https://site.org", sender: send });
+  const run = (...args: string[]) => runSuggestionsCommand(async () => db, args, (text) => output.push(text), notify);
   return { db, id: row.id, output, run, sent };
 }
 
@@ -82,11 +84,18 @@ describe("pnpm suggestions", () => {
   });
 
   it("won't send emails whose links point at this computer", async () => {
-    const { db, id, output, sent } = await setup();
+    const { db, id, sent } = await setup();
     await db.insert(resolutions).values({ suggestionId: id, outcome: "added", reply: "Added." });
-    const local = { baseUrl: "http://localhost:3000", send: async () => {} };
-    expect(await runSuggestionsCommand(db, ["notify", "--send"], (t) => output.push(t), local)).toBe(1);
-    expect(output.at(-1)).toContain("BETTER_AUTH_URL");
+    expect(await notifyReport(db, { send: true, baseUrl: "http://localhost:3000" })).toMatchObject({ ok: false, text: expect.stringContaining("BETTER_AUTH_URL") });
     expect(sent).toEqual([]);
   });
+
+  it("notify prints the report and fails when it did", async () => {
+    const output: string[] = [];
+    const failing = async () => ({ ok: false, text: "Set ADMIN_API_SECRET." });
+    const noDb = () => Promise.reject(new Error("notify must not open the database"));
+    expect(await runSuggestionsCommand(noDb, ["notify"], (t) => output.push(t), failing)).toBe(1);
+    expect(output).toEqual(["Set ADMIN_API_SECRET."]);
+  });
+
 });
