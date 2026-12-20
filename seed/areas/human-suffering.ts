@@ -149,7 +149,7 @@ export const area: SeedGraph = {
       { magnitude: magnitude("90% of 2000s civil wars followed earlier ones") }),
     problem("cut-the-flow-of-weapons-to-wars", "Cut the flow of weapons to wars",
       "Keep weapons and ammunition from reaching the people fighting wars.",
-      "Wars run on a steady supply of weapons and ammunition. The Arms Trade Treaty bars its members from authorising arms exports they know would be used to attack civilians or commit other grave crimes, but each country enforces it through its own laws, and weapons are often diverted to people they were never sold to. UN arms embargoes often cut a warring party's imports and are linked to less violence, though leaks are common.",
+      "Wars run on a steady supply of weapons and ammunition. The Arms Trade Treaty bars its members from authorising arms exports they know would be used to attack civilians or commit other grave crimes, but each country enforces it through its own laws, and weapons are often diverted to people they were never sold to. Arms embargoes noticeably cut imports in about a third of cases studied, and imposed embargoes are linked to less violence, though leaks are common.",
       { magnitude: magnitude("1 billion+ firearms in the world", L.smallArmsHoldings) }),
     problem("cut-off-war-financing", "Cut off the money that funds armed groups",
       "Stop armed groups paying for war by selling minerals, gems and other resources.",
@@ -296,7 +296,7 @@ export const area: SeedGraph = {
     link("war-and-violent-conflict", "keep-the-peace-after-ceasefires", score(3, "Peacekeeping lowers the chance that a paused war restarts.", L.peacekeepingFunding)),
     link("war-and-violent-conflict", "strengthen-institutions-and-governance", score(4, "Wars start and restart where states are fragile and governments exclude or exploit groups of their people; mediation ends wars, but good governance stops them starting.", L.worldBankFcv, L.statesOfFragility2025)),
     link("war-and-violent-conflict", "broad-economic-growth", score(3, "Poor, stagnant countries are far more likely to fall into civil war, and conflict in turn keeps them poor.", L.worldBankFcv)),
-    link("war-and-violent-conflict", "cut-the-flow-of-weapons-to-wars", score(3, "Armed groups can only fight while weapons and ammunition keep arriving; embargoes often cut imports and are linked to less violence, though leaks are common and their effect on how long wars last is unclear.", L.brzoskaEmbargoes, L.hultmanPeksenEmbargoes)),
+    link("war-and-violent-conflict", "cut-the-flow-of-weapons-to-wars", score(3, "Armed groups can only fight while weapons and ammunition keep arriving; embargoes cut imports in about a third of cases and are linked to less violence, though leaks are common and their effect on how long wars last is unclear.", L.brzoskaEmbargoes, L.hultmanPeksenEmbargoes)),
     link("war-and-violent-conflict", "cut-off-war-financing", score(3, "Money from minerals, gems and drugs keeps armed groups fighting and makes wars last longer; but supply-chain rules have sometimes pushed violence elsewhere, so the right design is still being worked out.", L.rossResources, L.stoopConflictMinerals)),
     link("war-and-violent-conflict", "reduce-community-violence", score(3, "Homicide kills more people than war in most years.", L.unodcHomicide)),
 
