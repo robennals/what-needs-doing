@@ -1,6 +1,6 @@
 import type { Db } from "@/src/db/client";
 import type { EmailMessage } from "@/src/email/send";
-import { pendingNotices, sendNotices } from "@/src/resolutions/notify";
+import { byMember, pendingNotices, sendNotices, type PendingNotice } from "@/src/resolutions/notify";
 import { listForReview, type ReviewFilter, type SuggestionForReview } from "./service";
 import { OUTCOME_LABEL } from "@/src/resolutions/labels";
 
@@ -34,6 +34,9 @@ export function formatSuggestion(s: SuggestionForReview): string {
   ].join("\n");
 }
 
+/** "1 member", "2 members". */
+const count = (n: number) => `${n} ${n === 1 ? "member" : "members"}`;
+
 /** What `notify` needs to send email: the site's address for links, and the sender. */
 export type NotifyOptions = { baseUrl: string; send: (message: EmailMessage) => Promise<void> };
 
@@ -55,16 +58,20 @@ export async function runSuggestionsCommand(db: Db, args: string[], print: (text
   }
   if (command === "notify") {
     if (!rest.includes("--send")) {
-      const pending = await pendingNotices(db);
-      const line = (n: (typeof pending)[number]) => `  ${n.to.name} <${n.to.email}> — ${n.page.title}`;
-      const willSend = pending.filter((n) => n.to.replyEmails);
-      const willSkip = pending.filter((n) => !n.to.replyEmails);
-      if (!pending.length) print("Nobody to email.");
+      const members = byMember(await pendingNotices(db));
+      const line = (notices: PendingNotice[]) => {
+        const { to } = notices[0];
+        const pages = [...new Set(notices.map((n) => n.page.title))].join(", ");
+        return `  ${to.name} <${to.email}> — ${notices.length} ${notices.length === 1 ? "reply" : "replies"}, on ${pages}`;
+      };
+      const willSend = members.filter((m) => m[0].to.replyEmails);
+      const willSkip = members.filter((m) => !m[0].to.replyEmails);
+      if (!members.length) print("Nobody to email.");
       else
         print(
           [
-            ...(willSend.length ? [`Would email ${willSend.length}:`, ...willSend.map(line)] : []),
-            ...(willSkip.length ? [`Would skip ${willSkip.length} (reply emails turned off):`, ...willSkip.map(line)] : []),
+            ...(willSend.length ? [`Would email ${count(willSend.length)}:`, ...willSend.map(line)] : []),
+            ...(willSkip.length ? [`Would skip ${count(willSkip.length)} (reply emails turned off):`, ...willSkip.map(line)] : []),
             "",
             "Nothing sent. Re-run with --send to send.",
           ].join("\n"),
@@ -77,7 +84,7 @@ export async function runSuggestionsCommand(db: Db, args: string[], print: (text
       return 1;
     }
     const { sent, skipped } = await sendNotices(db, notify.baseUrl, notify.send);
-    print(`Emailed ${sent.length}.${skipped.length ? ` Skipped ${skipped.length} (reply emails turned off).` : ""}`);
+    print(`Emailed ${count(sent.length)}.${skipped.length ? ` Skipped ${count(skipped.length)} (reply emails turned off).` : ""}`);
     return 0;
   }
   print(USAGE);

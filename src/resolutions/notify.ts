@@ -83,10 +83,18 @@ export async function pendingNotices(db: Db): Promise<PendingNotice[]> {
   });
 }
 
+/** Group notices by the member they go to, keeping each member's in order. */
+export function byMember(notices: PendingNotice[]): PendingNotice[][] {
+  const groups = new Map<string, PendingNotice[]>();
+  for (const n of notices) groups.set(n.to.id, [...(groups.get(n.to.id) ?? []), n]);
+  return [...groups.values()];
+}
+
 /**
- * Email every member with a reply they haven't been told about, except those
- * who turned reply emails off, and mark them all as done so nobody is ever
- * emailed twice (or emailed late, if they turn reply emails back on).
+ * Email every member with replies they haven't been told about, one email
+ * each covering all of them, except those who turned reply emails off. Mark
+ * them all as done so nobody is ever emailed twice (or emailed late, if they
+ * turn reply emails back on).
  */
 export async function sendNotices(
   db: Db,
@@ -95,13 +103,15 @@ export async function sendNotices(
   now = new Date(),
 ): Promise<{ sent: string[]; skipped: string[] }> {
   const result = { sent: [] as string[], skipped: [] as string[] };
-  for (const notice of await pendingNotices(db)) {
-    if (notice.to.replyEmails) {
-      await send(resolutionEmail(notice, baseUrl));
-      result.sent.push(notice.to.email);
-    } else result.skipped.push(notice.to.email);
-    // One at a time, so a failure part-way leaves the ones already sent marked.
-    await db.update(resolutions).set({ emailedAt: now }).where(eq(resolutions.id, notice.resolutionId));
+  for (const notices of byMember(await pendingNotices(db))) {
+    const { to } = notices[0];
+    if (to.replyEmails) {
+      await send(resolutionEmail(notices, baseUrl));
+      result.sent.push(to.email);
+    } else result.skipped.push(to.email);
+    // One member at a time, so a failure part-way leaves the ones already sent marked.
+    const ids = notices.map((n) => n.resolutionId);
+    await db.update(resolutions).set({ emailedAt: now }).where(inArray(resolutions.id, ids));
   }
   return result;
 }
