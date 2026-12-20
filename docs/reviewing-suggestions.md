@@ -31,8 +31,7 @@ describes, which goes live with the deploy and is then emailed to the member.
 
 ## The commands
 
-They work on the real database, so set `DATABASE_URL` to the Neon
-connection string first.
+Both read `.env` in the folder you run them from.
 
 ```bash
 pnpm suggestions list                          # open ones, newest first
@@ -42,10 +41,13 @@ pnpm suggestions notify                        # who would be emailed about new 
 pnpm suggestions notify --send                 # email them
 ```
 
-`notify --send` also needs the email settings: `RESEND_API_KEY`,
-`EMAIL_FROM`, `BETTER_AUTH_SECRET` (for the unsubscribe link) and
-`BETTER_AUTH_URL` (the site's address, for links). `vercel env pull` copies
-them into a local `.env` file.
+- **`list` reads the real database**, so it needs `DATABASE_URL`, the Neon
+  connection string.
+- **`notify` asks the live site to do the work.** It calls
+  `/api/admin/notify` on needs.robennals.org, which uses the site's own
+  email keys and address. It needs only `ADMIN_API_SECRET`, the same value
+  as in the Vercel project. Set `SITE_URL` to point it at another copy of
+  the site, such as a local dev server.
 
 ## Reviewing a batch with an agent
 

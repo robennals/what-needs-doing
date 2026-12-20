@@ -115,3 +115,43 @@ export async function sendNotices(
   }
   return result;
 }
+
+/** What `notify` prints, and whether it worked. */
+export type NotifyReport = { ok: boolean; text: string };
+
+/** "1 member", "2 members". */
+const members = (n: number) => `${n} ${n === 1 ? "member" : "members"}`;
+
+/**
+ * `pnpm suggestions notify`: without `send`, say who would be emailed about
+ * new replies; with it, email them. Runs on the live site (see
+ * app/api/admin/notify), which has the email keys.
+ */
+export async function notifyReport(
+  db: Db,
+  options: { send: boolean; baseUrl: string; sender?: (message: EmailMessage) => Promise<void> },
+): Promise<NotifyReport> {
+  if (!options.send) {
+    const groups = byMember(await pendingNotices(db));
+    if (!groups.length) return { ok: true, text: "Nobody to email." };
+    const line = (notices: PendingNotice[]) => {
+      const { to } = notices[0];
+      const pages = [...new Set(notices.map((n) => n.page.title))].join(", ");
+      return `  ${to.name} <${to.email}> — ${notices.length} ${notices.length === 1 ? "reply" : "replies"}, on ${pages}`;
+    };
+    const willSend = groups.filter((g) => g[0].to.replyEmails);
+    const willSkip = groups.filter((g) => !g[0].to.replyEmails);
+    const text = [
+      ...(willSend.length ? [`Would email ${members(willSend.length)}:`, ...willSend.map(line)] : []),
+      ...(willSkip.length ? [`Would skip ${members(willSkip.length)} (reply emails turned off):`, ...willSkip.map(line)] : []),
+      "",
+      "Nothing sent. Re-run with --send to send.",
+    ].join("\n");
+    return { ok: true, text };
+  }
+  if (new URL(options.baseUrl).hostname === "localhost") {
+    return { ok: false, text: "The emails' links would point at localhost. Set BETTER_AUTH_URL to the site's address." };
+  }
+  const { sent, skipped } = await sendNotices(db, options.baseUrl, options.sender);
+  return { ok: true, text: `Emailed ${members(sent.length)}.${skipped.length ? ` Skipped ${members(skipped.length)} (reply emails turned off).` : ""}` };
+}
