@@ -40,8 +40,10 @@ pnpm check-links    # request every source, organization and analysis URL; lists
 ```
 
 Members can suggest missing sub-problems and organizations on any problem
-page. You review them from the command line (`pnpm suggestions`) and add the
-good ones to `seed/areas/`: see
+page. You review them from the command line (`pnpm suggestions`), add the
+good ones to `seed/areas/`, and reply to every one, accepted or not, in
+`seed/resolutions.ts`; the replies show on the page and are emailed with
+`pnpm suggestions notify`: see
 [docs/reviewing-suggestions.md](docs/reviewing-suggestions.md).
 
 ### Fix causes, not just symptoms
