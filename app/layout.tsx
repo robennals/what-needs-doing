@@ -6,6 +6,7 @@ import { MorphProvider } from "@/src/ui/morph";
 import { CREATOR } from "@/src/ui/site";
 import { SiteFooter } from "@/src/ui/SiteFooter";
 import { SiteMark } from "@/src/ui/SiteMark";
+import Script from "next/script";
 import "./globals.css";
 
 const DESCRIPTION = "The world's important problems, how they connect, and who is working on them.";
@@ -49,6 +50,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <MorphProvider>{children}</MorphProvider>
         </main>
         <SiteFooter />
+        {/* Cookieless analytics (github.com/robennals/analytics): no cookies, no ids kept across visits. */}
+        <Script src="https://a.ennals.org/a.js" data-site="needs" strategy="afterInteractive" />
       </body>
     </html>
   );
