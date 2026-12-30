@@ -37,8 +37,8 @@ Both read `.env` in the folder you run them from.
 pnpm suggestions list                          # open ones, newest first
 pnpm suggestions list --status resolved        # or: all
 pnpm suggestions list --status all --json      # everything, as JSON, for an agent
-pnpm suggestions notify                        # who would be emailed about new replies
-pnpm suggestions notify --send                 # email them
+pnpm suggestions notify                        # who would be told about new replies
+pnpm suggestions notify --send                 # email and notify them
 ```
 
 - **`list` reads the real database**, so it needs `DATABASE_URL`, the Neon
@@ -81,8 +81,9 @@ pnpm suggestions notify --send                 # email them
    have stops the deploy, so a typo can't silently lose one.
 6. **Email the members.** Once the deploy is live, run `pnpm suggestions
    notify` to check who will be emailed, then `pnpm suggestions notify
-   --send`. Each member is emailed once; members who turned off reply emails
-   are skipped. Correcting a reply's wording later doesn't email them again.
+   --send`. Each member gets a notification on the site for each reply, and
+   one email covering them all, unless they turned off reply emails. Nobody
+   is told twice: correcting a reply's wording later doesn't tell them again.
 
 To reopen a suggestion, delete its entry from `seed/resolutions.ts`; the next
 deploy removes the reply.

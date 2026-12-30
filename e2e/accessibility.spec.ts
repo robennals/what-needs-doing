@@ -76,6 +76,13 @@ test("signed in, the account page and a discussion with a reply box and delete q
   await expectNoViolations(page);
 });
 
+test("signed in, the open notifications panel meets WCAG 2.2 AA", async ({ page }) => {
+  await signInAs(page, "Priya Raman", "/");
+  await page.getByRole("button", { name: /^Notifications/ }).click();
+  await expect(page.getByTestId("notification").first()).toBeVisible();
+  await expectNoViolations(page);
+});
+
 test("the welcome page meets WCAG 2.2 AA", async ({ page }) => {
   await page.goto("/sign-in?next=%2F");
   await page.getByTestId("demo-accounts").getByRole("button", { name: /Someone new/ }).click();

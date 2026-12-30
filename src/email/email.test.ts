@@ -3,6 +3,7 @@ import type { CurrentUser } from "@/src/auth/session";
 import { addComment, addUser } from "@/src/comments/testing";
 import { createTestDb } from "@/src/db/client";
 import { addProblem } from "@/src/graph/testing";
+import { notificationsFor } from "@/src/notifications/store";
 import { suggestFor } from "@/src/suggestions/service";
 import { tellAdminAboutComment, tellAdminAboutSuggestion } from "./admin";
 import { digestEmail, excerpt, newCommentEmail, newSuggestionEmail, replyEmail, resolutionEmail } from "./templates";
@@ -25,7 +26,7 @@ describe("unsubscribe tokens", () => {
 
 describe("emails", () => {
   const notice = {
-    to: { id: "ann", email: "ann@example.com", name: "Ann" },
+    to: { id: "ann", email: "ann@example.com", name: "Ann", replyEmails: true },
     replierName: "Bob <script>",
     pageTitle: "Homelessness",
     parentBody: "Permits matter.",
@@ -44,7 +45,7 @@ describe("emails", () => {
   it("summarises a digest across pages", () => {
     const email = digestEmail(
       {
-        to: notice.to,
+        to: { ...notice.to, digestEmails: true },
         sections: [
           { kind: "comments", title: "A", href: "/p/a/comments", count: 2, excerpts: [{ author: "Bob", text: "hi" }] },
           { kind: "comments", title: "B", href: "/o/b/comments", count: 1, excerpts: [] },
@@ -141,6 +142,32 @@ describe("sending emails to the editor", () => {
     if (!made.ok) throw new Error(made.error);
     await tellAdminAboutSuggestion(db, made.suggestion.id);
     expect(log.mock.calls[0][0]).toContain("to editor@example.com: Ann suggested an organization for Problem P: Shelter");
+  });
+
+  it("also notify the editor on the site, if they have an account with that address", async () => {
+    const { db, problem } = await setup();
+    await addUser(db, "editor");
+    process.env.ADMIN_EMAIL = "Editor@Example.com";
+    const parent = await addComment(db, "ann", { problemId: problem.id });
+    const comment = await addComment(db, "ann", { problemId: problem.id }, { parentId: parent.id, body: "Me again." });
+    await tellAdminAboutComment(db, comment.id);
+    expect((await notificationsFor(db, "editor")).items).toMatchObject([
+      { kind: "new_comment", title: "Ann replied to a comment on Problem P", body: "Me again.", href: `/p/p/comments#c-${comment.id}` },
+    ]);
+    expect((await notificationsFor(db, "ann")).items).toEqual([]);
+  });
+
+  it("notify the editor about a new suggestion", async () => {
+    const { db } = await setup();
+    await addUser(db, "editor");
+    process.env.ADMIN_EMAIL = "editor@example.com";
+    const ann: CurrentUser = { id: "ann", name: "Ann", email: "ann@example.com", image: null, replyEmails: true, digestEmails: true };
+    const made = await suggestFor(db, ann, { problemSlug: "p", kind: "sub_problem", title: "Cheap halls", body: "Somewhere to meet." });
+    if (!made.ok) throw new Error(made.error);
+    await tellAdminAboutSuggestion(db, made.suggestion.id);
+    expect((await notificationsFor(db, "editor")).items).toMatchObject([
+      { kind: "new_suggestion", title: "Ann suggested something that would help for Problem P", body: "Cheap halls: Somewhere to meet.", href: "/p/p" },
+    ]);
   });
 
   it("send nothing without ADMIN_EMAIL, or for the editor's own comments", async () => {

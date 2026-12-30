@@ -1,12 +1,20 @@
 import { eq } from "drizzle-orm";
 import type { Db } from "@/src/db/client";
-import { comments, problems, resolutions, suggestions, user } from "@/src/db/schema";
+import { comments, notifications, problems, resolutions, suggestions, user } from "@/src/db/schema";
+import { replyNoticeFor } from "@/src/comments/service";
 import { resolveTarget, targetColumns } from "@/src/comments/target";
+import { replyNotification } from "@/src/notifications/messages";
 import { DEMO_ACCOUNTS } from "./accounts";
 import { DEMO_THREADS, type DemoComment } from "./comments";
 import { DEMO_SUGGESTIONS, type DemoResolution } from "./suggestions";
 
-/** Local mode only: the demo accounts, their comment threads and their suggestions, some with the editors' replies. */
+const DAY_IN_MINUTES = 24 * 60;
+
+/**
+ * Local mode only: the demo accounts, their comment threads and their
+ * suggestions, some with the editors' replies, and a notification for each
+ * reply to someone else's comment (read, once it's a day old).
+ */
 export async function seedDemo(db: Db, now = new Date()): Promise<void> {
   const minutesAgo = (ago: number) => new Date(now.getTime() - ago * 60_000);
   // Already published, as if an earlier deploy carried them.
@@ -32,6 +40,11 @@ export async function seedDemo(db: Db, now = new Date()): Promise<void> {
         })
         .returning({ id: comments.id });
       if (comment.resolved) await db.insert(resolutions).values({ ...reply(comment.resolved), commentId: row.id });
+      const notice = parentId ? await replyNoticeFor(db, row.id) : null;
+      if (notice) {
+        const readAt = comment.ago > DAY_IN_MINUTES ? createdAt : null;
+        await db.insert(notifications).values({ ...replyNotification(notice), createdAt, readAt });
+      }
       for (const child of comment.replies ?? []) await insert(child, row.id);
     };
     for (const comment of thread.comments) await insert(comment, null);

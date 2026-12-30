@@ -4,6 +4,7 @@ import { createTestDb } from "@/src/db/client";
 import { resolutions, suggestions } from "@/src/db/schema";
 import type { EmailMessage } from "@/src/email/send";
 import { addProblem } from "@/src/graph/testing";
+import { notificationsFor } from "@/src/notifications/store";
 import { pendingNotices, sendNotices } from "./notify";
 
 const NOW = new Date("2026-12-21T09:00:00Z");
@@ -66,6 +67,9 @@ describe("resolution emails", () => {
     ]);
     await sendNotices(db, "https://site.org", send, NOW);
     expect(sent[0].subject).toBe("Your comment on Reduce war");
+    expect((await notificationsFor(db, "silas")).items).toMatchObject([
+      { title: "The editors replied to your comment on Reduce war", href: `/p/war/comments/${comment.id}` },
+    ]);
   });
 
   it("sends each member one email covering all their replies, and marks them all", async () => {
@@ -80,5 +84,18 @@ describe("resolution emails", () => {
     expect(sent[0].text).toContain("Cut arms flows");
     expect(sent[0].text).toContain("Cut war money");
     expect((await db.select().from(resolutions)).map((r) => r.emailedAt)).toEqual([NOW, NOW, NOW]);
+  });
+
+  it("notifies each member on the site, once per reply, whether or not they get the email", async () => {
+    const { db, suggest, send } = await setup();
+    await db.insert(resolutions).values({ suggestionId: await suggest("ilse", "Cut arms flows"), outcome: "added", reply: "Added it." });
+    await db.insert(resolutions).values({ suggestionId: await suggest("ilse", "Cut war money"), outcome: "not_added", reply: "Not this." });
+    await db.insert(resolutions).values({ suggestionId: await suggest("quiet", "Hush"), outcome: "not_added", reply: "No." });
+    await sendNotices(db, "https://site.org", send, NOW);
+    await sendNotices(db, "https://site.org", send, NOW);
+    expect((await notificationsFor(db, "ilse")).items.map((n) => n.body).sort()).toEqual(["Added. Added it.", "Not added. Not this."]);
+    expect((await notificationsFor(db, "quiet")).items).toMatchObject([
+      { kind: "resolution", title: "The editors replied to your suggestion on Reduce war", body: "Not added. No.", href: "/p/war", read: false },
+    ]);
   });
 });
