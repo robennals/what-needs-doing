@@ -14,7 +14,8 @@ export type DigestSection = {
   excerpts: { author: string; text: string }[];
 };
 
-export type Digest = { to: { id: string; email: string; name: string }; sections: DigestSection[] };
+/** `to.digestEmails`: whether they want it by email, as well as in their notifications. */
+export type Digest = { to: { id: string; email: string; name: string; digestEmails: boolean }; sections: DigestSection[] };
 
 const escape = (text: string) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

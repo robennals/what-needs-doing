@@ -4,6 +4,8 @@ import type { Db } from "@/src/db/client";
 import { comments, organizations, problems, resolutions, suggestions, user } from "@/src/db/schema";
 import { sendEmail, type EmailMessage } from "@/src/email/send";
 import { excerpt, resolutionEmail } from "@/src/email/templates";
+import { resolutionNotification } from "@/src/notifications/messages";
+import { addNotifications } from "@/src/notifications/store";
 import { pageTitles, viewOf, type ResolutionView } from "./queries";
 
 /** One member to tell about the editors' reply to what they wrote. */
@@ -91,10 +93,10 @@ export function byMember(notices: PendingNotice[]): PendingNotice[][] {
 }
 
 /**
- * Email every member with replies they haven't been told about, one email
- * each covering all of them, except those who turned reply emails off. Mark
- * them all as done so nobody is ever emailed twice (or emailed late, if they
- * turn reply emails back on).
+ * Tell every member with replies they haven't heard about: a notification
+ * for each reply, and one email covering all of them unless they turned
+ * reply emails off. Mark them all as done so nobody is ever told twice (or
+ * emailed late, if they turn reply emails back on).
  */
 export async function sendNotices(
   db: Db,
@@ -110,6 +112,7 @@ export async function sendNotices(
       result.sent.push(to.email);
     } else result.skipped.push(to.email);
     // One member at a time, so a failure part-way leaves the ones already sent marked.
+    await addNotifications(db, notices.map(resolutionNotification), now);
     const ids = notices.map((n) => n.resolutionId);
     await db.update(resolutions).set({ emailedAt: now }).where(inArray(resolutions.id, ids));
   }
@@ -143,8 +146,9 @@ export async function notifyReport(
     const willSkip = groups.filter((g) => !g[0].to.replyEmails);
     const text = [
       ...(willSend.length ? [`Would email ${members(willSend.length)}:`, ...willSend.map(line)] : []),
-      ...(willSkip.length ? [`Would skip ${members(willSkip.length)} (reply emails turned off):`, ...willSkip.map(line)] : []),
+      ...(willSkip.length ? [`Would skip emailing ${members(willSkip.length)} (reply emails turned off):`, ...willSkip.map(line)] : []),
       "",
+      "Everyone listed also gets a notification on the site.",
       "Nothing sent. Re-run with --send to send.",
     ].join("\n");
     return { ok: true, text };
@@ -153,5 +157,6 @@ export async function notifyReport(
     return { ok: false, text: "The emails' links would point at localhost. Set BETTER_AUTH_URL to the site's address." };
   }
   const { sent, skipped } = await sendNotices(db, options.baseUrl, options.sender);
-  return { ok: true, text: `Emailed ${members(sent.length)}.${skipped.length ? ` Skipped ${members(skipped.length)} (reply emails turned off).` : ""}` };
+  const skippedText = skipped.length ? ` Skipped emailing ${members(skipped.length)} (reply emails turned off).` : "";
+  return { ok: true, text: `Emailed ${members(sent.length)}.${skippedText} Notified ${members(sent.length + skipped.length)} on the site.` };
 }

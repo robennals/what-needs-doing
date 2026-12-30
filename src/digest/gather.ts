@@ -4,20 +4,23 @@ import type { Db } from "@/src/db/client";
 import { comments, follows, organizations, problems, user } from "@/src/db/schema";
 import { sendEmail } from "@/src/email/send";
 import { digestEmail, type Digest, type DigestSection } from "@/src/email/templates";
+import { followedPageNotification } from "@/src/notifications/messages";
+import { addNotifications } from "@/src/notifications/store";
 
 const EXCERPTS_PER_PAGE = 3;
 
 /**
- * Everyone's daily email as of `now`: for each page they follow, the comments
- * other people posted since their last daily email (or since they followed,
- * if later). People with nothing new are left out.
+ * Everyone's daily round as of `now`: for each page they follow, the comments
+ * other people posted since their last round (or since they followed, if
+ * later). People with nothing new are left out. Includes people who turned
+ * the daily email off: they still get the notifications.
  */
 export async function gatherDigests(db: Db, now: Date): Promise<Digest[]> {
   const reader = alias(user, "reader");
   const author = alias(user, "author");
   const rows = await db
     .select({
-      reader: { id: reader.id, email: reader.email, name: reader.name },
+      reader: { id: reader.id, email: reader.email, name: reader.name, digestEmails: reader.digestEmails },
       problemSlug: problems.slug,
       problemTitle: problems.title,
       orgSlug: organizations.slug,
@@ -34,7 +37,6 @@ export async function gatherDigests(db: Db, now: Date): Promise<Digest[]> {
     .leftJoin(organizations, eq(organizations.id, follows.organizationId))
     .where(
       and(
-        eq(reader.digestEmails, true),
         eq(comments.moderation, "visible"),
         isNull(comments.deletedAt),
         ne(comments.authorId, reader.id),
@@ -59,19 +61,31 @@ export async function gatherDigests(db: Db, now: Date): Promise<Digest[]> {
   }));
 }
 
-/** Send everyone's daily email and remember when, so the next one starts from here. */
-export async function sendDigests(db: Db, now: Date, baseUrl: string): Promise<{ sent: number; failed: number }> {
+/**
+ * Give everyone their daily round, a notification per page and the email to
+ * those who want it, and remember when, so the next one starts from here.
+ * `sent` counts emails; `notified`, people.
+ */
+export async function sendDigests(db: Db, now: Date, baseUrl: string): Promise<{ sent: number; notified: number; failed: number }> {
   let sent = 0;
+  let notified = 0;
   let failed = 0;
   for (const digest of await gatherDigests(db, now)) {
     try {
-      await sendEmail(digestEmail(digest, baseUrl));
+      // The email first: if it fails, nothing is recorded and tomorrow's round covers it.
+      if (digest.to.digestEmails) await sendEmail(digestEmail(digest, baseUrl));
+      await addNotifications(
+        db,
+        digest.sections.map((section) => followedPageNotification(digest.to.id, section)),
+        now,
+      );
       await db.update(user).set({ digestSentAt: now }).where(eq(user.id, digest.to.id));
-      sent += 1;
+      if (digest.to.digestEmails) sent += 1;
+      notified += 1;
     } catch (error) {
       console.error(`Daily email to ${digest.to.id} failed`, error);
       failed += 1;
     }
   }
-  return { sent, failed };
+  return { sent, notified, failed };
 }

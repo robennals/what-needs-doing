@@ -13,7 +13,12 @@ reply in `seed/resolutions.ts`, in the same change as the content: see
 [docs/reviewing-suggestions.md](docs/reviewing-suggestions.md). When a merged
 change added replies, once its production deploy is live, suggest running
 `pnpm suggestions notify` (a dry run), then `pnpm suggestions notify --send`
-to email the members.
+to email and notify the members.
+
+## Emails and notifications
+
+Anything that emails a member must also add a notification for their bell:
+see the README's [Notifications](README.md#notifications) section.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

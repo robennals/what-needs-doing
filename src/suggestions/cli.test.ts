@@ -69,11 +69,11 @@ describe("pnpm suggestions", () => {
     const { db, id, output, run, sent } = await setup();
     await db.insert(resolutions).values({ suggestionId: id, outcome: "added", reply: "Added." });
     expect(await run("notify")).toBe(0);
-    expect(output.at(-1)).toBe("Would email 1 member:\n  Ann <ann@example.com> — 1 reply, on End homelessness\n\nNothing sent. Re-run with --send to send.");
+    expect(output.at(-1)).toBe("Would email 1 member:\n  Ann <ann@example.com> — 1 reply, on End homelessness\n\nEveryone listed also gets a notification on the site.\nNothing sent. Re-run with --send to send.");
     expect(sent).toEqual([]);
     expect(await run("notify", "--send")).toBe(0);
     expect(sent.map((m) => m.to)).toEqual(["ann@example.com"]);
-    expect(output.at(-1)).toBe("Emailed 1 member.");
+    expect(output.at(-1)).toBe("Emailed 1 member. Notified 1 member on the site.");
     await run("notify");
     expect(output.at(-1)).toBe("Nobody to email.");
   });

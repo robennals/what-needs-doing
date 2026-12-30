@@ -20,6 +20,7 @@ needs setting up. This is **local mode**, and it also gives you:
 - **One-click test accounts** on the sign-in page (`seed/demo/accounts.ts`), plus "Someone new", a fresh account each click that goes through choosing a name and photo.
 - **Demo comment threads** on a few pages (`seed/demo/comments.ts`).
 - **Demo suggestions** on the loneliness page (`seed/demo/suggestions.ts`).
+- **Demo notifications** in the bell, one for each demo reply to someone else's comment.
 - **The sign-in PIN on screen** instead of in an email.
 - **Emails printed to the server log** instead of sent.
 - **A stand-in abuse check** that passes everything, unless a comment
@@ -62,6 +63,22 @@ it hurts now. Relief matters, but on its own it never ends a problem.
   the symptom, give it more stars, and say so in the explanation.
 - **Watch the limit**: second-level problems take at most 7 sub-problems
   (`seed/graph.test.ts`), so a cause may need to replace a weaker item.
+
+## Notifications
+
+Signed-in members have a bell in the header that opens their notifications.
+**Everything the site emails a member about also becomes a notification**,
+so people who miss an email (or turned it off) still see the news when they
+come back. Each email in `src/email/templates.ts` has a matching notification
+in `src/notifications/messages.ts`; new emails need one too.
+
+- **Turning an email off doesn't stop its notification**: a reply, the
+  editors' reply, or new comments on a followed page still show in the bell.
+- **Followed pages notify once a day**, with the daily email: one
+  notification per page with new comments.
+- **The editor (`ADMIN_EMAIL`)** gets notifications about new comments and
+  suggestions if they have an account with that address.
+- **The sign-in PIN** is the one email with no notification.
 
 ## Tests
 
@@ -116,5 +133,5 @@ one is missing:
 | `RESEND_API_KEY`, `EMAIL_FROM` | Sending PINs, reply emails and the daily email. `EMAIL_FROM` is e.g. `What Needs Doing <hello@whatneedsdoing.org>` on a domain verified in Resend. |
 | `ANTHROPIC_API_KEY` | The abuse check on comments, names and photos (Claude Haiku). Its wording is in `src/moderation/policy.ts`. |
 | `BLOB_READ_WRITE_TOKEN` | Profile photos (Vercel Blob; set automatically when a Blob store is connected). |
-| `ADMIN_EMAIL` | Optional. The site emails this address about every new comment and suggestion (except ones from that address). Unset, it sends none. Works in local mode too, printing them to the log. |
+| `ADMIN_EMAIL` | Optional. The site emails this address about every new comment and suggestion (except ones from that address), and puts the same news in the notifications of the account with that address, if there is one. Unset, it sends none. Works in local mode too, printing them to the log. |
 | `CRON_SECRET` | Protects `/api/digest`, which the `daily-digest` schedule in `vercel.json` calls at 16:00 UTC. |

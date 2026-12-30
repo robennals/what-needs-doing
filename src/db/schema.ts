@@ -173,7 +173,7 @@ export const user = pgTable("user", {
   replyEmails: boolean("reply_emails").notNull().default(true),
   /** Send me the daily email about pages I follow. */
   digestEmails: boolean("digest_emails").notNull().default(true),
-  /** When the last daily email went to this person; the next one covers everything since. */
+  /** When the last daily round reached this person (by email, or only as notifications); the next covers everything since. */
   digestSentAt: timestamp("digest_sent_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -376,4 +376,37 @@ export const follows = pgTable(
     unique("follows_user_problem").on(t.userId, t.problemId),
     unique("follows_user_organization").on(t.userId, t.organizationId),
   ],
+);
+
+// ---- Notifications ----
+
+/** What a notification is about; each matches an email the site sends. */
+export const notificationKind = pgEnum("notification_kind", ["reply", "followed_page", "resolution", "new_comment", "new_suggestion"]);
+export type NotificationKind = (typeof notificationKind.enumValues)[number];
+
+/**
+ * One entry in a member's notifications panel (the bell in the header).
+ * Everything the site emails a member about also lands here, so they see it
+ * when they come back even if they missed the email, or turned that email
+ * off. Written once, with its text, like the email it goes with.
+ */
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    kind: notificationKind("kind").notNull(),
+    /** One line saying what happened, e.g. "Bob replied to you on Homelessness". */
+    title: text("title").notNull(),
+    /** A short excerpt of what was written, or "". */
+    body: text("body").notNull(),
+    /** Site-relative link to where it happened. */
+    href: text("href").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    /** When the member opened the panel with it in; null while it's new. */
+    readAt: timestamp("read_at", { withTimezone: true }),
+  },
+  (t) => [index("notifications_user_time").on(t.userId, t.createdAt)],
 );

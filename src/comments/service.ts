@@ -178,7 +178,8 @@ export async function commentHref(db: Db, row: typeof comments.$inferSelect): Pr
 }
 
 export type ReplyNotice = {
-  to: { id: string; email: string; name: string };
+  /** `replyEmails`: whether they want an email about it, as well as the notification. */
+  to: { id: string; email: string; name: string; replyEmails: boolean };
   replierName: string;
   pageTitle: string;
   parentBody: string;
@@ -187,7 +188,7 @@ export type ReplyNotice = {
   href: string;
 };
 
-/** The email owed to the parent comment's author for this reply, if any. */
+/** What to tell the parent comment's author about this reply, if anything. */
 export async function replyNoticeFor(db: Db, replyId: string): Promise<ReplyNotice | null> {
   const [reply] = await db.select().from(comments).where(eq(comments.id, replyId));
   if (!reply?.parentId || reply.moderation !== "visible" || reply.deletedAt) return null;
@@ -197,10 +198,10 @@ export async function replyNoticeFor(db: Db, replyId: string): Promise<ReplyNoti
     db.select().from(user).where(eq(user.id, parent.authorId)),
     db.select().from(user).where(eq(user.id, reply.authorId)),
   ]);
-  if (!recipient?.replyEmails) return null;
+  if (!recipient) return null;
   const target = await resolveTarget(db, await targetRefOf(db, reply));
   return {
-    to: { id: recipient.id, email: recipient.email, name: recipient.name },
+    to: { id: recipient.id, email: recipient.email, name: recipient.name, replyEmails: recipient.replyEmails },
     replierName: replier.name,
     pageTitle: target?.title ?? "",
     parentBody: parent.body,

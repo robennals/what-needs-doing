@@ -121,7 +121,7 @@ describe("replyNoticeFor", () => {
     const parent = await addComment(db, ann.id, { problemId: problem.id }, { body: "Permits matter." });
     const reply = await addComment(db, bob.id, { problemId: problem.id }, { parentId: parent.id, body: "Agreed." });
     expect(await replyNoticeFor(db, reply.id)).toEqual({
-      to: { id: "ann", email: "ann@example.com", name: "Ann" },
+      to: { id: "ann", email: "ann@example.com", name: "Ann", replyEmails: true },
       replierName: "Bob",
       pageTitle: "Problem P",
       parentBody: "Permits matter.",
@@ -130,17 +130,21 @@ describe("replyNoticeFor", () => {
     });
   });
 
-  it("sends nothing for a collapsed reply, a self-reply, or someone who turned reply emails off", async () => {
+  it("has nothing for a collapsed reply or a self-reply", async () => {
     const { db, ann, bob, problem } = await setup();
     const parent = await addComment(db, ann.id, { problemId: problem.id });
     const hidden = await addComment(db, bob.id, { problemId: problem.id }, { parentId: parent.id, moderation: "collapsed" });
     const self = await addComment(db, ann.id, { problemId: problem.id }, { parentId: parent.id });
     expect(await replyNoticeFor(db, hidden.id)).toBeNull();
     expect(await replyNoticeFor(db, self.id)).toBeNull();
+  });
+
+  it("still tells someone who turned reply emails off, saying they don't want the email", async () => {
+    const { db, bob, problem } = await setup();
     await addUser(db, "quiet", { replyEmails: false });
     const quietParent = await addComment(db, "quiet", { problemId: problem.id });
     const reply = await addComment(db, bob.id, { problemId: problem.id }, { parentId: quietParent.id });
-    expect(await replyNoticeFor(db, reply.id)).toBeNull();
+    expect((await replyNoticeFor(db, reply.id))?.to).toMatchObject({ id: "quiet", replyEmails: false });
   });
 
   it("links a deep reply to its continue-thread page", async () => {
