@@ -41,9 +41,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <SearchBox />
           </search>
           <nav aria-label="Site" className="ml-auto flex shrink-0 items-center gap-4 sm:ml-0">
-            <Link href="/about" className="hidden text-sm font-medium text-stone-600 transition hover:text-stone-950 md:block">
-              About
-            </Link>
             <NotificationBell />
             <AccountChip />
           </nav>
