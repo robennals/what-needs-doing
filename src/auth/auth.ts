@@ -1,12 +1,14 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
-import { emailOTP } from "better-auth/plugins";
+import { captcha, emailOTP } from "better-auth/plugins";
 import { getDb, type Db } from "@/src/db/client";
 import { account, rateLimit, session, user, verification } from "@/src/db/schema";
 import { sendEmail } from "@/src/email/send";
 import { authSecret, isLocalMode } from "@/src/env";
+import { checkForBot } from "./botCheck";
 import { rememberDevPin } from "./devPins";
+import { limitPinEmails } from "./limitPinEmails";
 
 /**
  * The site's own address, for links in emails and for sign-in: BETTER_AUTH_URL,
@@ -38,6 +40,7 @@ export function createAuth(db: Db) {
         "/**": false,
       },
     },
+    hooks: { before: limitPinEmails(db) },
     user: {
       additionalFields: {
         replyEmails: { type: "boolean", defaultValue: true, input: false },
@@ -46,6 +49,7 @@ export function createAuth(db: Db) {
       },
     },
     plugins: [
+      captcha({ provider: "vercel-botid", endpoints: ["/email-otp/send-verification-otp"], checkBotId: checkForBot }),
       emailOTP({
         otpLength: 6,
         expiresIn: 600,
